@@ -1,11 +1,11 @@
-name: Deploy Frontend to GitHub Pages
+name: Deploy Standalone Frontend to GitHub Pages
 
 on:
   push:
     branches:
-      - main # Or your default branch name (e.g., master)
+      - main
     paths:
-      - 'frontend/**'
+      - 'frontend-standalone/**'
       - '.github/workflows/deploy.yml'
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: ./frontend
+        working-directory: ./frontend-standalone
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,16 +32,12 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20' # Specify your Node.js version
+          node-version: '20'
           cache: 'npm'
-          cache-dependency-path: './frontend/package-lock.json'
+          cache-dependency-path: './frontend-standalone/package-lock.json'
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Create .env file for Production
-        # Inject the Vercel backend URL into the production build
-        run: echo "VITE_API_URL=https://backend-theta-ten-15.vercel.app/api" > .env.production
 
       - name: Build project
         run: npm run build
@@ -54,7 +50,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: './frontend/dist'
+          path: './frontend-standalone/dist'
 
   deploy:
     environment:

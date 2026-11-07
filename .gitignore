@@ -3,3 +3,11 @@
 NextGen_Project_Planning.docx
 NextGen_Project_Planning.pptx
 presentation.html
+Project e-commerce.pdf
+node_modules
+dist
+.DS_Store
+
+# Keep local frontend and backend on local computer only (not on GitHub)
+frontend/
+backend/
