@@ -2,7 +2,6 @@
 import { onMounted } from 'vue'
 import CustomToast from './components/CustomToast.vue'
 import CustomConfirm from './components/CustomConfirm.vue'
-import StandaloneBadge from './components/StandaloneBadge.vue'
 import { useProductStore } from './stores/product'
 import { useSystemStore } from './stores/system'
 
@@ -19,7 +18,6 @@ onMounted(() => {
   <router-view />
   <CustomToast />
   <CustomConfirm />
-  <StandaloneBadge />
 </template>
 
 <style>
