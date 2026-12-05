@@ -13,7 +13,6 @@ import {
   Grid3X3,
   Check,
   RotateCcw,
-  Sparkles,
   ShoppingBag
 } from 'lucide-vue-next'
 import { useCategoryStore } from '../stores/category'
@@ -273,136 +272,117 @@ const clearAllFilters = () => {
 <template>
   <div class="bg-slate-50/60 min-h-screen pb-20">
     
-    <!-- Breadcrumbs -->
-    <div class="bg-white border-b border-slate-100">
-      <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-sm text-slate-500">
-        <router-link to="/" class="hover:text-indigo-600 transition-colors">Home</router-link>
-        <ChevronRight class="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 mx-0.5 sm:mx-1" />
-        <router-link to="/shop" class="hover:text-indigo-600 transition-colors">Shop</router-link>
-        <template v-if="category !== 'all'">
-          <ChevronRight class="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 mx-0.5 sm:mx-1" />
-          <span
-            :class="{'text-slate-900 uppercase': subCategory === 'all', 'hover:text-indigo-600 cursor-pointer capitalize': subCategory !== 'all'}"
-            @click="subCategory !== 'all' && navigateToCategory(category)"
-          >
-            {{ category }}
-          </span>
-        </template>
-        <template v-if="subCategory !== 'all'">
-          <ChevronRight class="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 mx-0.5 sm:mx-1" />
-          <span class="text-slate-900 uppercase">
-            {{ subCategory }}
-          </span>
-        </template>
-      </nav>
-    </div>
-
-    <!-- Top Hero / Banner Header -->
-    <div class="bg-white border-b border-slate-200/80 py-5 sm:py-8">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        <!-- Category Title & Description -->
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4">
-          <div>
-            <div class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/60 mb-2">
-              <Sparkles class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-indigo-500" />
-              <span>Catalog & Collections</span>
-            </div>
-            <h1 class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight capitalize">
-              {{ category !== 'all' ? category : 'All Products' }}
-              {{ subCategory !== 'all' ? `• ${subCategory}` : '' }}
-            </h1>
-            <p class="text-[11px] sm:text-sm text-slate-500 mt-1 max-w-xl">
-              Explore premium apparel and streetwear crafted for comfort, style, and everyday confidence.
-            </p>
-          </div>
-
-          <div class="flex items-center gap-2 text-[10px] sm:text-xs font-bold text-slate-500">
-            <span class="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200">
-              {{ filteredProducts.length }} {{ filteredProducts.length === 1 ? 'Product' : 'Products' }} Available
+    <!-- Clean Page Header & Breadcrumbs -->
+    <div class="bg-white border-b border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-5 sm:pb-8">
+        <nav class="flex items-center gap-1.5 text-xs text-slate-400 mb-3">
+          <router-link to="/" class="hover:text-slate-900 transition-colors">Home</router-link>
+          <ChevronRight class="w-3.5 h-3.5 text-slate-300" />
+          <router-link to="/shop" class="hover:text-slate-900 transition-colors">Shop</router-link>
+          <template v-if="category !== 'all'">
+            <ChevronRight class="w-3.5 h-3.5 text-slate-300" />
+            <span
+              :class="subCategory === 'all' ? 'text-slate-900 font-medium capitalize' : 'hover:text-slate-900 cursor-pointer capitalize'"
+              @click="subCategory !== 'all' && navigateToCategory(category)"
+            >
+              {{ category }}
             </span>
-          </div>
-        </div>
+          </template>
+          <template v-if="subCategory !== 'all'">
+            <ChevronRight class="w-3.5 h-3.5 text-slate-300" />
+            <span class="text-slate-900 font-medium capitalize">
+              {{ subCategory }}
+            </span>
+          </template>
+        </nav>
 
+        <div class="flex items-baseline justify-between gap-4">
+          <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight capitalize">
+            {{ category !== 'all' ? category : 'All Products' }}
+            <span v-if="subCategory !== 'all'" class="text-slate-400 font-normal"> / {{ subCategory }}</span>
+          </h1>
+          <span class="text-xs sm:text-sm font-medium text-slate-500 shrink-0 tabular-nums">
+            {{ filteredProducts.length }} {{ filteredProducts.length === 1 ? 'item' : 'items' }}
+          </span>
+        </div>
       </div>
     </div>
 
     <!-- Active Filters Strip (Chips) -->
-    <div v-if="activeFilterCount > 0" class="bg-indigo-50/50 border-b border-indigo-100/60 py-3">
+    <div v-if="activeFilterCount > 0" class="bg-white border-b border-slate-200/80 py-2.5">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center gap-2 text-xs">
-        <span class="font-bold text-indigo-900 mr-1 flex items-center gap-1">
+        <span class="font-medium text-slate-500 mr-1 flex items-center gap-1.5">
           <SlidersHorizontal class="w-3.5 h-3.5" />
-          Active Filters:
+          Filters:
         </span>
 
         <!-- Category Chip -->
-        <span v-if="category !== 'all'" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-indigo-700 border border-indigo-200 font-semibold shadow-2xs">
+        <span v-if="category !== 'all'" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 font-medium">
           Category: {{ category }}
-          <button @click="navigateToCategory('all')" class="hover:text-red-500 cursor-pointer"><X class="w-3 h-3" /></button>
+          <button @click="navigateToCategory('all')" class="text-slate-400 hover:text-slate-900 cursor-pointer"><X class="w-3 h-3" /></button>
         </span>
 
         <!-- Search Chip -->
-        <span v-if="searchQuery.trim()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-indigo-700 border border-indigo-200 font-semibold shadow-2xs">
-          Search: "{{ searchQuery }}"
-          <button @click="searchQuery = ''" class="hover:text-red-500 cursor-pointer"><X class="w-3 h-3" /></button>
+        <span v-if="searchQuery.trim()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 font-medium">
+          "{{ searchQuery }}"
+          <button @click="searchQuery = ''" class="text-slate-400 hover:text-slate-900 cursor-pointer"><X class="w-3 h-3" /></button>
         </span>
 
         <!-- Price Range Chip -->
-        <span v-if="selectedPriceRange !== 'all'" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-indigo-700 border border-indigo-200 font-semibold shadow-2xs">
-          Price: {{ priceRanges.find(r => r.id === selectedPriceRange)?.label }}
-          <button @click="selectedPriceRange = 'all'" class="hover:text-red-500 cursor-pointer"><X class="w-3 h-3" /></button>
+        <span v-if="selectedPriceRange !== 'all'" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 font-medium">
+          {{ priceRanges.find(r => r.id === selectedPriceRange)?.label }}
+          <button @click="selectedPriceRange = 'all'" class="text-slate-400 hover:text-slate-900 cursor-pointer"><X class="w-3 h-3" /></button>
         </span>
 
         <!-- Color Chip -->
-        <span v-if="selectedColor" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-indigo-700 border border-indigo-200 font-semibold shadow-2xs">
+        <span v-if="selectedColor" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 font-medium">
           Color: {{ selectedColor }}
-          <button @click="selectedColor = ''" class="hover:text-red-500 cursor-pointer"><X class="w-3 h-3" /></button>
+          <button @click="selectedColor = ''" class="text-slate-400 hover:text-slate-900 cursor-pointer"><X class="w-3 h-3" /></button>
         </span>
 
         <!-- Size Chip -->
-        <span v-if="selectedSize" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-indigo-700 border border-indigo-200 font-semibold shadow-2xs">
+        <span v-if="selectedSize" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 font-medium">
           Size: {{ selectedSize }}
-          <button @click="selectedSize = ''" class="hover:text-red-500 cursor-pointer"><X class="w-3 h-3" /></button>
+          <button @click="selectedSize = ''" class="text-slate-400 hover:text-slate-900 cursor-pointer"><X class="w-3 h-3" /></button>
         </span>
 
         <!-- In Stock Chip -->
-        <span v-if="onlyInStock" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-indigo-700 border border-indigo-200 font-semibold shadow-2xs">
+        <span v-if="onlyInStock" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 font-medium">
           In Stock Only
-          <button @click="onlyInStock = false" class="hover:text-red-500 cursor-pointer"><X class="w-3 h-3" /></button>
+          <button @click="onlyInStock = false" class="text-slate-400 hover:text-slate-900 cursor-pointer"><X class="w-3 h-3" /></button>
         </span>
 
         <!-- Rating Chip -->
-        <span v-if="minRating > 0" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-indigo-700 border border-indigo-200 font-semibold shadow-2xs">
+        <span v-if="minRating > 0" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 font-medium">
           {{ minRating }}★ & Above
-          <button @click="minRating = 0" class="hover:text-red-500 cursor-pointer"><X class="w-3 h-3" /></button>
+          <button @click="minRating = 0" class="text-slate-400 hover:text-slate-900 cursor-pointer"><X class="w-3 h-3" /></button>
         </span>
 
         <!-- Reset All Button -->
         <button
           @click="clearAllFilters"
-          class="inline-flex items-center gap-1 text-xs font-bold text-red-600 hover:text-red-700 ml-2 cursor-pointer"
+          class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900 underline ml-2 cursor-pointer"
         >
-          <RotateCcw class="w-3 h-3" />
-          <span>Reset All</span>
+          Clear all
         </button>
       </div>
     </div>
 
     <!-- Main Container -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
       
-      <!-- Filter Toolbar Controls (Search, Sort, Mobile Filter, Grid) -->
-      <div class="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-xs mb-5 sm:mb-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
+      <!-- Clean Toolbar Controls (Filter Toggle, Search, Sort, Grid) -->
+      <div class="pb-5 mb-6 border-b border-slate-200/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         
-        <!-- Left: Search within collection & Mobile Filter Trigger -->
-        <div class="flex items-center gap-2 sm:gap-3 flex-1 max-w-md">
+        <!-- Left: Filter Toggle & Search -->
+        <div class="flex items-center gap-2.5 flex-1 max-w-md">
           <button
             @click="isMobileFilterOpen = true"
-            class="lg:hidden inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl bg-slate-900 text-white text-[11px] sm:text-xs font-bold shadow-xs cursor-pointer"
+            class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-slate-400 text-slate-800 text-xs font-semibold transition-colors cursor-pointer shrink-0"
           >
-            <Filter class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <SlidersHorizontal class="w-3.5 h-3.5" />
             <span>Filters</span>
-            <span v-if="activeFilterCount > 0" class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-indigo-500 text-white text-[9px] sm:text-[10px] flex items-center justify-center font-bold">
+            <span v-if="activeFilterCount > 0" class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-semibold leading-none">
               {{ activeFilterCount }}
             </span>
           </button>
@@ -410,27 +390,28 @@ const clearAllFilters = () => {
           <!-- Desktop Filter Toggle -->
           <button
             @click="isDesktopFilterOpen = !isDesktopFilterOpen"
-            class="hidden lg:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 transition-colors text-white text-xs font-bold shadow-xs cursor-pointer"
+            class="hidden lg:inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            :class="isDesktopFilterOpen ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-800 border-slate-200 hover:border-slate-400'"
           >
-            <Filter class="w-4 h-4" />
-            <span>{{ isDesktopFilterOpen ? 'Hide Filters' : 'Show Filters' }}</span>
-            <span v-if="activeFilterCount > 0 && !isDesktopFilterOpen" class="w-5 h-5 rounded-full bg-indigo-500 text-white text-[10px] flex items-center justify-center font-bold">
+            <SlidersHorizontal class="w-3.5 h-3.5" />
+            <span>{{ isDesktopFilterOpen ? 'Hide Filters' : 'Filters' }}</span>
+            <span v-if="activeFilterCount > 0 && !isDesktopFilterOpen" class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-semibold leading-none">
               {{ activeFilterCount }}
             </span>
           </button>
 
           <div class="relative flex-1">
-            <Search class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2" />
+            <Search class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               v-model="searchQuery"
               type="text"
-              placeholder="Search products in this collection..."
-              class="w-full pl-9 sm:pl-10 pr-8 py-1.5 sm:py-2 text-[11px] sm:text-xs bg-slate-50 border border-slate-200 rounded-lg sm:rounded-xl focus:bg-white focus:border-indigo-600 outline-none transition"
+              placeholder="Search products..."
+              class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none transition-all placeholder:text-slate-400"
             />
             <button
               v-if="searchQuery"
               @click="searchQuery = ''"
-              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
             >
               <X class="w-3.5 h-3.5" />
             </button>
@@ -438,14 +419,12 @@ const clearAllFilters = () => {
         </div>
 
         <!-- Right: Sort & Grid View Toggle -->
-        <div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3">
-          
-          <!-- Sort Dropdown -->
-          <div class="flex items-center gap-1.5 sm:gap-2">
-            <span class="text-[11px] sm:text-xs text-slate-500 font-semibold hidden md:inline">Sort by:</span>
+        <div class="flex items-center justify-between sm:justify-end gap-2.5">
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-500 hidden md:inline">Sort:</span>
             <select
               v-model="sortBy"
-              class="bg-slate-50 border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-bold rounded-lg sm:rounded-xl px-2 py-1.5 sm:px-3 sm:py-2 outline-none focus:border-indigo-600 cursor-pointer"
+              class="bg-white border border-slate-200 text-slate-800 text-xs font-medium rounded-lg px-3 py-2 outline-none focus:border-slate-900 cursor-pointer"
             >
               <option value="featured">Featured</option>
               <option value="price-low">Price: Low to High</option>
@@ -456,25 +435,24 @@ const clearAllFilters = () => {
           </div>
 
           <!-- Desktop Grid Density Toggle -->
-          <div class="hidden md:flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200/60">
+          <div class="hidden md:flex items-center p-0.5 bg-white rounded-lg border border-slate-200">
             <button
               @click="gridCols = 3"
-              :class="gridCols === 3 ? 'bg-white text-indigo-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
-              class="p-1.5 rounded-lg transition cursor-pointer"
+              :class="gridCols === 3 ? 'bg-slate-900 text-white' : 'text-slate-400 hover:text-slate-800'"
+              class="p-1.5 rounded-md transition-colors cursor-pointer"
               title="3 Columns Grid"
             >
-              <Grid3X3 class="w-4 h-4" />
+              <Grid3X3 class="w-3.5 h-3.5" />
             </button>
             <button
               @click="gridCols = 4"
-              :class="gridCols === 4 ? 'bg-white text-indigo-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'"
-              class="p-1.5 rounded-lg transition cursor-pointer"
+              :class="gridCols === 4 ? 'bg-slate-900 text-white' : 'text-slate-400 hover:text-slate-800'"
+              class="p-1.5 rounded-md transition-colors cursor-pointer"
               title="4 Columns Grid"
             >
-              <LayoutGrid class="w-4 h-4" />
+              <LayoutGrid class="w-3.5 h-3.5" />
             </button>
           </div>
-
         </div>
 
       </div>
@@ -485,26 +463,26 @@ const clearAllFilters = () => {
         <!-- Desktop Filters Sidebar (Sticky top-24) -->
         <transition name="filter-slide">
           <div v-show="isDesktopFilterOpen" class="hidden lg:block sticky top-24 self-start z-10">
-            <aside class="w-72 flex-shrink-0 space-y-6">
-              <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-7">
+            <aside class="w-68 flex-shrink-0 space-y-6">
+              <div class="bg-white rounded-2xl p-5 border border-slate-200/90 space-y-6">
                 
                 <!-- Sidebar Header -->
-                <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
                   <div class="flex items-center gap-2">
-                    <Filter class="w-4 h-4 text-indigo-600" />
-                    <h2 class="text-sm font-black text-slate-900 uppercase tracking-wider">Filters</h2>
+                    <SlidersHorizontal class="w-4 h-4 text-slate-700" />
+                    <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Filters</h2>
                   </div>
                   <div class="flex items-center gap-3">
                     <button
                       v-if="activeFilterCount > 0"
                       @click="clearAllFilters"
-                      class="text-[11px] font-bold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                      class="text-xs font-medium text-slate-500 hover:text-slate-900 underline cursor-pointer"
                     >
                       Reset
                     </button>
                     <button
                       @click="isDesktopFilterOpen = false"
-                      class="p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                      class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                       title="Hide Filters"
                     >
                       <X class="w-4 h-4" />
@@ -514,39 +492,39 @@ const clearAllFilters = () => {
 
             <!-- Categories Section -->
             <div>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Categories</h3>
+              <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Categories</h3>
               <div class="space-y-1">
                 <button
                   @click="navigateToCategory('all')"
-                  :class="category === 'all' ? 'bg-indigo-50 text-indigo-600 font-bold' : 'text-slate-600 hover:bg-slate-50'"
-                  class="w-full text-left px-3 py-2 rounded-xl text-xs transition flex items-center justify-between cursor-pointer"
+                  :class="category === 'all' ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
+                  class="w-full text-left px-3 py-2 rounded-lg text-xs transition flex items-center justify-between cursor-pointer"
                 >
                   <span>All Categories</span>
-                  <ChevronRight v-if="category === 'all'" class="w-3.5 h-3.5 text-indigo-600" />
+                  <ChevronRight v-if="category === 'all'" class="w-3.5 h-3.5 text-white" />
                 </button>
 
                 <button
                   v-for="cat in categories"
                   :key="cat"
                   @click="navigateToCategory(cat)"
-                  :class="category.toLowerCase() === cat.toLowerCase() ? 'bg-indigo-50 text-indigo-600 font-bold' : 'text-slate-600 hover:bg-slate-50'"
-                  class="w-full text-left px-3 py-2 rounded-xl text-xs transition flex items-center justify-between capitalize cursor-pointer"
+                  :class="category.toLowerCase() === cat.toLowerCase() ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
+                  class="w-full text-left px-3 py-2 rounded-lg text-xs transition flex items-center justify-between capitalize cursor-pointer"
                 >
                   <span>{{ cat }}</span>
-                  <ChevronRight v-if="category.toLowerCase() === cat.toLowerCase()" class="w-3.5 h-3.5 text-indigo-600" />
+                  <ChevronRight v-if="category.toLowerCase() === cat.toLowerCase()" class="w-3.5 h-3.5 text-white" />
                 </button>
               </div>
 
               <!-- Subcategory pills if active -->
               <div v-if="subCategories.length > 0" class="mt-3 pt-3 border-t border-slate-100">
-                <p class="text-[11px] font-bold text-slate-400 uppercase mb-2">Sub-Types</p>
+                <p class="text-[11px] font-semibold text-slate-400 uppercase mb-2">Sub-Types</p>
                 <div class="flex flex-wrap gap-1.5">
                   <button
                     v-for="sub in subCategories"
                     :key="sub"
                     @click="navigateToSubCategory(sub)"
-                    :class="subCategory.toLowerCase() === sub.toLowerCase() ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-                    class="px-2.5 py-1 rounded-lg text-xs transition capitalize cursor-pointer"
+                    :class="subCategory.toLowerCase() === sub.toLowerCase() ? 'bg-slate-900 text-white font-semibold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                    class="px-2.5 py-1 rounded-md text-xs transition capitalize cursor-pointer"
                   >
                     {{ sub }}
                   </button>
@@ -556,13 +534,13 @@ const clearAllFilters = () => {
 
             <!-- Price Range Section -->
             <div class="pt-5 border-t border-slate-100">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Price Range</h3>
-              <div class="space-y-1.5">
+              <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Price Range</h3>
+              <div class="space-y-1">
                 <label
                   v-for="range in priceRanges"
                   :key="range.id"
-                  class="flex items-center justify-between p-2 rounded-xl text-xs cursor-pointer transition"
-                  :class="selectedPriceRange === range.id ? 'bg-indigo-50/80 text-indigo-700 font-bold' : 'text-slate-600 hover:bg-slate-50'"
+                  class="flex items-center justify-between p-2 rounded-lg text-xs cursor-pointer transition"
+                  :class="selectedPriceRange === range.id ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-50'"
                 >
                   <div class="flex items-center gap-2">
                     <input
@@ -570,7 +548,7 @@ const clearAllFilters = () => {
                       name="price-range"
                       :value="range.id"
                       v-model="selectedPriceRange"
-                      class="text-indigo-600 focus:ring-indigo-500"
+                      class="accent-slate-900 cursor-pointer"
                     />
                     <span>{{ range.label }}</span>
                   </div>
@@ -580,9 +558,9 @@ const clearAllFilters = () => {
 
             <!-- Color Swatches Section -->
             <div class="pt-5 border-t border-slate-100">
-              <div class="flex items-center justify-between mb-3">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Color</h3>
-                <button v-if="selectedColor" @click="selectedColor = ''" class="text-[11px] font-semibold text-slate-400 hover:text-slate-600">
+              <div class="flex items-center justify-between mb-2.5">
+                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Color</h3>
+                <button v-if="selectedColor" @click="selectedColor = ''" class="text-[11px] font-medium text-slate-400 hover:text-slate-800 cursor-pointer">
                   Clear
                 </button>
               </div>
@@ -593,11 +571,11 @@ const clearAllFilters = () => {
                   type="button"
                   @click="selectedColor = (selectedColor === col.name ? '' : col.name)"
                   :title="col.name"
-                  class="flex flex-col items-center gap-1 p-1.5 rounded-xl border transition cursor-pointer group"
-                  :class="selectedColor === col.name ? 'border-indigo-600 bg-indigo-50/50 shadow-xs' : 'border-slate-100 hover:border-slate-300'"
+                  class="flex flex-col items-center gap-1 p-1.5 rounded-lg border transition cursor-pointer group"
+                  :class="selectedColor === col.name ? 'border-slate-900 bg-slate-50' : 'border-slate-100 hover:border-slate-300'"
                 >
                   <span
-                    class="w-6 h-6 rounded-full border border-slate-300/80 shadow-2xs flex items-center justify-center transition-transform group-hover:scale-110"
+                    class="w-6 h-6 rounded-full border border-slate-300/80 flex items-center justify-center transition-transform group-hover:scale-105"
                     :style="{ backgroundColor: col.hex }"
                   >
                     <Check v-if="selectedColor === col.name" class="w-3 h-3" :class="col.name === 'White' ? 'text-slate-900' : 'text-white'" />
@@ -609,9 +587,9 @@ const clearAllFilters = () => {
 
             <!-- Size Section -->
             <div class="pt-5 border-t border-slate-100">
-              <div class="flex items-center justify-between mb-3">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Size</h3>
-                <button v-if="selectedSize" @click="selectedSize = ''" class="text-[11px] font-semibold text-slate-400 hover:text-slate-600">
+              <div class="flex items-center justify-between mb-2.5">
+                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Size</h3>
+                <button v-if="selectedSize" @click="selectedSize = ''" class="text-[11px] font-medium text-slate-400 hover:text-slate-800 cursor-pointer">
                   Clear
                 </button>
               </div>
@@ -621,8 +599,8 @@ const clearAllFilters = () => {
                   :key="sz"
                   type="button"
                   @click="selectedSize = (selectedSize === sz ? '' : sz)"
-                  class="py-2 text-xs font-bold rounded-xl border transition cursor-pointer"
-                  :class="selectedSize === sz ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'"
+                  class="py-2 text-xs font-semibold rounded-lg border transition cursor-pointer"
+                  :class="selectedSize === sz ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'"
                 >
                   {{ sz }}
                 </button>
@@ -632,11 +610,11 @@ const clearAllFilters = () => {
             <!-- In Stock Availability -->
             <div class="pt-5 border-t border-slate-100">
               <label class="flex items-center justify-between cursor-pointer">
-                <span class="text-xs font-bold text-slate-700">In Stock Items Only</span>
+                <span class="text-xs font-semibold text-slate-700">In Stock Items Only</span>
                 <input
                   type="checkbox"
                   v-model="onlyInStock"
-                  class="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer"
+                  class="w-4 h-4 accent-slate-900 border-slate-300 rounded cursor-pointer"
                 />
               </label>
             </div>
@@ -676,10 +654,10 @@ const clearAllFilters = () => {
             </p>
             <button
               @click="clearAllFilters"
-              class="inline-flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
+              class="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition cursor-pointer"
             >
               <RotateCcw class="w-3.5 h-3.5" />
-              <span>Reset All Filters</span>
+              <span>Reset Filters</span>
             </button>
           </div>
 
@@ -719,8 +697,8 @@ const clearAllFilters = () => {
     >
       <div class="h-16 px-6 border-b border-slate-100 flex items-center justify-between">
         <div class="flex items-center gap-2 font-bold text-base text-slate-900">
-          <Filter class="w-4 h-4 text-indigo-600" />
-          <span>Filter Products</span>
+          <SlidersHorizontal class="w-4 h-4 text-slate-700" />
+          <span>Filters</span>
         </div>
         <button @click="isMobileFilterOpen = false" class="p-2 text-slate-400 hover:text-slate-700">
           <X class="w-5 h-5" />
@@ -730,12 +708,12 @@ const clearAllFilters = () => {
       <div class="p-6 overflow-y-auto flex-grow space-y-6">
         <!-- Categories in Mobile -->
         <div>
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Categories</h3>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Categories</h3>
           <div class="space-y-1">
             <button
               @click="navigateToCategory('all'); isMobileFilterOpen = false"
-              :class="category === 'all' ? 'bg-indigo-50 text-indigo-600 font-bold' : 'text-slate-600'"
-              class="w-full text-left px-3 py-2 rounded-xl text-xs transition"
+              :class="category === 'all' ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600'"
+              class="w-full text-left px-3 py-2 rounded-lg text-xs transition"
             >
               All Categories
             </button>
@@ -743,8 +721,8 @@ const clearAllFilters = () => {
               v-for="cat in categories"
               :key="cat"
               @click="navigateToCategory(cat); isMobileFilterOpen = false"
-              :class="category.toLowerCase() === cat.toLowerCase() ? 'bg-indigo-50 text-indigo-600 font-bold' : 'text-slate-600'"
-              class="w-full text-left px-3 py-2 rounded-xl text-xs transition capitalize"
+              :class="category.toLowerCase() === cat.toLowerCase() ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600'"
+              class="w-full text-left px-3 py-2 rounded-lg text-xs transition capitalize"
             >
               {{ cat }}
             </button>
@@ -753,7 +731,7 @@ const clearAllFilters = () => {
 
         <!-- Price Range in Mobile -->
         <div class="pt-4 border-t border-slate-100">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Price Range</h3>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Price Range</h3>
           <div class="space-y-2">
             <label
               v-for="range in priceRanges"
@@ -765,7 +743,7 @@ const clearAllFilters = () => {
                 name="mobile-price"
                 :value="range.id"
                 v-model="selectedPriceRange"
-                class="text-indigo-600"
+                class="accent-slate-900"
               />
               <span>{{ range.label }}</span>
             </label>
@@ -774,14 +752,14 @@ const clearAllFilters = () => {
 
         <!-- Color in Mobile -->
         <div class="pt-4 border-t border-slate-100">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Color</h3>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Color</h3>
           <div class="grid grid-cols-4 gap-2">
             <button
               v-for="col in availableColors"
               :key="col.name"
               @click="selectedColor = (selectedColor === col.name ? '' : col.name)"
               class="flex flex-col items-center gap-1 p-1 rounded-lg border text-[10px]"
-              :class="selectedColor === col.name ? 'border-indigo-600 bg-indigo-50 font-bold' : 'border-slate-200'"
+              :class="selectedColor === col.name ? 'border-slate-900 bg-slate-50 font-semibold' : 'border-slate-200'"
             >
               <span class="w-5 h-5 rounded-full border" :style="{ backgroundColor: col.hex }"></span>
               <span>{{ col.name }}</span>
@@ -793,13 +771,13 @@ const clearAllFilters = () => {
       <div class="p-4 border-t border-slate-100 flex gap-3">
         <button
           @click="clearAllFilters(); isMobileFilterOpen = false"
-          class="flex-1 py-2.5 text-center text-xs font-bold text-slate-700 bg-slate-100 rounded-xl"
+          class="flex-1 py-2.5 text-center text-xs font-semibold text-slate-700 bg-slate-100 rounded-lg"
         >
           Reset
         </button>
         <button
           @click="isMobileFilterOpen = false"
-          class="flex-1 py-2.5 text-center text-xs font-bold text-white bg-indigo-600 rounded-xl"
+          class="flex-1 py-2.5 text-center text-xs font-semibold text-white bg-slate-900 rounded-lg"
         >
           View Results
         </button>
