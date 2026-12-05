@@ -44,6 +44,35 @@ const currentStock = computed(() => {
   return props.product.stock ?? 0
 })
 
+const currentPrice = computed(() => {
+  const cColor = selectedColor.value || props.product.colors?.[0]
+  const cSize = selectedSize.value || props.product.sizes?.[0]
+
+  if (props.product.colorVariants && props.product.colorVariants.length > 0) {
+    const variant = cColor
+      ? props.product.colorVariants.find(v => v.color.toLowerCase() === cColor.toLowerCase()) || props.product.colorVariants[0]
+      : props.product.colorVariants[0]
+
+    if (variant?.sizeVariants && variant.sizeVariants.length > 0) {
+      const sv = cSize
+        ? variant.sizeVariants.find(s => s.size === cSize)
+        : variant.sizeVariants[0]
+      if (sv && sv.price !== undefined && sv.price !== null && Number(sv.price) > 0) {
+        return Number(sv.price)
+      }
+      const firstPriced = variant.sizeVariants.find(s => Number(s.price) > 0)
+      if (firstPriced) return Number(firstPriced.price)
+    }
+  }
+
+  return Number(props.product.price) || 0
+})
+
+const discountedPrice = computed(() => {
+  if (!props.product?.discount || props.product.discount <= 0) return currentPrice.value
+  return currentPrice.value * (1 - props.product.discount / 100)
+})
+
 const displayColors = computed(() => {
   let colors = []
   if (props.product.colorVariants && props.product.colorVariants.length > 0) {
@@ -363,10 +392,10 @@ const getColorStyle = (colorName) => {
           <span class="text-[10px] sm:text-xs text-slate-400 font-medium">Price</span>
           <div class="flex items-baseline gap-1.5">
             <span class="text-base sm:text-lg font-black text-slate-900">
-              ${{ (product.discount > 0 ? product.price * (1 - product.discount / 100) : product.price)?.toFixed(2) }}
+              ${{ discountedPrice.toFixed(2) }}
             </span>
             <span v-if="product.discount > 0" class="text-xs font-semibold text-slate-400 line-through decoration-rose-500/50">
-              ${{ product.price?.toFixed(2) }}
+              ${{ currentPrice.toFixed(2) }}
             </span>
           </div>
         </div>
