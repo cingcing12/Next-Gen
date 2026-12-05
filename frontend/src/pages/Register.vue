@@ -3,19 +3,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useUIStore } from '../stores/ui'
-import {
-  Mail,
-  Lock,
-  User,
-  Eye,
-  EyeOff,
-  ShieldCheck,
-  CheckCircle2,
-  Sparkles,
-  ArrowRight,
-  Gift,
-  Tag
-} from 'lucide-vue-next'
+import { Eye, EyeOff, ArrowLeft } from 'lucide-vue-next'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -49,7 +37,7 @@ const handleRegister = async () => {
   isSubmitting.value = true
   try {
     await authStore.register(fullName.value, email.value, password.value)
-    ui.toast('Account created successfully! Welcome 🎉', 'success')
+    ui.toast('Account created successfully! Welcome.', 'success')
     router.push('/')
   } catch (err) {
     ui.toast(err.response?.data?.message || 'Registration failed', 'error')
@@ -61,7 +49,7 @@ const handleRegister = async () => {
 const handleGoogleCredential = async (response) => {
   try {
     await authStore.loginWithGoogle(response.credential)
-    ui.toast('Account created with Google! Welcome 🎉', 'success')
+    ui.toast('Account created with Google! Welcome.', 'success')
     router.push('/')
   } catch (err) {
     ui.toast(err.response?.data?.message || 'Google sign-up failed', 'error')
@@ -88,7 +76,7 @@ onMounted(() => {
             size: 'large',
             width: 360,
             text: 'signup_with',
-            shape: 'pill'
+            shape: 'rectangular'
           }
         )
       }
@@ -99,248 +87,152 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-hidden">
-    
-    <!-- Ambient Background Lighting Orbs -->
-    <div class="absolute -top-32 -right-32 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute -bottom-32 -left-32 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+  <div class="min-h-screen bg-slate-50 flex flex-col justify-center py-10 px-4 sm:px-6">
+    <div class="w-full max-w-[420px] mx-auto">
 
-    <div class="w-full max-w-5xl bg-white rounded-3xl shadow-2xl shadow-slate-200/60 border border-slate-100 overflow-hidden grid grid-cols-1 lg:grid-cols-12 relative z-10">
-      
-      <!-- Left Visual Hero Brand Panel (Desktop only) -->
-      <div class="hidden lg:flex lg:col-span-5 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white p-10 flex-col justify-between relative overflow-hidden">
-        <!-- Subtle Highlights -->
-        <div class="absolute top-0 right-0 w-64 h-64 bg-indigo-600/20 rounded-full blur-2xl pointer-events-none"></div>
-        <div class="absolute bottom-0 left-0 w-64 h-64 bg-purple-600/20 rounded-full blur-2xl pointer-events-none"></div>
+      <!-- Header Brand Logo (Matches MainLayout Header) -->
+      <div class="flex items-center justify-between mb-6">
+        <router-link to="/" class="inline-flex flex-col group focus:outline-none">
+          <span class="text-xl font-black text-slate-900 tracking-tight leading-none uppercase" style="font-family: 'Montserrat', sans-serif;">
+            Next-Gen
+          </span>
+          <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 mt-0.5" style="font-family: 'Syncopate', sans-serif;">
+            Streetwear
+          </span>
+        </router-link>
 
-        <div class="relative z-10">
-          <router-link to="/" class="inline-flex items-center gap-2.5 group mb-8">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30 group-hover:scale-105 transition-transform">
-              <Sparkles class="w-5 h-5 text-white" />
-            </div>
-            <span class="text-2xl font-black tracking-tight text-white">Next-Gen</span>
-          </router-link>
-
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30 mb-4">
-            <Gift class="w-3.5 h-3.5 text-purple-400" />
-            <span>Join Next-Gen Club</span>
-          </div>
-
-          <h2 class="text-3xl font-extrabold tracking-tight leading-snug">
-            Create your account and unlock exclusive member perks.
-          </h2>
-          <p class="text-slate-400 text-sm mt-3 leading-relaxed">
-            Get early access to streetwear drops, automatic order tracking, and express Bakong checkout.
-          </p>
-        </div>
-
-        <!-- Member Benefits List -->
-        <div class="relative z-10 space-y-3.5 my-8">
-          <div class="flex items-center gap-3 text-xs font-semibold text-slate-300">
-            <div class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
-              <CheckCircle2 class="w-3.5 h-3.5" />
-            </div>
-            <span>Instant KHQR QR payments with NBC Bakong</span>
-          </div>
-          <div class="flex items-center gap-3 text-xs font-semibold text-slate-300">
-            <div class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
-              <CheckCircle2 class="w-3.5 h-3.5" />
-            </div>
-            <span>Save favorite items to your personal Wishlist</span>
-          </div>
-          <div class="flex items-center gap-3 text-xs font-semibold text-slate-300">
-            <div class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
-              <CheckCircle2 class="w-3.5 h-3.5" />
-            </div>
-            <span>Write reviews and earn verified buyer badges</span>
-          </div>
-          <div class="flex items-center gap-3 text-xs font-semibold text-slate-300">
-            <div class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
-              <CheckCircle2 class="w-3.5 h-3.5" />
-            </div>
-            <span>Live delivery status with Vireak Buntham Express</span>
-          </div>
-        </div>
-
-        <!-- Special Welcome Offer Pill -->
-        <div class="relative z-10 p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center flex-shrink-0">
-            <Tag class="w-5 h-5" />
-          </div>
-          <div>
-            <p class="text-xs font-bold text-white">Free Express Shipping</p>
-            <p class="text-[11px] text-slate-400">On all orders over $100 across Cambodia</p>
-          </div>
-        </div>
+        <router-link
+          to="/"
+          class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors"
+        >
+          <ArrowLeft class="w-3.5 h-3.5" />
+          <span>Back to store</span>
+        </router-link>
       </div>
 
-      <!-- Right Form Panel -->
-      <div class="lg:col-span-7 p-6 sm:p-10 md:p-12 flex flex-col justify-between">
-        
-        <div>
-          <!-- Header for Mobile / Brand -->
-          <div class="lg:hidden flex items-center justify-between mb-6">
-            <router-link to="/" class="flex items-center gap-2">
-              <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold">
-                <Sparkles class="w-4 h-4" />
-              </div>
-              <span class="text-xl font-black text-slate-900">Next-Gen</span>
-            </router-link>
-            <router-link to="/login" class="text-xs font-bold text-indigo-600 hover:underline">
-              Sign in →
-            </router-link>
-          </div>
-
-          <!-- Title & Subtitle -->
-          <div class="mb-6 sm:mb-8">
-            <h1 class="text-xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Create an account
-            </h1>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">
-              Start shopping premium streetwear in seconds.
-            </p>
-          </div>
-
-          <!-- Google One-Tap / GSI Container -->
-          <div class="mb-5 sm:mb-6">
-            <div class="flex justify-center">
-              <div id="google-signup-btn" class="w-full flex justify-center"></div>
-            </div>
-          </div>
-
-          <!-- Modern Divider -->
-          <div class="relative my-5 sm:my-6">
-            <div class="absolute inset-0 flex items-center">
-              <div class="w-full border-t border-slate-200"></div>
-            </div>
-            <div class="relative flex justify-center text-[10px] sm:text-xs uppercase">
-              <span class="bg-white px-3 text-slate-400 font-semibold tracking-wider">
-                Or register with email
-              </span>
-            </div>
-          </div>
-
-          <!-- Sign Up Form -->
-          <form class="space-y-3.5 sm:space-y-4" @submit.prevent="handleRegister">
-            
-            <!-- Full Name Input -->
-            <div>
-              <label for="name" class="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 mb-1 sm:mb-1.5">
-                Full Name
-              </label>
-              <div class="relative rounded-lg sm:rounded-xl border border-slate-200 focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-600/20 transition-all bg-slate-50/60 focus-within:bg-white">
-                <div class="absolute inset-y-0 left-0 pl-3 sm:pl-3.5 flex items-center pointer-events-none text-slate-400">
-                  <User class="w-4 h-4" />
-                </div>
-                <input
-                  id="name"
-                  v-model="fullName"
-                  type="text"
-                  required
-                  placeholder="e.g. Sophea Chem"
-                  class="w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-2.5 sm:py-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 bg-transparent outline-none"
-                />
-              </div>
-            </div>
-
-            <!-- Email Input -->
-            <div>
-              <label for="email" class="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 mb-1 sm:mb-1.5">
-                Email Address
-              </label>
-              <div class="relative rounded-lg sm:rounded-xl border border-slate-200 focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-600/20 transition-all bg-slate-50/60 focus-within:bg-white">
-                <div class="absolute inset-y-0 left-0 pl-3 sm:pl-3.5 flex items-center pointer-events-none text-slate-400">
-                  <Mail class="w-4 h-4" />
-                </div>
-                <input
-                  id="email"
-                  v-model="email"
-                  type="email"
-                  autocomplete="email"
-                  required
-                  placeholder="name@example.com"
-                  class="w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-2.5 sm:py-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 bg-transparent outline-none"
-                />
-              </div>
-            </div>
-
-            <!-- Password Input -->
-            <div>
-              <label for="password" class="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 mb-1 sm:mb-1.5">
-                Password
-              </label>
-              <div class="relative rounded-lg sm:rounded-xl border border-slate-200 focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-600/20 transition-all bg-slate-50/60 focus-within:bg-white">
-                <div class="absolute inset-y-0 left-0 pl-3 sm:pl-3.5 flex items-center pointer-events-none text-slate-400">
-                  <Lock class="w-4 h-4" />
-                </div>
-                <input
-                  id="password"
-                  v-model="password"
-                  :type="showPassword ? 'text' : 'password'"
-                  autocomplete="new-password"
-                  required
-                  placeholder="At least 6 characters"
-                  class="w-full pl-9 sm:pl-10 pr-9 sm:pr-10 py-2.5 sm:py-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 bg-transparent outline-none"
-                />
-                <button
-                  type="button"
-                  @click="showPassword = !showPassword"
-                  class="absolute inset-y-0 right-0 pr-3 sm:pr-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
-                >
-                  <EyeOff v-if="showPassword" class="w-4 h-4" />
-                  <Eye v-else class="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <!-- Agree to Terms -->
-            <div class="flex items-start pt-1">
-              <input
-                id="agree-terms"
-                v-model="agreeTerms"
-                type="checkbox"
-                required
-                class="w-3.5 h-3.5 sm:w-4 sm:h-4 mt-0.5 sm:mt-1 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer"
-              />
-              <label for="agree-terms" class="ml-2 block text-[10px] sm:text-xs text-slate-600 cursor-pointer leading-tight">
-                I agree to the <a href="#" class="text-indigo-600 font-semibold hover:underline">Terms of Service</a> and <a href="#" class="text-indigo-600 font-semibold hover:underline">Privacy Policy</a>
-              </label>
-            </div>
-
-            <!-- Submit Button -->
-            <div class="pt-1.5 sm:pt-2">
-              <button
-                type="submit"
-                :disabled="isSubmitting"
-                class="w-full flex items-center justify-center gap-2 py-2.5 sm:py-3.5 px-4 bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold shadow-lg shadow-indigo-500/25 transition-all transform active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <template v-if="isSubmitting">
-                  <div class="w-3.5 h-3.5 sm:w-4 sm:h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                  <span>Creating Account...</span>
-                </template>
-                <template v-else>
-                  <span>Create Account</span>
-                  <ArrowRight class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                </template>
-              </button>
-            </div>
-
-          </form>
-        </div>
-
-        <!-- Footer Switch to Login -->
-        <div class="mt-8 pt-6 border-t border-slate-100 text-center">
-          <p class="text-sm text-slate-600">
-            Already have an account?
-            <router-link to="/login" class="font-bold text-indigo-600 hover:text-indigo-700 ml-1">
-              Sign in to your account
-            </router-link>
+      <!-- Auth Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-8">
+        <div class="mb-6">
+          <h1 class="text-xl font-bold text-slate-900 tracking-tight">
+            Create account
+          </h1>
+          <p class="text-sm text-slate-500 mt-1">
+            Sign up to track orders, save favorites, and checkout faster.
           </p>
         </div>
 
+        <!-- Google Sign-Up -->
+        <div class="mb-5">
+          <div id="google-signup-btn" class="w-full flex justify-center"></div>
+        </div>
+
+        <!-- Divider -->
+        <div class="relative my-5">
+          <div class="absolute inset-0 flex items-center">
+            <div class="w-full border-t border-slate-200"></div>
+          </div>
+          <div class="relative flex justify-center text-xs">
+            <span class="bg-white px-3 text-slate-400 font-medium">or</span>
+          </div>
+        </div>
+
+        <!-- Form -->
+        <form class="space-y-4" @submit.prevent="handleRegister">
+          <div>
+            <label for="name" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Full name
+            </label>
+            <input
+              id="name"
+              v-model="fullName"
+              type="text"
+              autocomplete="name"
+              required
+              placeholder="Your full name"
+              class="w-full px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200 rounded-lg outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-all"
+            />
+          </div>
+
+          <div>
+            <label for="email" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Email
+            </label>
+            <input
+              id="email"
+              v-model="email"
+              type="email"
+              autocomplete="email"
+              required
+              placeholder="name@example.com"
+              class="w-full px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200 rounded-lg outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-all"
+            />
+          </div>
+
+          <div>
+            <label for="password" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Password
+            </label>
+            <div class="relative">
+              <input
+                id="password"
+                v-model="password"
+                :type="showPassword ? 'text' : 'password'"
+                autocomplete="new-password"
+                required
+                placeholder="At least 6 characters"
+                class="w-full pl-3.5 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200 rounded-lg outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-all"
+              />
+              <button
+                type="button"
+                @click="showPassword = !showPassword"
+                class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 focus:outline-none cursor-pointer"
+                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+              >
+                <EyeOff v-if="showPassword" class="w-4 h-4" />
+                <Eye v-else class="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-start pt-0.5">
+            <input
+              id="agree-terms"
+              v-model="agreeTerms"
+              type="checkbox"
+              required
+              class="w-4 h-4 mt-0.5 accent-slate-900 border-slate-300 rounded cursor-pointer"
+            />
+            <label for="agree-terms" class="ml-2 block text-xs text-slate-600 cursor-pointer leading-snug select-none">
+              I agree to the <a href="#" class="text-slate-900 font-medium hover:underline">Terms of Service</a> and <a href="#" class="text-slate-900 font-medium hover:underline">Privacy Policy</a>
+            </label>
+          </div>
+
+          <button
+            type="submit"
+            :disabled="isSubmitting"
+            class="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-colors active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <template v-if="isSubmitting">
+              <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+              <span>Creating account...</span>
+            </template>
+            <template v-else>
+              <span>Create account</span>
+            </template>
+          </button>
+        </form>
+
+        <!-- Switch to Login -->
+        <div class="mt-6 pt-5 border-t border-slate-100 text-center">
+          <p class="text-xs text-slate-500">
+            Already have an account?
+            <router-link to="/login" class="font-semibold text-slate-900 hover:underline ml-1">
+              Sign in
+            </router-link>
+          </p>
+        </div>
       </div>
 
     </div>
-
   </div>
 </template>
