@@ -1,11 +1,83 @@
 import { BakongKHQR, MerchantInfo } from 'bakong-khqr';
 import QRCode from 'qrcode';
 import axios from 'axios';
+import { HttpsProxyAgent } from 'https-proxy-agent';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 
 const LORNDAVID_API_BASE = 'https://lorndavid.online';
 const BAKONG_NBC_API_URL = 'https://api-bakong.nbc.gov.kh/v1';
+
+// Static dedicated proxies to prevent Cloudflare / datacenter IP blocks on Vercel
+const STATIC_PROXIES = [
+  process.env.BAKONG_PROXY,
+  'http://zjvnatap:ioo73nj265iy@45.38.107.97:6014',
+  'http://zjvnatap:ioo73nj265iy@31.59.20.176:6754',
+].filter(Boolean);
+
+let proxyIndex = 0;
+
+const getProxyAgent = () => {
+  if (STATIC_PROXIES.length === 0) return null;
+  const proxyUrl = STATIC_PROXIES[proxyIndex % STATIC_PROXIES.length];
+  return new HttpsProxyAgent(proxyUrl);
+};
+
+const rotateProxy = () => {
+  if (STATIC_PROXIES.length > 1) {
+    proxyIndex = (proxyIndex + 1) % STATIC_PROXIES.length;
+  }
+};
+
+const isJsonObject = (data) => data && typeof data === 'object' && !Array.isArray(data);
+
+// Safe helper to call lorndavid.online with proxy + direct fallback
+const callLorndavid = async (method, path, data = null) => {
+  const url = `${LORNDAVID_API_BASE}${path}`;
+  const baseOptions = {
+    method,
+    url,
+    headers: {
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+      Accept: 'application/json, text/plain, */*',
+    },
+    timeout: 8000,
+  };
+
+  if (data && (method === 'POST' || method === 'PUT')) {
+    baseOptions.data = data;
+    baseOptions.headers['Content-Type'] = 'application/json';
+  }
+
+  // 1. Try via rotating proxy (bypasses Vercel/AWS datacenter Cloudflare blocks)
+  const agent = getProxyAgent();
+  if (agent) {
+    try {
+      const res = await axios({ ...baseOptions, httpsAgent: agent, proxy: false });
+      if (isJsonObject(res.data)) {
+        return res.data;
+      }
+      rotateProxy();
+    } catch (proxyErr) {
+      console.warn('[Bakong Gateway] Proxy request failed:', proxyErr.message);
+      rotateProxy();
+    }
+  }
+
+  // 2. Fallback to direct request (works on localhost / residential IPs)
+  try {
+    const directRes = await axios(baseOptions);
+    if (isJsonObject(directRes.data)) {
+      return directRes.data;
+    }
+    console.warn('[Bakong Gateway] Non-JSON response received (possible Cloudflare challenge)');
+  } catch (directErr) {
+    console.warn('[Bakong Gateway] Direct request failed:', directErr.response?.status || directErr.message);
+  }
+
+  return null;
+};
 
 // @desc    Generate Bakong KHQR via lorndavid.online Gateway v3.0.0 (with local SDK fallback)
 // @route   POST /api/bakong/generate
@@ -33,43 +105,28 @@ export const generateKHQR = async (req, res) => {
     let bakongScheme = null;
 
     // 1. Primary: lorndavid.online Bakong KHQR Gateway API v3.0.0
-    try {
-      const gatewayRes = await axios.post(
-        `${LORNDAVID_API_BASE}/api/v1/khqr/generate`,
-        {
-          accountId: bakongAccount,
-          merchantName: 'Next-Gen Shop',
-          merchantCity: 'Phnom Penh',
-          amount: parsedAmount,
-          currency: 'USD',
-          billNumber: orderId.toString(),
-          storeLabel: 'Next-Gen Fashion',
-        },
-        {
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          timeout: 5000,
-        }
-      );
+    const data = await callLorndavid('POST', '/api/v1/khqr/generate', {
+      accountId: bakongAccount,
+      merchantName: 'Next-Gen Shop',
+      merchantCity: 'Phnom Penh',
+      amount: parsedAmount,
+      currency: 'USD',
+      billNumber: orderId.toString(),
+      storeLabel: 'Next-Gen Fashion',
+    });
 
-      const data = gatewayRes.data;
-      if (data && data.md5 && (data.qrString || data.qr)) {
-        qrString = data.qrString || data.qr;
-        md5 = data.md5;
-        deeplink = data.deeplink || null;
-        bakongScheme = data.bakongScheme || null;
-        qrImageBase64 =
-          data.qrImage ||
-          (await QRCode.toDataURL(qrString, {
-            width: 300,
-            margin: 1,
-            color: { dark: '#000000', light: '#ffffff' },
-          }));
-      }
-    } catch (gatewayErr) {
-      console.warn('[Bakong Gateway] Generate fallback to local SDK:', gatewayErr.response?.data || gatewayErr.message);
+    if (data && data.md5 && (data.qrString || data.qr)) {
+      qrString = data.qrString || data.qr;
+      md5 = data.md5;
+      deeplink = data.deeplink || null;
+      bakongScheme = data.bakongScheme || null;
+      qrImageBase64 =
+        data.qrImage ||
+        (await QRCode.toDataURL(qrString, {
+          width: 300,
+          margin: 1,
+          color: { dark: '#000000', light: '#ffffff' },
+        }));
     }
 
     // 2. Fallback: Local bakong-khqr SDK if gateway is unreachable
@@ -140,36 +197,33 @@ export const checkTransaction = async (req, res) => {
   const cleanMd5 = md5.trim();
 
   try {
-    let checkData = null;
+    // 1. Primary: GET https://lorndavid.online/api/v1/check/:md5 (via proxy + direct fallback)
+    let checkData = await callLorndavid('GET', `/api/v1/check/${encodeURIComponent(cleanMd5)}`);
 
-    // 1. Primary: GET https://lorndavid.online/api/v1/check/:md5
-    try {
-      const gatewayRes = await axios.get(
-        `${LORNDAVID_API_BASE}/api/v1/check/${encodeURIComponent(cleanMd5)}`,
-        {
-          headers: { Accept: 'application/json' },
-          timeout: 5000,
+    // 2. Secondary fallback: NBC OpenAPI if lorndavid.online failed and BAKONG_TOKEN is configured
+    if (!checkData && process.env.BAKONG_TOKEN) {
+      try {
+        const agent = getProxyAgent();
+        const nbcOptions = {
+          method: 'POST',
+          url: `${BAKONG_NBC_API_URL}/check_transaction_by_md5`,
+          headers: {
+            Authorization: `Bearer ${process.env.BAKONG_TOKEN}`,
+            'Content-Type': 'application/json',
+          },
+          data: { md5: cleanMd5 },
+          timeout: 8000,
+        };
+        if (agent) {
+          nbcOptions.httpsAgent = agent;
+          nbcOptions.proxy = false;
         }
-      );
-      checkData = gatewayRes.data;
-    } catch (gatewayErr) {
-      console.warn('[Bakong Gateway] Check error:', gatewayErr.response?.data || gatewayErr.message);
-
-      // 2. Secondary fallback: NBC OpenAPI if BAKONG_TOKEN is configured
-      const bakongToken = process.env.BAKONG_TOKEN;
-      if (bakongToken) {
-        const nbcRes = await axios.post(
-          `${BAKONG_NBC_API_URL}/check_transaction_by_md5`,
-          { md5: cleanMd5 },
-          {
-            headers: {
-              Authorization: `Bearer ${bakongToken}`,
-              'Content-Type': 'application/json',
-            },
-            timeout: 5000,
-          }
-        );
-        checkData = nbcRes.data;
+        const nbcRes = await axios(nbcOptions);
+        if (isJsonObject(nbcRes.data)) {
+          checkData = nbcRes.data;
+        }
+      } catch (nbcErr) {
+        console.warn('[Bakong NBC] Fallback check error:', nbcErr.response?.data || nbcErr.message);
       }
     }
 
