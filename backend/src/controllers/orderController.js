@@ -80,7 +80,7 @@ export const addOrderItems = async (req, res) => {
     // Increment sales count for each product in the order
     for (const item of createdOrder.orderItems) {
       if (item.product) {
-        const updatedProduct = await Product.findByIdAndUpdate(item.product, { $inc: { salesCount: item.qty } }, { new: true });
+        const updatedProduct = await Product.findByIdAndUpdate(item.product, { $inc: { salesCount: item.qty } }, { returnDocument: 'after' });
         if (updatedProduct) {
           systemEvents.emit('product_updated', updatedProduct);
         }

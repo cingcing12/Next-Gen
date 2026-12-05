@@ -202,7 +202,7 @@ export const addToWishlist = async (req, res) => {
     if (!user.wishlist.some(id => id.toString() === productId)) {
       user.wishlist.push(productId);
       await user.save();
-      const updatedProduct = await Product.findByIdAndUpdate(productId, { $inc: { wishlistCount: 1 } }, { new: true });
+      const updatedProduct = await Product.findByIdAndUpdate(productId, { $inc: { wishlistCount: 1 } }, { returnDocument: 'after' });
       if (updatedProduct) {
         systemEvents.emit('product_updated', updatedProduct);
       }
@@ -232,7 +232,7 @@ export const removeFromWishlist = async (req, res) => {
     if (user.wishlist.some(id => id.toString() === productId)) {
       user.wishlist = user.wishlist.filter((id) => id.toString() !== productId);
       await user.save();
-      const updatedProduct = await Product.findByIdAndUpdate(productId, { $inc: { wishlistCount: -1 } }, { new: true });
+      const updatedProduct = await Product.findByIdAndUpdate(productId, { $inc: { wishlistCount: -1 } }, { returnDocument: 'after' });
       if (updatedProduct) {
         systemEvents.emit('product_updated', updatedProduct);
       }
