@@ -2,6 +2,7 @@ import { BakongKHQR, MerchantInfo } from 'bakong-khqr';
 import QRCode from 'qrcode';
 import axios from 'axios';
 import Order from '../models/Order.js';
+import Product from '../models/Product.js';
 
 const BAKONG_API_URL = 'https://api-bakong.nbc.gov.kh/v1';
 
@@ -104,6 +105,9 @@ export const checkTransaction = async (req, res) => {
       const txn = response.data.data;
       const order = await Order.findById(orderId);
       if (order) {
+        if (order.isPaid) {
+          return res.json({ success: true, message: 'Payment verified successfully' });
+        }
         order.isPaid = true;
         order.paidAt = Date.now();
         order.paymentResult = {
