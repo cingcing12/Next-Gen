@@ -81,7 +81,7 @@ const handleSubmit = async () => {
 
     <!-- Clean Page Header -->
     <div class="bg-white border-b border-slate-200/80">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
         <p class="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
           Customer Support
         </p>
@@ -94,7 +94,7 @@ const handleSubmit = async () => {
       </div>
     </div>
 
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 space-y-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 space-y-8">
 
       <!-- Direct Contact Channels -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
