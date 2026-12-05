@@ -143,6 +143,30 @@ const handleQuickAddToCart = (e) => {
   }, 500)
 }
 
+const handleBuyNow = (e) => {
+  e.stopPropagation()
+
+  if (props.product.sizes?.length > 1 && !selectedSize.value) {
+    emit('quick-view', props.product)
+    return
+  }
+
+  if (currentStock.value <= 0) {
+    ui.toast('This product is out of stock', 'error')
+    return
+  }
+
+  const sizeToUse = selectedSize.value || props.product.sizes?.[0] || null
+  const colorToUse = selectedColor.value || props.product.colors?.[0] || null
+
+  try {
+    cartStore.addToCart(props.product, 1, sizeToUse, colorToUse)
+    router.push('/checkout')
+  } catch (err) {
+    ui.toast(err.message || 'Failed to process order', 'error')
+  }
+}
+
 const getColorStyle = (colorName) => {
   if (!colorName) return '#94a3b8'
   if (colorName.startsWith('#') || colorName.startsWith('rgb')) return colorName
@@ -332,31 +356,50 @@ const getColorStyle = (colorName) => {
         </div>
       </div>
 
-      <!-- Bottom Row: Price & Add to Cart Button -->
-      <div class="mt-auto pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <!-- Bottom Row: Price & Action Buttons -->
+      <div class="mt-auto pt-3 border-t border-slate-100 space-y-2.5">
         <!-- Price -->
-        <div class="flex flex-col">
+        <div class="flex items-baseline justify-between">
           <span class="text-[10px] sm:text-xs text-slate-400 font-medium">Price</span>
           <div class="flex items-baseline gap-1.5">
-            <span class="text-lg sm:text-xl font-black text-slate-900">
+            <span class="text-base sm:text-lg font-black text-slate-900">
               ${{ (product.discount > 0 ? product.price * (1 - product.discount / 100) : product.price)?.toFixed(2) }}
             </span>
-            <span v-if="product.discount > 0" class="text-xs sm:text-sm font-semibold text-slate-400 line-through decoration-rose-500/50">
+            <span v-if="product.discount > 0" class="text-xs font-semibold text-slate-400 line-through decoration-rose-500/50">
               ${{ product.price?.toFixed(2) }}
             </span>
           </div>
         </div>
 
-        <!-- Add to Cart Button -->
-        <button
-          type="button"
-          @click="handleQuickAddToCart"
-          :disabled="isAdding || currentStock <= 0"
-          class="w-full sm:flex-1 sm:max-w-[150px] py-2 sm:py-2.5 px-3.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-md shadow-indigo-600/20 flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed group/btn"
-        >
-          <ShoppingBag class="w-3.5 h-3.5 transition-transform group-hover/btn:-translate-y-0.5" />
-          <span>{{ currentStock <= 0 ? 'Out of Stock' : (isAdding ? 'Added!' : 'Add to Cart') }}</span>
-        </button>
+        <!-- Add to Cart & Buy Now Buttons -->
+        <div v-if="currentStock <= 0">
+          <button
+            type="button"
+            disabled
+            class="w-full py-2 px-3 bg-slate-200 text-slate-500 font-semibold text-xs rounded-lg cursor-not-allowed"
+          >
+            Out of Stock
+          </button>
+        </div>
+        <div v-else class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            @click="handleQuickAddToCart"
+            :disabled="isAdding"
+            class="py-2 px-2.5 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-400 active:scale-95 text-slate-800 font-semibold text-[11px] sm:text-xs rounded-lg flex items-center justify-center gap-1 transition-all disabled:opacity-50 cursor-pointer"
+          >
+            <ShoppingBag class="w-3.5 h-3.5 shrink-0" />
+            <span class="truncate">{{ isAdding ? 'Added!' : 'Add to Cart' }}</span>
+          </button>
+
+          <button
+            type="button"
+            @click="handleBuyNow"
+            class="py-2 px-2.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold text-[11px] sm:text-xs rounded-lg flex items-center justify-center transition-all cursor-pointer"
+          >
+            <span>Buy Now</span>
+          </button>
+        </div>
       </div>
 
     </div>

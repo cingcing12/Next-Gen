@@ -244,6 +244,42 @@ const handleAddToCart = () => {
   }, 400)
 }
 
+const handleBuyNow = () => {
+  if (!props.product) return
+  const hasSizes = props.product.sizes?.length > 0
+  const hasColors = displayColors.value.length > 0
+
+  if (hasSizes && !selectedSize.value) {
+    ui.toast('Please select a size', 'error')
+    return
+  }
+  if (hasColors && !selectedColor.value) {
+    ui.toast('Please select a color', 'error')
+    return
+  }
+  if (maxStockForSelection.value <= 0) {
+    ui.toast('This variant is out of stock', 'error')
+    return
+  }
+  if (quantity.value > maxStockForSelection.value) {
+    ui.toast(`Only ${maxStockForSelection.value} in stock for this variant.`, 'error')
+    return
+  }
+
+  try {
+    cartStore.addToCart(
+      props.product,
+      quantity.value,
+      selectedSize.value || null,
+      selectedColor.value || null
+    )
+    emit('close')
+    router.push('/checkout')
+  } catch (error) {
+    ui.toast(error.message || 'Failed to process order', 'error')
+  }
+}
+
 const viewFullDetails = () => {
   if (!props.product) return
   emit('close')
@@ -521,6 +557,16 @@ const getColorStyle = (colorName) => {
                     />
                   </button>
                 </div>
+
+                <!-- Buy Now Button -->
+                <button
+                  v-if="maxStockForSelection > 0"
+                  type="button"
+                  @click="handleBuyNow"
+                  class="w-full py-2.5 sm:py-3.5 px-4 rounded-lg sm:rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm flex items-center justify-center transition-all cursor-pointer mb-3 sm:mb-4"
+                >
+                  Buy Now
+                </button>
 
                 <!-- Full Page Link -->
                 <button

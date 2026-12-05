@@ -308,6 +308,35 @@ const addToCart = async () => {
   setTimeout(() => { isAddingToCart.value = false }, 1000)
 }
 
+const buyNow = () => {
+  const hasSizes = product.value?.sizes?.length > 0
+  const hasColors = displayColors.value.length > 0
+
+  if (hasSizes && !selectedSize.value) {
+    ui.toast('Please select a size before buying.', 'error')
+    return
+  }
+  if (hasColors && !selectedColor.value) {
+    ui.toast('Please select a color before buying.', 'error')
+    return
+  }
+  if (maxAvailableStock.value <= 0) {
+    ui.toast('This item is currently out of stock.', 'error')
+    return
+  }
+  if (quantity.value > maxAvailableStock.value) {
+    ui.toast(`Only ${maxAvailableStock.value} in stock for ${selectedColor.value} / ${selectedSize.value}.`, 'error')
+    return
+  }
+
+  try {
+    cartStore.addToCart(product.value, quantity.value, selectedSize.value, selectedColor.value)
+    router.push('/checkout')
+  } catch (err) {
+    ui.toast(err.message || 'Failed to process order', 'error')
+  }
+}
+
 const submitReview = async () => {
   if (!reviewComment.value.trim()) {
     ui.toast('Please write a comment for your review.', 'error')
@@ -609,6 +638,16 @@ const isReviewsExpanded = ref(false)
                 </button>
               </div>
             </div>
+
+            <!-- Buy Now Button -->
+            <button
+              v-if="maxAvailableStock > 0"
+              type="button"
+              @click="buyNow"
+              class="w-full mt-3 py-3 sm:py-3.5 px-6 rounded-lg sm:rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-sm sm:text-base font-semibold transition-all cursor-pointer"
+            >
+              Buy Now
+            </button>
 
             <!-- Features -->
             <div class="mt-10 pt-8 border-t border-slate-100">
