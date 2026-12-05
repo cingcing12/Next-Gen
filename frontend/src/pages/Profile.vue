@@ -1205,138 +1205,165 @@ const formatDate = (dateString) => {
       v-if="isReceiptModalOpen && selectedOrder"
       class="fixed inset-0 z-[100] flex items-start justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-sm overflow-y-auto"
     >
-      <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden print:shadow-none print:border-none print:rounded-none my-auto sm:my-8 print:my-0">
+      <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden print:shadow-none print:border-none print:rounded-none my-auto sm:my-8 print:my-0">
         
-        <!-- Print-only hide buttons container -->
-        <div class="bg-slate-50 border-b border-slate-200 px-6 py-4 flex items-center justify-between print:hidden">
-           <h3 class="font-bold text-slate-800">Order Invoice</h3>
-           <button @click="isReceiptModalOpen = false" class="text-slate-400 hover:text-slate-600 transition-colors">
-             <X class="w-5 h-5" />
-           </button>
+        <!-- Modal Top Bar (Hidden on Print) -->
+        <div class="bg-slate-50 border-b border-slate-200 px-6 py-3.5 flex items-center justify-between print:hidden">
+          <h3 class="text-sm font-semibold text-slate-800">Invoice</h3>
+          <button
+            @click="isReceiptModalOpen = false"
+            class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+            aria-label="Close invoice"
+          >
+            <X class="w-4 h-4" />
+          </button>
         </div>
 
         <!-- Printable Invoice Area -->
-        <div class="p-8 sm:p-10 bg-white" id="invoice-printable-area">
+        <div class="p-6 sm:p-10 bg-white" id="invoice-printable-area">
           
           <!-- Invoice Header -->
-          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 pb-8 border-b border-slate-200">
-            <div class="flex items-center gap-3">
-               <div class="w-12 h-12 bg-indigo-600 rounded-xl flex items-center justify-center text-white shrink-0">
-                 <Sparkles class="w-6 h-6" />
-               </div>
-               <div>
-                 <h2 class="text-2xl font-black text-slate-900 tracking-tight leading-none">Next-Gen</h2>
-                 <p class="text-[11px] font-bold tracking-widest text-indigo-600 uppercase mt-1">Streetwear</p>
-               </div>
+          <div class="flex flex-col sm:flex-row justify-between items-start gap-6 pb-7 border-b border-slate-200">
+            <div>
+              <!-- Brand Logo (Matches MainLayout Header) -->
+              <div class="inline-flex flex-col">
+                <span class="text-2xl font-black text-slate-900 tracking-tight leading-none uppercase" style="font-family: 'Montserrat', sans-serif;">
+                  Next-Gen
+                </span>
+                <span class="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400 mt-1" style="font-family: 'Syncopate', sans-serif;">
+                  Streetwear
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-3 leading-relaxed">
+                Street 302, BKK1, Phnom Penh 120102<br />
+                support@nextgen.com · +855 12 345 678
+              </p>
             </div>
+
             <div class="text-left sm:text-right w-full sm:w-auto">
-               <h1 class="text-3xl font-black text-slate-200 tracking-widest uppercase mb-1">Invoice</h1>
-               <p class="text-sm font-bold text-slate-700">#{{ selectedOrder._id.slice(-8).toUpperCase() }}</p>
+              <p class="text-xs font-semibold uppercase tracking-widest text-slate-400">Invoice</p>
+              <p class="text-lg font-bold font-mono text-slate-900 mt-0.5">
+                #{{ selectedOrder._id.slice(-8).toUpperCase() }}
+              </p>
+              <span
+                :class="selectedOrder.isPaid
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-amber-50 text-amber-700 border-amber-200'"
+                class="inline-block mt-2 px-2.5 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-wider border"
+              >
+                {{ selectedOrder.isPaid ? 'Paid' : 'Pending' }}
+              </span>
             </div>
           </div>
 
-          <!-- Billing & Details Grid -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-8 py-8">
+          <!-- Billing & Payment Metadata -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 py-7 border-b border-slate-100">
             <div>
-              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Billed To</p>
-              <h4 class="font-bold text-slate-900 text-base mb-1">{{ selectedOrder.shippingAddress?.fullName || profile.fullName }}</h4>
-              <p class="text-sm text-slate-600 max-w-xs">{{ selectedOrder.shippingAddress?.address || 'Standard Address' }}</p>
-              <p class="text-sm text-slate-600 mt-1">{{ selectedOrder.shippingAddress?.phone || profile.phone }}</p>
+              <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Billed To</p>
+              <h4 class="font-semibold text-slate-900 text-sm">
+                {{ selectedOrder.shippingAddress?.fullName || profile.fullName }}
+              </h4>
+              <p class="text-xs text-slate-600 mt-1 max-w-xs leading-relaxed">
+                {{ selectedOrder.shippingAddress?.address || 'Standard Address' }}
+              </p>
+              <p class="text-xs text-slate-600 mt-0.5">
+                {{ selectedOrder.shippingAddress?.phone || profile.phone }}
+              </p>
             </div>
             
             <div class="sm:text-right">
-              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Payment Details</p>
-              <div class="space-y-2 text-sm">
-                <div class="flex justify-between sm:justify-end sm:gap-8">
-                  <span class="text-slate-500">Date Issued:</span>
-                  <span class="font-semibold text-slate-900">{{ formatDate(selectedOrder.createdAt) }}</span>
+              <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Details</p>
+              <dl class="space-y-1.5 text-xs">
+                <div class="flex justify-between sm:justify-end sm:gap-6">
+                  <dt class="text-slate-500">Date issued</dt>
+                  <dd class="font-medium text-slate-900">{{ formatDate(selectedOrder.createdAt) }}</dd>
                 </div>
-                <div class="flex justify-between sm:justify-end sm:gap-8">
-                  <span class="text-slate-500">Payment Method:</span>
-                  <span class="font-semibold text-slate-900">{{ selectedOrder.paymentMethod || 'Bakong KHQR' }}</span>
+                <div class="flex justify-between sm:justify-end sm:gap-6">
+                  <dt class="text-slate-500">Payment method</dt>
+                  <dd class="font-medium text-slate-900 capitalize">{{ selectedOrder.paymentMethod || 'Bakong KHQR' }}</dd>
                 </div>
-                <div class="flex justify-between sm:justify-end sm:gap-8">
-                  <span class="text-slate-500">Payment Status:</span>
-                  <span :class="selectedOrder.isPaid ? 'text-emerald-600' : 'text-amber-600'" class="font-bold tracking-wide">
-                    {{ selectedOrder.isPaid ? 'PAID' : 'PENDING' }}
-                  </span>
+                <div class="flex justify-between sm:justify-end sm:gap-6">
+                  <dt class="text-slate-500">Status</dt>
+                  <dd :class="selectedOrder.isPaid ? 'text-emerald-700' : 'text-amber-700'" class="font-semibold">
+                    {{ selectedOrder.isPaid ? 'Paid' : 'Pending' }}
+                  </dd>
                 </div>
-              </div>
+              </dl>
             </div>
           </div>
 
-          <!-- Invoice Table -->
-          <div class="mt-4">
+          <!-- Line Items Table -->
+          <div class="mt-6">
             <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse min-w-[500px]">
+              <table class="w-full text-left border-collapse min-w-[480px]">
                 <thead>
-                  <tr class="border-y border-slate-200 bg-slate-50/50">
-                    <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-widest text-slate-500 w-full">Description</th>
-                    <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-widest text-slate-500 text-center whitespace-nowrap">Qty</th>
-                    <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-widest text-slate-500 text-right whitespace-nowrap">Unit Price</th>
-                    <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-widest text-slate-500 text-right whitespace-nowrap">Amount</th>
+                  <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 pr-4 w-full">Item</th>
+                    <th class="py-3 px-4 text-center whitespace-nowrap">Qty</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">Unit Price</th>
+                    <th class="py-3 pl-4 text-right whitespace-nowrap">Amount</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-slate-100 text-sm">
                   <tr v-for="(item, i) in selectedOrder.orderItems" :key="i">
-                    <td class="py-4 px-4">
+                    <td class="py-4 pr-4">
                       <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded bg-slate-100 border border-slate-200 overflow-hidden shrink-0 hidden sm:block">
+                        <div class="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden shrink-0 hidden sm:block">
                           <img :src="item.image" class="w-full h-full object-cover" />
                         </div>
                         <div>
-                          <p class="font-bold text-slate-900 text-sm">{{ item.name }}</p>
-                          <p class="text-[11px] font-semibold text-slate-500 mt-1" v-if="item.size || item.color">
-                            {{ [item.size ? `Size: ${item.size}` : '', (item.color && item.color.toLowerCase() !== 'default') ? `Color: ${item.color}` : ''].filter(Boolean).join(' • ') }}
+                          <p class="font-semibold text-slate-900 text-sm">{{ item.name }}</p>
+                          <p class="text-xs text-slate-500 mt-0.5" v-if="item.size || item.color">
+                            {{ [item.size ? `Size: ${item.size}` : '', (item.color && item.color.toLowerCase() !== 'default') ? `Color: ${item.color}` : ''].filter(Boolean).join(' · ') }}
                           </p>
                         </div>
                       </div>
                     </td>
-                    <td class="py-4 px-4 text-center font-medium text-slate-700">{{ item.qty }}</td>
-                    <td class="py-4 px-4 text-right font-medium text-slate-700">${{ Number(item.price).toFixed(2) }}</td>
-                    <td class="py-4 px-4 text-right font-bold text-slate-900">${{ (item.price * item.qty).toFixed(2) }}</td>
+                    <td class="py-4 px-4 text-center text-slate-700 tabular-nums">{{ item.qty }}</td>
+                    <td class="py-4 px-4 text-right text-slate-700 tabular-nums">${{ Number(item.price).toFixed(2) }}</td>
+                    <td class="py-4 pl-4 text-right font-semibold text-slate-900 tabular-nums">${{ (item.price * item.qty).toFixed(2) }}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </div>
 
-          <!-- Invoice Totals -->
-          <div class="flex justify-end pt-6 border-t border-slate-200 mt-6">
-            <div class="w-full sm:w-1/2 lg:w-1/3 space-y-3">
-              <div class="flex justify-between text-sm">
-                <span class="text-slate-500 font-medium">Subtotal</span>
-                <span class="font-bold text-slate-900">${{ Number(selectedOrder.itemsPrice || (selectedOrder.totalPrice - (selectedOrder.shippingPrice || 0))).toFixed(2) }}</span>
+          <!-- Totals -->
+          <div class="flex justify-end pt-6 border-t border-slate-200 mt-4">
+            <div class="w-full sm:w-64 space-y-2.5 text-sm">
+              <div class="flex justify-between">
+                <span class="text-slate-500">Subtotal</span>
+                <span class="font-medium text-slate-900 tabular-nums">${{ Number(selectedOrder.itemsPrice || (selectedOrder.totalPrice - (selectedOrder.shippingPrice || 0))).toFixed(2) }}</span>
               </div>
-              <div class="flex justify-between text-sm">
-                <span class="text-slate-500 font-medium">Shipping Fee</span>
-                <span class="font-bold text-slate-900">${{ Number(selectedOrder.shippingPrice || 0).toFixed(2) }}</span>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Shipping</span>
+                <span class="font-medium text-slate-900 tabular-nums">${{ Number(selectedOrder.shippingPrice || 0).toFixed(2) }}</span>
               </div>
-              <div class="flex justify-between items-center pt-3 border-t border-slate-200">
-                <span class="font-black text-slate-900 uppercase tracking-wide">Total Due</span>
-                <span class="text-2xl font-black text-indigo-600">${{ Number(selectedOrder.totalPrice).toFixed(2) }}</span>
+              <div class="flex justify-between items-baseline pt-3 border-t border-slate-200">
+                <span class="font-semibold text-slate-900">Total</span>
+                <span class="text-xl font-bold text-slate-900 tabular-nums">${{ Number(selectedOrder.totalPrice).toFixed(2) }}</span>
               </div>
             </div>
           </div>
           
-          <div class="mt-16 pt-8 border-t border-dashed border-slate-200 text-center text-[11px] text-slate-400 font-medium">
-            <p>Thank you for shopping with Next-Gen Streetwear!</p>
-            <p class="mt-1">If you have any questions concerning this invoice, contact support@nextgen.com</p>
+          <div class="mt-12 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+            <p>Thank you for shopping with Next-Gen Streetwear.</p>
+            <p>Questions? Contact support@nextgen.com</p>
           </div>
 
         </div>
 
-        <!-- Footer Actions -->
-        <div class="bg-slate-50 border-t border-slate-200 px-6 py-4 flex items-center justify-end gap-3 print:hidden">
+        <!-- Footer Actions (Hidden on Print) -->
+        <div class="bg-slate-50 border-t border-slate-200 px-6 py-3.5 flex items-center justify-end gap-2.5 print:hidden">
           <button
             @click="isReceiptModalOpen = false"
-            class="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-bold hover:bg-white hover:text-slate-900 transition-colors"
+            class="px-4 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-100 transition-colors cursor-pointer"
           >
-            Cancel
+            Close
           </button>
           <button
             @click="printReceipt"
-            class="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 transition-colors shadow-sm"
+            class="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <Printer class="w-4 h-4" />
             <span>Print Invoice</span>
