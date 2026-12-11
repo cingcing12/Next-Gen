@@ -21,13 +21,98 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int _quantity = 1;
   int _activeImageIndex = 0;
   double _reviewRating = 5;
+  final _galleryCtrl = PageController();
   final _reviewCtrl = TextEditingController();
   bool _submittingReview = false;
 
   @override
   void dispose() {
+    _galleryCtrl.dispose();
     _reviewCtrl.dispose();
     super.dispose();
+  }
+
+  Color _colorFromName(String name) {
+    final n = name.trim().toLowerCase();
+    if (n.startsWith('#') && n.length >= 7) {
+      final hex = int.tryParse(n.substring(1, 7), radix: 16);
+      if (hex != null) return Color(0xFF000000 | hex);
+    }
+    const map = {
+      'black': Color(0xFF0F172A),
+      'white': Color(0xFFFFFFFF),
+      'brown': Color(0xFF5C3A21),
+      'beige': Color(0xFFD6C5B3),
+      'cream': Color(0xFFF5F0E6),
+      'gray': Color(0xFF64748B),
+      'grey': Color(0xFF64748B),
+      'navy': Color(0xFF1E3A8A),
+      'blue': Color(0xFF2563EB),
+      'red': Color(0xFFDC2626),
+      'green': Color(0xFF16A34A),
+      'olive': Color(0xFF556B2F),
+      'pink': Color(0xFFEC4899),
+      'purple': Color(0xFF7C3AED),
+      'yellow': Color(0xFFEAB308),
+    };
+    return map[n] ?? const Color(0xFF94A3B8);
+  }
+
+  void _showSizeGuide() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Size Guide', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            const Text('Standard Next-Gen Streetwear measurements (cm)', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            const SizedBox(height: 14),
+            Table(
+              border: TableBorder.all(color: AppColors.border),
+              children: const [
+                TableRow(
+                  decoration: BoxDecoration(color: AppColors.surfaceAlt),
+                  children: [
+                    Padding(padding: EdgeInsets.all(8), child: Text('Size', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+                    Padding(padding: EdgeInsets.all(8), child: Text('Chest', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+                    Padding(padding: EdgeInsets.all(8), child: Text('Length', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+                  ],
+                ),
+                TableRow(children: [
+                  Padding(padding: EdgeInsets.all(8), child: Text('S', style: TextStyle(fontSize: 12))),
+                  Padding(padding: EdgeInsets.all(8), child: Text('102 cm', style: TextStyle(fontSize: 12))),
+                  Padding(padding: EdgeInsets.all(8), child: Text('68 cm', style: TextStyle(fontSize: 12))),
+                ]),
+                TableRow(children: [
+                  Padding(padding: EdgeInsets.all(8), child: Text('M', style: TextStyle(fontSize: 12))),
+                  Padding(padding: EdgeInsets.all(8), child: Text('108 cm', style: TextStyle(fontSize: 12))),
+                  Padding(padding: EdgeInsets.all(8), child: Text('71 cm', style: TextStyle(fontSize: 12))),
+                ]),
+                TableRow(children: [
+                  Padding(padding: EdgeInsets.all(8), child: Text('L', style: TextStyle(fontSize: 12))),
+                  Padding(padding: EdgeInsets.all(8), child: Text('114 cm', style: TextStyle(fontSize: 12))),
+                  Padding(padding: EdgeInsets.all(8), child: Text('74 cm', style: TextStyle(fontSize: 12))),
+                ]),
+                TableRow(children: [
+                  Padding(padding: EdgeInsets.all(8), child: Text('XL', style: TextStyle(fontSize: 12))),
+                  Padding(padding: EdgeInsets.all(8), child: Text('120 cm', style: TextStyle(fontSize: 12))),
+                  Padding(padding: EdgeInsets.all(8), child: Text('77 cm', style: TextStyle(fontSize: 12))),
+                ]),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -111,6 +196,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               child: Stack(
                 children: [
                   PageView.builder(
+                    controller: _galleryCtrl,
                     itemCount: images.length,
                     onPageChanged: (i) => setState(() => _activeImageIndex = i),
                     itemBuilder: (_, i) => Container(
@@ -118,7 +204,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       child: Image.network(
                         images[i],
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported_outlined),
+                        errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported_outlined),
                       ),
                     ),
                   ),
@@ -146,6 +232,48 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ],
               ),
             ),
+
+            // Thumbnail Strip (Matches Web ProductDetail.vue)
+            if (images.length > 1)
+              SizedBox(
+                height: 76,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  itemCount: images.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) {
+                    final active = i == _activeImageIndex;
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() => _activeImageIndex = i);
+                        _galleryCtrl.animateToPage(
+                          i,
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeOut,
+                        );
+                      },
+                      child: Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: active ? AppColors.primary : AppColors.border,
+                            width: active ? 2 : 1,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Image.network(
+                          images[i],
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported_outlined, size: 16),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
 
             Padding(
               padding: const EdgeInsets.all(16),
@@ -227,46 +355,85 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                   ],
 
-                  // Colors
+                  // Colors (Circular Swatches matching Web)
                   if (widget.product.displayColors.isNotEmpty) ...[
                     const SizedBox(height: 18),
                     Text(
-                      'Color: ${_selectedColor ?? ''}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      'COLOR: ${_selectedColor ?? ''}',
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.4),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                      spacing: 10,
+                      runSpacing: 10,
                       children: widget.product.displayColors.map((col) {
                         final active = col == _selectedColor;
-                        return ChoiceChip(
-                          label: Text(col),
-                          selected: active,
-                          selectedColor: AppColors.primary,
-                          labelStyle: TextStyle(
-                            color: active ? Colors.white : AppColors.textPrimary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          onSelected: (_) {
+                        final c = _colorFromName(col);
+                        final isLight = c.computeLuminance() > 0.7;
+                        return GestureDetector(
+                          onTap: () {
                             setState(() {
                               _selectedColor = col;
                               _activeImageIndex = 0;
                               _quantity = 1;
                             });
+                            if (_galleryCtrl.hasClients) {
+                              _galleryCtrl.jumpToPage(0);
+                            }
                           },
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: active ? AppColors.primary : AppColors.border,
+                                width: active ? 2 : 1,
+                              ),
+                            ),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: c,
+                                shape: BoxShape.circle,
+                              ),
+                              child: active
+                                  ? Icon(
+                                      Icons.check,
+                                      size: 16,
+                                      color: isLight ? AppColors.primary : Colors.white,
+                                    )
+                                  : null,
+                            ),
+                          ),
                         );
                       }).toList(),
                     ),
                   ],
 
-                  // Sizes
+                  // Sizes + Size Guide
                   if (widget.product.sizes.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      'Size: ${_selectedSize ?? ''}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    const SizedBox(height: 18),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Size: ${_selectedSize ?? ''}',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                        GestureDetector(
+                          onTap: _showSizeGuide,
+                          child: const Text(
+                            'Size Guide',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textSecondary,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -370,6 +537,38 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ),
                     ),
                   ],
+
+                  // Store Guarantees (Matches Web ProductDetail.vue)
+                  const SizedBox(height: 22),
+                  const Divider(color: AppColors.border),
+                  const SizedBox(height: 14),
+                  const Column(
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.check, size: 17, color: AppColors.success),
+                          SizedBox(width: 10),
+                          Text('Free shipping on orders over \$100', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                        ],
+                      ),
+                      SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(Icons.check, size: 17, color: AppColors.success),
+                          SizedBox(width: 10),
+                          Text('30-day return policy', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                        ],
+                      ),
+                      SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(Icons.check, size: 17, color: AppColors.success),
+                          SizedBox(width: 10),
+                          Text('Secure Bakong KHQR Payments', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                        ],
+                      ),
+                    ],
+                  ),
 
                   // Write a Review + Customer Reviews
                   const SizedBox(height: 28),
@@ -487,6 +686,48 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ],
               ),
             ),
+
+            // Thumbnail Strip (Matches Web ProductDetail.vue)
+            if (images.length > 1)
+              SizedBox(
+                height: 76,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  itemCount: images.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) {
+                    final active = i == _activeImageIndex;
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() => _activeImageIndex = i);
+                        _galleryCtrl.animateToPage(
+                          i,
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeOut,
+                        );
+                      },
+                      child: Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: active ? AppColors.primary : AppColors.border,
+                            width: active ? 2 : 1,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Image.network(
+                          images[i],
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported_outlined, size: 16),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
           ],
         ),
       ),
