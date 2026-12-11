@@ -296,7 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisCount: 2,
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
-                childAspectRatio: 0.56,
+                childAspectRatio: 0.45,
               ),
               itemCount: featured.length,
               itemBuilder: (_, i) => ProductCard(product: featured[i]),
