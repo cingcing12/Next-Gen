@@ -72,6 +72,23 @@ class _AccountScreenState extends State<AccountScreen> {
     }
   }
 
+  Future<void> _handleGoogleSignIn() async {
+    final auth = context.read<AuthProvider>();
+    final store = context.read<StoreProvider>();
+    try {
+      final signedIn = await auth.loginWithGoogle();
+      if (!signedIn || !mounted) return;
+      _showSnack(_isRegister ? 'Account created with Google!' : 'Signed in with Google!');
+      await Future.wait([
+        store.fetchWishlist(),
+        store.fetchMyOrders(),
+        store.fetchNotifications(),
+      ]);
+    } catch (e) {
+      if (mounted) _showSnack(e.toString(), isError: true);
+    }
+  }
+
   Future<void> _editProfile() async {
     final auth = context.read<AuthProvider>();
     final nameCtrl = TextEditingController(text: auth.user?.fullName ?? '');
@@ -216,7 +233,65 @@ class _AccountScreenState extends State<AccountScreen> {
                             : 'Enter your account details to view orders and saved items.',
                         style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 18),
+
+                      // Continue with Google Button
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: auth.loading ? null : _handleGoogleSignIn,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            backgroundColor: Colors.white,
+                            side: const BorderSide(color: AppColors.border),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 18,
+                                height: 18,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                child: const Text(
+                                  'G',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                _isRegister ? 'Sign up with Google' : 'Continue with Google',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Row(
+                          children: [
+                            Expanded(child: Divider(color: AppColors.border)),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 12),
+                              child: Text('or', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                            ),
+                            Expanded(child: Divider(color: AppColors.border)),
+                          ],
+                        ),
+                      ),
 
                       if (_isRegister) ...[
                         const Text('Full name', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),

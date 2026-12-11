@@ -67,10 +67,48 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
-          // Hero Slider
-          if (store.homeSlides.isNotEmpty)
+          // Hero Slider (matches web Home.vue)
+          if (store.homeSlides.isEmpty)
+            Container(
+              height: 290,
+              color: AppColors.primary,
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    height: 26,
+                    width: 210,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    height: 26,
+                    width: 150,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    height: 14,
+                    width: 240,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
             SizedBox(
-              height: 220,
+              height: 290,
               child: Stack(
                 children: [
                   PageView.builder(
@@ -85,14 +123,14 @@ class _HomeScreenState extends State<HomeScreen> {
                           Image.network(
                             slide.image,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(color: AppColors.primary),
+                            errorBuilder: (_, _, _) => Container(color: AppColors.primary),
                           ),
                           Container(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
-                                  Colors.black.withValues(alpha: 0.72),
-                                  Colors.black.withValues(alpha: 0.2),
+                                  Colors.black.withValues(alpha: 0.78),
+                                  Colors.black.withValues(alpha: 0.32),
                                 ],
                                 begin: Alignment.centerLeft,
                                 end: Alignment.centerRight,
@@ -100,40 +138,53 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.all(20),
+                            padding: const EdgeInsets.all(22),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text(
-                                  '${slide.title} ${slide.highlight}'.trim(),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w800,
-                                    height: 1.15,
+                                if (slide.title.isNotEmpty)
+                                  Text(
+                                    slide.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 25,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.15,
+                                    ),
                                   ),
-                                ),
+                                if (slide.highlight.isNotEmpty)
+                                  Text(
+                                    slide.highlight,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color(0xFF93C5FD),
+                                      fontSize: 25,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.15,
+                                    ),
+                                  ),
                                 if (slide.description.isNotEmpty) ...[
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: 8),
                                   Text(
                                     slide.description,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                                    style: const TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.4),
                                   ),
                                 ],
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 14),
                                 ElevatedButton(
                                   onPressed: () => widget.onOpenShop(null),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.white,
                                     foregroundColor: AppColors.primary,
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                                   ),
-                                  child: const Text('Shop Now', style: TextStyle(fontSize: 12)),
+                                  child: const Text('Shop Collection →', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                                 ),
                               ],
                             ),
@@ -144,20 +195,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   if (store.homeSlides.length > 1)
                     Positioned(
-                      bottom: 10,
+                      bottom: 12,
                       left: 0,
                       right: 0,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: List.generate(
                           store.homeSlides.length,
-                          (i) => Container(
-                            width: _slideIndex == i ? 16 : 6,
-                            height: 6,
+                          (i) => AnimatedContainer(
+                            duration: const Duration(milliseconds: 250),
+                            width: _slideIndex == i ? 20 : 7,
+                            height: 7,
                             margin: const EdgeInsets.symmetric(horizontal: 3),
                             decoration: BoxDecoration(
                               color: _slideIndex == i ? Colors.white : Colors.white54,
-                              borderRadius: BorderRadius.circular(3),
+                              borderRadius: BorderRadius.circular(4),
                             ),
                           ),
                         ),

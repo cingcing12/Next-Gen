@@ -1,3 +1,14 @@
+String normalizeImageUrl(String url) {
+  final trimmed = url.trim();
+  if (trimmed.isEmpty) return trimmed;
+  if (trimmed.contains('res.cloudinary.com') &&
+      trimmed.contains('/image/upload/') &&
+      !trimmed.contains('/f_')) {
+    return trimmed.replaceFirst('/image/upload/', '/image/upload/f_jpg,q_auto/');
+  }
+  return trimmed;
+}
+
 class SizeVariant {
   final String size;
   final int stock;
@@ -14,9 +25,9 @@ class SizeVariant {
   factory SizeVariant.fromJson(Map<String, dynamic> json) {
     final imgs = <String>[];
     if (json['images'] is List) {
-      imgs.addAll((json['images'] as List).map((e) => e.toString()));
+      imgs.addAll((json['images'] as List).map((e) => normalizeImageUrl(e.toString())));
     } else if (json['image'] != null && json['image'].toString().isNotEmpty) {
-      imgs.add(json['image'].toString());
+      imgs.add(normalizeImageUrl(json['image'].toString()));
     }
     return SizeVariant(
       size: (json['size'] ?? '').toString(),
@@ -43,9 +54,9 @@ class ColorVariant {
   factory ColorVariant.fromJson(Map<String, dynamic> json) {
     final imgs = <String>[];
     if (json['images'] is List) {
-      imgs.addAll((json['images'] as List).map((e) => e.toString()));
+      imgs.addAll((json['images'] as List).map((e) => normalizeImageUrl(e.toString())));
     } else if (json['image'] != null && json['image'].toString().isNotEmpty) {
-      imgs.add(json['image'].toString());
+      imgs.add(normalizeImageUrl(json['image'].toString()));
     }
     final svs = <SizeVariant>[];
     if (json['sizeVariants'] is List) {
@@ -127,9 +138,9 @@ class Product {
   factory Product.fromJson(Map<String, dynamic> json) {
     final imgs = <String>[];
     if (json['images'] is List) {
-      imgs.addAll((json['images'] as List).map((e) => e.toString()));
+      imgs.addAll((json['images'] as List).map((e) => normalizeImageUrl(e.toString())));
     } else if (json['image'] != null && json['image'].toString().isNotEmpty) {
-      imgs.add(json['image'].toString());
+      imgs.add(normalizeImageUrl(json['image'].toString()));
     }
 
     final cvs = <ColorVariant>[];
@@ -320,7 +331,7 @@ class HomeSlide {
   });
 
   factory HomeSlide.fromJson(Map<String, dynamic> json) => HomeSlide(
-        image: (json['image'] ?? '').toString(),
+        image: normalizeImageUrl((json['image'] ?? '').toString()),
         title: (json['title'] ?? '').toString(),
         highlight: (json['highlight'] ?? '').toString(),
         description: (json['description'] ?? '').toString(),

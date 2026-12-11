@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/models.dart';
 import '../providers/store_provider.dart';
 import '../theme/app_theme.dart';
 
@@ -13,9 +14,9 @@ class AboutScreen extends StatelessWidget {
     final heroDesc = (about['heroDescription'] ??
             'We believe that style is a way to say who you are without having to speak. Our mission is to provide premium, accessible fashion for both men and women, tailored for perfection.')
         .toString();
-    final heroImage = (about['heroImage'] ??
+    final heroImage = normalizeImageUrl((about['heroImage'] ??
             'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&q=80&w=1400')
-        .toString();
+        .toString());
     final valuesTitle = (about['valuesTitle'] ?? 'Why Shop With Us?').toString();
     final valuesDesc = (about['valuesDescription'] ??
             'We are dedicated to providing the best shopping experience possible, focusing on quality, sustainability, and outstanding customer service.')

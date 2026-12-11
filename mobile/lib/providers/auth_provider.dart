@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
+
+const String _googleClientId =
+    '461901972919-ksel87duptinf6ojk8g1sdmtfm75ggdl.apps.googleusercontent.com';
 
 class AuthProvider extends ChangeNotifier {
   UserModel? _user;
@@ -59,6 +63,41 @@ class AuthProvider extends ChangeNotifier {
         await prefs.setString('auth_token', _token!);
       }
       _user = UserModel.fromJson(data);
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> loginWithGoogle() async {
+    _loading = true;
+    notifyListeners();
+    try {
+      final googleSignIn = GoogleSignIn(
+        scopes: ['email', 'profile'],
+        serverClientId: _googleClientId,
+      );
+      final account = await googleSignIn.signIn();
+      if (account == null) {
+        return false; // User cancelled
+      }
+      final auth = await account.authentication;
+      final idToken = auth.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw Exception('Google Sign-In did not return an ID token.');
+      }
+
+      final data = await ApiService.post('/users/google', {
+        'credential': idToken,
+      }, auth: false);
+
+      _token = data['token']?.toString();
+      if (_token != null) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('auth_token', _token!);
+      }
+      _user = UserModel.fromJson(data);
+      return true;
     } finally {
       _loading = false;
       notifyListeners();
