@@ -1,0 +1,87 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../models/models.dart';
+import '../services/api_service.dart';
+
+class AuthProvider extends ChangeNotifier {
+  UserModel? _user;
+  String? _token;
+  bool _loading = false;
+
+  UserModel? get user => _user;
+  String? get token => _token;
+  bool get isAuthenticated => _token != null && _token!.isNotEmpty;
+  bool get loading => _loading;
+
+  Future<void> init() async {
+    final prefs = await SharedPreferences.getInstance();
+    _token = prefs.getString('auth_token');
+    if (_token != null && _token!.isNotEmpty) {
+      await fetchProfile();
+    }
+    notifyListeners();
+  }
+
+  Future<void> login(String email, String password) async {
+    _loading = true;
+    notifyListeners();
+    try {
+      final data = await ApiService.post('/users/login', {
+        'email': email.trim(),
+        'password': password,
+      }, auth: false);
+
+      _token = data['token']?.toString();
+      if (_token != null) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('auth_token', _token!);
+      }
+      _user = UserModel.fromJson(data);
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> register(String fullName, String email, String password) async {
+    _loading = true;
+    notifyListeners();
+    try {
+      final data = await ApiService.post('/users/register', {
+        'fullName': fullName.trim(),
+        'email': email.trim(),
+        'password': password,
+      }, auth: false);
+
+      _token = data['token']?.toString();
+      if (_token != null) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('auth_token', _token!);
+      }
+      _user = UserModel.fromJson(data);
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchProfile() async {
+    try {
+      final data = await ApiService.get('/users/profile');
+      if (data is Map<String, dynamic>) {
+        _user = UserModel.fromJson(data);
+        notifyListeners();
+      }
+    } catch (_) {
+      await logout();
+    }
+  }
+
+  Future<void> logout() async {
+    _user = null;
+    _token = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('auth_token');
+    notifyListeners();
+  }
+}
