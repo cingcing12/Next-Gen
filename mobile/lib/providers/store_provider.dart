@@ -9,6 +9,8 @@ class StoreProvider extends ChangeNotifier {
   List<Product> wishlist = [];
   List<ShippingMethod> shippingMethods = [];
   List<Map<String, dynamic>> myOrders = [];
+  List<Map<String, dynamic>> notifications = [];
+  Map<String, dynamic> aboutPage = {};
 
   int featuredCount = 4;
   String? announcementBanner;
@@ -16,6 +18,10 @@ class StoreProvider extends ChangeNotifier {
   bool loadingProducts = false;
   bool loadingWishlist = false;
   bool loadingOrders = false;
+  bool loadingNotifications = false;
+
+  int get unreadNotificationCount =>
+      notifications.where((n) => n['isRead'] != true).length;
 
   Future<void> bootstrap({bool isAuthenticated = false}) async {
     await Future.wait([
@@ -25,6 +31,7 @@ class StoreProvider extends ChangeNotifier {
       fetchShippingMethods(),
       if (isAuthenticated) fetchWishlist(),
       if (isAuthenticated) fetchMyOrders(),
+      if (isAuthenticated) fetchNotifications(),
     ]);
   }
 
@@ -67,6 +74,9 @@ class StoreProvider extends ChangeNotifier {
       if (data is Map<String, dynamic>) {
         featuredCount = int.tryParse((data['featuredProductCount'] ?? 4).toString()) ?? 4;
         announcementBanner = data['announcementBanner']?.toString();
+        if (data['aboutPage'] is Map<String, dynamic>) {
+          aboutPage = data['aboutPage'] as Map<String, dynamic>;
+        }
         if (data['homeSlider'] is List) {
           homeSlides = (data['homeSlider'] as List)
               .whereType<Map<String, dynamic>>()
@@ -138,5 +148,39 @@ class StoreProvider extends ChangeNotifier {
       loadingOrders = false;
       notifyListeners();
     }
+  }
+
+  Future<void> fetchNotifications() async {
+    loadingNotifications = true;
+    notifyListeners();
+    try {
+      final data = await ApiService.get('/notifications');
+      if (data is List) {
+        notifications = data.whereType<Map<String, dynamic>>().toList();
+      }
+    } catch (_) {
+    } finally {
+      loadingNotifications = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    try {
+      await ApiService.put('/notifications/$id/read', {});
+      final idx = notifications.indexWhere((n) => n['_id'] == id);
+      if (idx != -1) {
+        notifications[idx] = {...notifications[idx], 'isRead': true};
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> submitReview(String productId, {required double rating, required String comment}) async {
+    await ApiService.post('/products/$productId/reviews', {
+      'rating': rating,
+      'comment': comment.trim(),
+    });
+    await fetchProducts();
   }
 }

@@ -9,6 +9,7 @@ import 'shop_screen.dart';
 import 'wishlist_screen.dart';
 import 'cart_screen.dart';
 import 'account_screen.dart';
+import 'notifications_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -44,6 +45,8 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final cartCount = context.watch<CartProvider>().totalItems;
+    final auth = context.watch<AuthProvider>();
+    final unreadCount = context.watch<StoreProvider>().unreadNotificationCount;
 
     final pages = [
       HomeScreen(onOpenShop: _openShop),
@@ -69,6 +72,22 @@ class _MainShellState extends State<MainShell> {
           child: Divider(height: 1, color: AppColors.border),
         ),
         actions: [
+          if (auth.isAuthenticated)
+            IconButton(
+              tooltip: 'Notifications',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+                );
+              },
+              icon: Badge(
+                isLabelVisible: unreadCount > 0,
+                backgroundColor: AppColors.primary,
+                label: Text('$unreadCount', style: const TextStyle(fontSize: 10, color: Colors.white)),
+                child: const Icon(Icons.notifications_none, size: 22),
+              ),
+            ),
           IconButton(
             tooltip: 'Search in shop',
             icon: const Icon(Icons.search, size: 22),

@@ -10,6 +10,7 @@ class OrderDetailScreen extends StatelessWidget {
     final id = (order['_id'] ?? '').toString();
     final shortId = id.length >= 8 ? id.substring(id.length - 8).toUpperCase() : id;
     final isPaid = order['isPaid'] == true;
+    final isDelivered = order['isDelivered'] == true;
     final items = (order['orderItems'] is List) ? order['orderItems'] as List : [];
     final shipping = (order['shippingAddress'] is Map) ? order['shippingAddress'] as Map : {};
     final total = double.tryParse((order['totalPrice'] ?? 0).toString()) ?? 0;
@@ -23,6 +24,27 @@ class OrderDetailScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // Order Delivery Timeline
+          Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Order Tracking', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                _timelineStep('Order Placed', 'Your order has been received.', true),
+                _timelineStep('Payment Confirmed', isPaid ? 'Verified via Bakong / COD.' : 'Waiting for payment.', isPaid),
+                _timelineStep('Delivered', isDelivered ? 'Package delivered.' : 'Preparing / in transit.', isDelivered, isLast: true),
+              ],
+            ),
+          ),
+
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
@@ -129,6 +151,42 @@ class OrderDetailScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _timelineStep(String title, String subtitle, bool done, {bool isLast = false}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Column(
+          children: [
+            Icon(
+              done ? Icons.check_circle : Icons.radio_button_unchecked,
+              size: 18,
+              color: done ? AppColors.success : AppColors.textMuted,
+            ),
+            if (!isLast)
+              Container(
+                width: 1.5,
+                height: 24,
+                color: done ? AppColors.success : AppColors.border,
+              ),
+          ],
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: done ? AppColors.textPrimary : AppColors.textSecondary)),
+                Text(subtitle, style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/store_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/product_card.dart';
+import 'about_screen.dart';
+import 'contact_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final void Function(String? category) onOpenShop;
@@ -13,7 +16,32 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final _pageCtrl = PageController();
   int _slideIndex = 0;
+  Timer? _autoPlayTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _autoPlayTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      final slides = context.read<StoreProvider>().homeSlides;
+      if (slides.length > 1 && _pageCtrl.hasClients) {
+        final next = (_slideIndex + 1) % slides.length;
+        _pageCtrl.animateToPage(
+          next,
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _autoPlayTimer?.cancel();
+    _pageCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Stack(
                 children: [
                   PageView.builder(
+                    controller: _pageCtrl,
                     itemCount: store.homeSlides.length,
                     onPageChanged: (i) => setState(() => _slideIndex = i),
                     itemBuilder: (_, i) {
@@ -220,6 +249,64 @@ class _HomeScreenState extends State<HomeScreen> {
               itemCount: featured.length,
               itemBuilder: (_, i) => ProductCard(product: featured[i]),
             ),
+
+          // Quick Brand Info Cards (About & Contact)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen())),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.info_outline, size: 18, color: AppColors.primary),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text('About Us', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                          ),
+                          Icon(Icons.chevron_right, size: 16, color: AppColors.textMuted),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: InkWell(
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ContactScreen())),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.support_agent_outlined, size: 18, color: AppColors.primary),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text('Contact', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                          ),
+                          Icon(Icons.chevron_right, size: 16, color: AppColors.textMuted),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

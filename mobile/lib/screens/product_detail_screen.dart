@@ -20,6 +20,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   String? _selectedSize;
   int _quantity = 1;
   int _activeImageIndex = 0;
+  double _reviewRating = 5;
+  final _reviewCtrl = TextEditingController();
+  bool _submittingReview = false;
+
+  @override
+  void dispose() {
+    _reviewCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -362,16 +371,84 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                   ],
 
-                  // Reviews
-                  if (widget.product.reviews.isNotEmpty) ...[
-                    const SizedBox(height: 28),
-                    const Divider(color: AppColors.border),
-                    const SizedBox(height: 14),
-                    Text(
-                      'Customer Reviews (${widget.product.reviews.length})',
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  // Write a Review + Customer Reviews
+                  const SizedBox(height: 28),
+                  const Divider(color: AppColors.border),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Customer Reviews (${widget.product.reviews.length})',
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 10),
+                  if (auth.isAuthenticated)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 14),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Write a review', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: List.generate(5, (i) {
+                              final star = i + 1;
+                              return GestureDetector(
+                                onTap: () => setState(() => _reviewRating = star.toDouble()),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(right: 4),
+                                  child: Icon(
+                                    star <= _reviewRating ? Icons.star_rounded : Icons.star_outline_rounded,
+                                    color: Colors.amber,
+                                    size: 24,
+                                  ),
+                                ),
+                              );
+                            }),
+                          ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _reviewCtrl,
+                            maxLines: 2,
+                            decoration: const InputDecoration(hintText: 'Share your thoughts on this item...'),
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: _submittingReview
+                                  ? null
+                                  : () async {
+                                      if (_reviewCtrl.text.trim().isEmpty) {
+                                        _showSnack('Please write a comment.', isError: true);
+                                        return;
+                                      }
+                                      setState(() => _submittingReview = true);
+                                      try {
+                                        await store.submitReview(
+                                          widget.product.id,
+                                          rating: _reviewRating,
+                                          comment: _reviewCtrl.text,
+                                        );
+                                        _reviewCtrl.clear();
+                                        _showSnack('Review submitted!');
+                                      } catch (e) {
+                                        _showSnack(e.toString(), isError: true);
+                                      } finally {
+                                        if (mounted) setState(() => _submittingReview = false);
+                                      }
+                                    },
+                              child: Text(_submittingReview ? 'Submitting...' : 'Submit Review'),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 10),
+                  if (widget.product.reviews.isNotEmpty) ...[
                     ...widget.product.reviews.map(
                       (rev) => Container(
                         margin: const EdgeInsets.only(bottom: 10),
@@ -402,7 +479,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         ),
                       ),
                     ),
-                  ],
+                  ] else
+                    const Text(
+                      'No reviews yet. Be the first to review this item.',
+                      style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+                    ),
                 ],
               ),
             ),
