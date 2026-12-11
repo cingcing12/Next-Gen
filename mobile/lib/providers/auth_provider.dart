@@ -85,12 +85,14 @@ class AuthProvider extends ChangeNotifier {
       }
       final auth = await account.authentication;
       final idToken = auth.idToken;
-      if (idToken == null || idToken.isEmpty) {
-        throw Exception('Google Sign-In did not return an ID token.');
+      final accessToken = auth.accessToken;
+      if ((idToken == null || idToken.isEmpty) && (accessToken == null || accessToken.isEmpty)) {
+        throw Exception('Google Sign-In did not return a valid token.');
       }
 
       final data = await ApiService.post('/users/google', {
-        'credential': idToken,
+        if (idToken != null && idToken.isNotEmpty) 'credential': idToken,
+        if (accessToken != null && accessToken.isNotEmpty) 'accessToken': accessToken,
       }, auth: false);
 
       _token = data['token']?.toString();

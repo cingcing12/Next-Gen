@@ -249,19 +249,32 @@ export const removeFromWishlist = async (req, res) => {
 // @route   POST /api/users/google
 // @access  Public
 export const googleAuth = async (req, res) => {
-  const { credential } = req.body;
-  if (!credential) {
+  const { credential, accessToken } = req.body;
+  if (!credential && !accessToken) {
     return res.status(400).json({ message: 'Google credential is required' });
   }
 
   try {
-    const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
-    const ticket = await client.verifyIdToken({
-      idToken: credential,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
-    const payload = ticket.getPayload();
-    const { sub: googleId, email, name, picture } = payload;
+    let googleId, email, name, picture;
+
+    if (credential) {
+      const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+      const ticket = await client.verifyIdToken({
+        idToken: credential,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+      const payload = ticket.getPayload();
+      ({ sub: googleId, email, name, picture } = payload);
+    } else {
+      const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!userInfoRes.ok) {
+        return res.status(401).json({ message: 'Invalid Google access token' });
+      }
+      const userInfo = await userInfoRes.json();
+      ({ sub: googleId, email, name, picture } = userInfo);
+    }
 
     // Check if user already exists (by googleId or email)
     let user = await User.findOne({ $or: [{ googleId }, { email }] });
