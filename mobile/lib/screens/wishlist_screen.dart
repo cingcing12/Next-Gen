@@ -124,7 +124,7 @@ class WishlistScreen extends StatelessWidget {
           crossAxisCount: 2,
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
-          childAspectRatio: 0.45,
+          childAspectRatio: 0.51,
         ),
         itemCount: store.wishlist.length,
         itemBuilder: (_, i) => ProductCard(product: store.wishlist[i]),
