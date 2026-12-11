@@ -5,7 +5,9 @@ import '../providers/store_provider.dart';
 import '../theme/app_theme.dart';
 import 'about_screen.dart';
 import 'contact_screen.dart';
+import 'login_screen.dart';
 import 'order_detail_screen.dart';
+import 'register_screen.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
@@ -15,21 +17,6 @@ class AccountScreen extends StatefulWidget {
 }
 
 class _AccountScreenState extends State<AccountScreen> {
-  bool _isRegister = false;
-  bool _obscurePassword = true;
-
-  final _nameCtrl = TextEditingController();
-  final _emailCtrl = TextEditingController();
-  final _passwordCtrl = TextEditingController();
-
-  @override
-  void dispose() {
-    _nameCtrl.dispose();
-    _emailCtrl.dispose();
-    _passwordCtrl.dispose();
-    super.dispose();
-  }
-
   void _showSnack(String msg, {bool isError = false}) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -39,54 +26,6 @@ class _AccountScreenState extends State<AccountScreen> {
         behavior: SnackBarBehavior.floating,
       ),
     );
-  }
-
-  Future<void> _submitAuth() async {
-    final auth = context.read<AuthProvider>();
-    final store = context.read<StoreProvider>();
-
-    if (_emailCtrl.text.trim().isEmpty || _passwordCtrl.text.isEmpty) {
-      _showSnack('Please enter your email and password.', isError: true);
-      return;
-    }
-    if (_isRegister && _nameCtrl.text.trim().isEmpty) {
-      _showSnack('Please enter your full name.', isError: true);
-      return;
-    }
-
-    try {
-      if (_isRegister) {
-        await auth.register(_nameCtrl.text, _emailCtrl.text, _passwordCtrl.text);
-        _showSnack('Account created! Welcome.');
-      } else {
-        await auth.login(_emailCtrl.text, _passwordCtrl.text);
-        _showSnack('Welcome back!');
-      }
-      await Future.wait([
-        store.fetchWishlist(),
-        store.fetchMyOrders(),
-        store.fetchNotifications(),
-      ]);
-    } catch (e) {
-      _showSnack(e.toString(), isError: true);
-    }
-  }
-
-  Future<void> _handleGoogleSignIn() async {
-    final auth = context.read<AuthProvider>();
-    final store = context.read<StoreProvider>();
-    try {
-      final signedIn = await auth.loginWithGoogle();
-      if (!signedIn || !mounted) return;
-      _showSnack(_isRegister ? 'Account created with Google!' : 'Signed in with Google!');
-      await Future.wait([
-        store.fetchWishlist(),
-        store.fetchMyOrders(),
-        store.fetchNotifications(),
-      ]);
-    } catch (e) {
-      if (mounted) _showSnack(e.toString(), isError: true);
-    }
   }
 
   Future<void> _editProfile() async {
@@ -147,7 +86,10 @@ class _AccountScreenState extends State<AccountScreen> {
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: const Text('Logout', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        content: const Text('Are you sure you want to sign out?', style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary)),
+        content: const Text(
+          'Are you sure you want to sign out?',
+          style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary),
+        ),
         actions: [
           OutlinedButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -205,168 +147,54 @@ class _AccountScreenState extends State<AccountScreen> {
     final store = context.watch<StoreProvider>();
 
     if (!auth.isAuthenticated) {
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _isRegister ? 'Create account' : 'Sign in',
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _isRegister
-                            ? 'Sign up to track orders and save favorites.'
-                            : 'Enter your account details to view orders and saved items.',
-                        style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                      ),
-                      const SizedBox(height: 18),
-
-                      // Continue with Google Button
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton(
-                          onPressed: auth.loading ? null : _handleGoogleSignIn,
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            backgroundColor: Colors.white,
-                            side: const BorderSide(color: AppColors.border),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                width: 18,
-                                height: 18,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: AppColors.border),
-                                ),
-                                child: const Text(
-                                  'G',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                _isRegister ? 'Sign up with Google' : 'Continue with Google',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 16),
-                        child: Row(
-                          children: [
-                            Expanded(child: Divider(color: AppColors.border)),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 12),
-                              child: Text('or', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
-                            ),
-                            Expanded(child: Divider(color: AppColors.border)),
-                          ],
-                        ),
-                      ),
-
-                      if (_isRegister) ...[
-                        const Text('Full name', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 6),
-                        TextField(
-                          controller: _nameCtrl,
-                          decoration: const InputDecoration(hintText: 'Your full name'),
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-
-                      const Text('Email', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: _emailCtrl,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(hintText: 'name@example.com'),
-                      ),
-                      const SizedBox(height: 14),
-
-                      const Text('Password', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: _passwordCtrl,
-                        obscureText: _obscurePassword,
-                        decoration: InputDecoration(
-                          hintText: _isRegister ? 'At least 6 characters' : 'Enter your password',
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                              size: 18,
-                              color: AppColors.textMuted,
-                            ),
-                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: auth.loading ? null : _submitAuth,
-                          child: auth.loading
-                              ? const SizedBox(
-                                  height: 18,
-                                  width: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                )
-                              : Text(_isRegister ? 'Create account' : 'Sign in'),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      const Divider(color: AppColors.border),
-                      const SizedBox(height: 8),
-                      Center(
-                        child: TextButton(
-                          onPressed: () => setState(() => _isRegister = !_isRegister),
-                          child: Text(
-                            _isRegister
-                                ? 'Already have an account? Sign in'
-                                : "Don't have an account? Create account",
-                            style: const TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ),
-                    ],
+                const Text(
+                  'Welcome to Next-Gen',
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Sign in or create an account to track orders, save favorites, and checkout faster.',
+                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
+                    },
+                    child: const Text('Sign in'),
                   ),
                 ),
-                const SizedBox(height: 16),
-                _storeInfoLinks(),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen()));
+                    },
+                    child: const Text('Create account'),
+                  ),
+                ),
               ],
             ),
           ),
-        ),
+          const SizedBox(height: 14),
+          _storeInfoLinks(),
+        ],
       );
     }
 

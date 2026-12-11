@@ -9,7 +9,7 @@ import '../providers/cart_provider.dart';
 import '../providers/store_provider.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
-import 'account_screen.dart';
+import 'login_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
@@ -214,12 +214,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       onPressed: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
-                            builder: (_) => Scaffold(
-                              appBar: AppBar(title: const Text('Account')),
-                              body: const AccountScreen(),
-                            ),
-                          ),
+                          MaterialPageRoute(builder: (_) => const LoginScreen()),
                         );
                       },
                       child: const Text('Sign in / Create account'),
