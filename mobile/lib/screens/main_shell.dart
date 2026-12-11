@@ -101,53 +101,160 @@ class _MainShellState extends State<MainShell> {
         children: pages,
       ),
 
-      // Bottom Navigation Bar (No Footer)
+      // Sleek Custom Bottom Navigation Bar (No Footer)
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: const Border(top: BorderSide(color: AppColors.border)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 12,
+              offset: const Offset(0, -2),
+            ),
+          ],
         ),
-        child: NavigationBar(
-          selectedIndex: _currentIndex,
-          onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
-          backgroundColor: AppColors.surface,
-          indicatorColor: AppColors.surfaceAlt,
-          elevation: 0,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded, color: AppColors.primary),
-              label: 'Home',
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 62,
+            child: Row(
+              children: [
+                _NavTabItem(
+                  index: 0,
+                  currentIndex: _currentIndex,
+                  icon: Icons.home_outlined,
+                  activeIcon: Icons.home_rounded,
+                  label: 'Home',
+                  onTap: () => setState(() => _currentIndex = 0),
+                ),
+                _NavTabItem(
+                  index: 1,
+                  currentIndex: _currentIndex,
+                  icon: Icons.storefront_outlined,
+                  activeIcon: Icons.storefront_rounded,
+                  label: 'Shop',
+                  onTap: () => setState(() => _currentIndex = 1),
+                ),
+                _NavTabItem(
+                  index: 2,
+                  currentIndex: _currentIndex,
+                  icon: Icons.favorite_border_rounded,
+                  activeIcon: Icons.favorite_rounded,
+                  label: 'Wishlist',
+                  onTap: () => setState(() => _currentIndex = 2),
+                ),
+                _NavTabItem(
+                  index: 3,
+                  currentIndex: _currentIndex,
+                  icon: Icons.shopping_bag_outlined,
+                  activeIcon: Icons.shopping_bag_rounded,
+                  label: 'Cart',
+                  badgeCount: cartCount,
+                  onTap: () => setState(() => _currentIndex = 3),
+                ),
+                _NavTabItem(
+                  index: 4,
+                  currentIndex: _currentIndex,
+                  icon: Icons.person_outline_rounded,
+                  activeIcon: Icons.person_rounded,
+                  label: 'Account',
+                  onTap: () => setState(() => _currentIndex = 4),
+                ),
+              ],
             ),
-            const NavigationDestination(
-              icon: Icon(Icons.storefront_outlined),
-              selectedIcon: Icon(Icons.storefront_rounded, color: AppColors.primary),
-              label: 'Shop',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.favorite_border),
-              selectedIcon: Icon(Icons.favorite, color: AppColors.primary),
-              label: 'Wishlist',
-            ),
-            NavigationDestination(
-              icon: Badge(
-                isLabelVisible: cartCount > 0,
-                backgroundColor: AppColors.primary,
-                label: Text('$cartCount', style: const TextStyle(fontSize: 10, color: Colors.white)),
-                child: const Icon(Icons.shopping_bag_outlined),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavTabItem extends StatelessWidget {
+  final int index;
+  final int currentIndex;
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final int badgeCount;
+  final VoidCallback onTap;
+
+  const _NavTabItem({
+    required this.index,
+    required this.currentIndex,
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    this.badgeCount = 0,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final active = index == currentIndex;
+    final color = active ? AppColors.primary : AppColors.textMuted;
+
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              width: active ? 22 : 0,
+              height: 2.5,
+              margin: const EdgeInsets.only(bottom: 6),
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(2),
               ),
-              selectedIcon: Badge(
-                isLabelVisible: cartCount > 0,
-                backgroundColor: AppColors.primary,
-                label: Text('$cartCount', style: const TextStyle(fontSize: 10, color: Colors.white)),
-                child: const Icon(Icons.shopping_bag, color: AppColors.primary),
-              ),
-              label: 'Cart',
             ),
-            const NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person, color: AppColors.primary),
-              label: 'Account',
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
+                  active ? activeIcon : icon,
+                  size: 22,
+                  color: color,
+                ),
+                if (badgeCount > 0)
+                  Positioned(
+                    top: -5,
+                    right: -8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1),
+                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white, width: 1.5),
+                      ),
+                      child: Text(
+                        badgeCount > 99 ? '99+' : '$badgeCount',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          height: 1.1,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                color: color,
+                letterSpacing: 0.1,
+              ),
             ),
           ],
         ),
