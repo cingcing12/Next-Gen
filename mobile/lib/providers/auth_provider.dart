@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -75,7 +76,8 @@ class AuthProvider extends ChangeNotifier {
     try {
       final googleSignIn = GoogleSignIn(
         scopes: ['email', 'profile'],
-        serverClientId: _googleClientId,
+        clientId: kIsWeb ? _googleClientId : null,
+        serverClientId: kIsWeb ? null : _googleClientId,
       );
       final account = await googleSignIn.signIn();
       if (account == null) {
