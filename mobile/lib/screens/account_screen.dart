@@ -22,6 +22,8 @@ class AccountScreen extends StatefulWidget {
 class _AccountScreenState extends State<AccountScreen> {
   int _activeTab = 0; // 0 = Order History, 1 = Account & Support
   String _orderFilter = 'all'; // 'all', 'paid', 'pending', 'delivered'
+  int _currentPage = 1;
+  static const int _itemsPerPage = 5;
   final _orderSearchCtrl = TextEditingController();
   bool _uploadingAvatar = false;
 
@@ -546,6 +548,15 @@ class _AccountScreenState extends State<AccountScreen> {
     );
     final deliveredCount = store.myOrders.where((o) => o['isDelivered'] == true).length;
     final filteredOrders = _filteredOrders(store.myOrders);
+    final totalPages = filteredOrders.isEmpty
+        ? 1
+        : (filteredOrders.length / _itemsPerPage).ceil();
+    final safePage = _currentPage.clamp(1, totalPages);
+    final startIndex = (safePage - 1) * _itemsPerPage;
+    final endIndex = (startIndex + _itemsPerPage).clamp(0, filteredOrders.length);
+    final pageOrders = filteredOrders.isEmpty
+        ? <Map<String, dynamic>>[]
+        : filteredOrders.sublist(startIndex, endIndex);
 
     return RefreshIndicator(
       color: AppColors.primary,
@@ -741,14 +752,17 @@ class _AccountScreenState extends State<AccountScreen> {
                   // Search + Filter Chips
                   TextField(
                     controller: _orderSearchCtrl,
-                    onChanged: (_) => setState(() {}),
+                    onChanged: (_) => setState(() => _currentPage = 1),
                     decoration: InputDecoration(
                       hintText: 'Search order # or product...',
                       prefixIcon: const Icon(Icons.search, size: 18, color: AppColors.textMuted),
                       suffixIcon: _orderSearchCtrl.text.isNotEmpty
                           ? IconButton(
                               icon: const Icon(Icons.close, size: 16),
-                              onPressed: () => setState(() => _orderSearchCtrl.clear()),
+                              onPressed: () => setState(() {
+                                _orderSearchCtrl.clear();
+                                _currentPage = 1;
+                              }),
                             )
                           : null,
                       isDense: true,
@@ -798,6 +812,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                   setState(() {
                                     _orderFilter = 'all';
                                     _orderSearchCtrl.clear();
+                                    _currentPage = 1;
                                   });
                                 },
                                 child: const Text('Clear Filters', style: TextStyle(fontSize: 12)),
@@ -807,8 +822,17 @@ class _AccountScreenState extends State<AccountScreen> {
                         ),
                       ),
                     )
-                  else
-                    ...filteredOrders.map((order) => _buildWebStyleOrderCard(order)),
+                  else ...[
+                    ...pageOrders.map((order) => _buildWebStyleOrderCard(order)),
+                    if (totalPages > 1)
+                      _buildPaginationBar(
+                        currentPage: safePage,
+                        totalPages: totalPages,
+                        totalItems: filteredOrders.length,
+                        startItem: startIndex + 1,
+                        endItem: endIndex,
+                      ),
+                  ],
                 ],
               ),
             ),
@@ -891,6 +915,7 @@ class _AccountScreenState extends State<AccountScreen> {
         label: Text(label),
         selected: active,
         selectedColor: AppColors.primary,
+        checkmarkColor: Colors.white,
         backgroundColor: AppColors.surfaceAlt,
         side: BorderSide.none,
         labelStyle: TextStyle(
@@ -898,7 +923,136 @@ class _AccountScreenState extends State<AccountScreen> {
           fontWeight: FontWeight.w600,
           color: active ? Colors.white : AppColors.textPrimary,
         ),
-        onSelected: (_) => setState(() => _orderFilter = value),
+        onSelected: (_) => setState(() {
+          _orderFilter = value;
+          _currentPage = 1;
+        }),
+      ),
+    );
+  }
+
+  Widget _buildPaginationBar({
+    required int currentPage,
+    required int totalPages,
+    required int totalItems,
+    required int startItem,
+    required int endItem,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          Text.rich(
+            TextSpan(
+              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              children: [
+                const TextSpan(text: 'Showing '),
+                TextSpan(
+                  text: '$startItem',
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                ),
+                const TextSpan(text: ' to '),
+                TextSpan(
+                  text: '$endItem',
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                ),
+                const TextSpan(text: ' of '),
+                TextSpan(
+                  text: '$totalItems',
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                ),
+                const TextSpan(text: ' orders'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _pageNavButton(
+                icon: Icons.chevron_left_rounded,
+                enabled: currentPage > 1,
+                onTap: () => setState(() => _currentPage = currentPage - 1),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List.generate(totalPages, (idx) {
+                      final page = idx + 1;
+                      final active = page == currentPage;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => setState(() => _currentPage = page),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: active ? const Color(0xFF4F46E5) : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                              border: active ? null : Border.all(color: AppColors.border),
+                            ),
+                            child: Text(
+                              '$page',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: active ? Colors.white : AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              _pageNavButton(
+                icon: Icons.chevron_right_rounded,
+                enabled: currentPage < totalPages,
+                onTap: () => setState(() => _currentPage = currentPage + 1),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pageNavButton({
+    required IconData icon,
+    required bool enabled,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: enabled ? onTap : null,
+      child: Container(
+        width: 32,
+        height: 32,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: enabled ? AppColors.surface : AppColors.background,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Icon(
+          icon,
+          size: 18,
+          color: enabled ? AppColors.textPrimary : AppColors.textMuted,
+        ),
       ),
     );
   }
