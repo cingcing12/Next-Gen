@@ -1057,6 +1057,215 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
+  void _showTrackModal(Map<String, dynamic> order) {
+    const indigo = Color(0xFF4F46E5);
+    final id = (order['_id'] ?? '').toString();
+    final shortId = id.length >= 8 ? id.substring(id.length - 8).toUpperCase() : id;
+    final isPaid = order['isPaid'] == true;
+    final isDelivered = order['isDelivered'] == true;
+    final courier = (order['deliveryCompany'] ?? 'Standard').toString();
+    final createdAt = _formatOrderDate((order['createdAt'] ?? '').toString());
+    final paidAt = _formatOrderDate((order['paidAt'] ?? '').toString());
+    final deliveredAt = _formatOrderDate((order['deliveredAt'] ?? '').toString());
+
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: AppColors.surface,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Track Order Delivery',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '#$shortId',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textMuted,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    icon: const Icon(Icons.close_rounded, size: 22, color: AppColors.textMuted),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              const SizedBox(height: 20),
+
+              _trackStep(
+                title: 'Order Placed',
+                subtitle: 'Order received and logged in system.',
+                timestamp: createdAt,
+                completed: true,
+                icon: Icons.check_rounded,
+                showLine: true,
+                lineActive: isPaid,
+              ),
+              _trackStep(
+                title: 'Payment Confirmed',
+                subtitle: isPaid ? 'Transaction verified.' : 'Awaiting payment verification.',
+                timestamp: isPaid ? paidAt : '',
+                completed: isPaid,
+                icon: isPaid ? Icons.check_rounded : Icons.schedule_rounded,
+                showLine: true,
+                lineActive: isDelivered,
+              ),
+              _trackStep(
+                title: 'Dispatched via $courier',
+                subtitle: 'Package handed over to delivery branch.',
+                timestamp: '',
+                completed: isDelivered,
+                icon: Icons.local_shipping_outlined,
+                showLine: true,
+                lineActive: isDelivered,
+              ),
+              _trackStep(
+                title: isDelivered ? 'Delivered' : 'Out For Delivery',
+                subtitle: isDelivered ? 'Package delivered to recipient.' : 'Courier is en route.',
+                timestamp: isDelivered ? deliveredAt : '',
+                completed: isDelivered,
+                icon: isDelivered ? Icons.check_rounded : Icons.check_circle_outline_rounded,
+                showLine: false,
+                lineActive: false,
+              ),
+
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: indigo,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Text(
+                    'Got It',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _trackStep({
+    required String title,
+    required String subtitle,
+    required String timestamp,
+    required bool completed,
+    required IconData icon,
+    required bool showLine,
+    required bool lineActive,
+  }) {
+    const indigo = Color(0xFF4F46E5);
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Column(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: completed ? indigo : AppColors.surface,
+                  shape: BoxShape.circle,
+                  border: completed
+                      ? null
+                      : Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
+                ),
+                child: Icon(
+                  icon,
+                  size: 16,
+                  color: completed ? Colors.white : const Color(0xFF94A3B8),
+                ),
+              ),
+              if (showLine)
+                Expanded(
+                  child: Container(
+                    width: 2.5,
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    color: lineActive ? indigo : const Color(0xFFE2E8F0),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: showLine ? 22 : 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  if (timestamp.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      timestamp,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   String _formatOrderDate(String raw) {
     final dt = DateTime.tryParse(raw)?.toLocal();
     if (dt == null) return raw.length >= 10 ? raw.substring(0, 10) : '';
@@ -1435,12 +1644,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 const Spacer(),
                 InkWell(
                   borderRadius: BorderRadius.circular(9),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => OrderDetailScreen(order: order)),
-                    );
-                  },
+                  onTap: () => _showTrackModal(order),
                   child: Container(
                     height: 34,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
