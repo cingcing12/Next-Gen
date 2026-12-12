@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../providers/auth_provider.dart';
@@ -22,6 +23,62 @@ class _AccountScreenState extends State<AccountScreen> {
   int _activeTab = 0; // 0 = Order History, 1 = Account & Support
   String _orderFilter = 'all'; // 'all', 'paid', 'pending', 'delivered'
   final _orderSearchCtrl = TextEditingController();
+  bool _uploadingAvatar = false;
+
+  String? _resolveAvatarUrl(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    if (raw.contains('via.placeholder')) return null;
+    return normalizeImageUrl(raw);
+  }
+
+  Future<void> _pickAndUploadAvatar() async {
+    final auth = context.read<AuthProvider>();
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (bytes.length > 2 * 1024 * 1024) {
+        if (mounted) _showSnack('Image size must be less than 2MB.', isError: true);
+        return;
+      }
+      if (mounted) setState(() => _uploadingAvatar = true);
+      await auth.uploadAvatar(bytes: bytes, filename: picked.name);
+      if (mounted) _showSnack('Profile avatar updated!');
+    } catch (e) {
+      if (mounted) _showSnack('Avatar upload failed: $e', isError: true);
+    } finally {
+      if (mounted) setState(() => _uploadingAvatar = false);
+    }
+  }
+
+  Widget _buildAvatarContent(UserModel? user, {double fontSize = 22}) {
+    final url = _resolveAvatarUrl(user?.image);
+    final initial = (user?.fullName.isNotEmpty == true ? user!.fullName[0] : 'U').toUpperCase();
+    if (url == null) {
+      return Text(
+        initial,
+        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: fontSize),
+      );
+    }
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      errorBuilder: (_, _, _) => Center(
+        child: Text(
+          initial,
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: fontSize),
+        ),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -128,6 +185,83 @@ class _AccountScreenState extends State<AccountScreen> {
                     ),
                     const SizedBox(height: 16),
                     const Divider(height: 1, color: AppColors.border),
+                    const SizedBox(height: 16),
+
+                    // Editable Avatar Preview (matches web Profile.vue)
+                    Center(
+                      child: Column(
+                        children: [
+                          GestureDetector(
+                            onTap: (_uploadingAvatar || saving)
+                                ? null
+                                : () async {
+                                    await _pickAndUploadAvatar();
+                                    if (ctx.mounted) setSheetState(() {});
+                                  },
+                            child: Stack(
+                              children: [
+                                Container(
+                                  width: 72,
+                                  height: 72,
+                                  clipBehavior: Clip.antiAlias,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary,
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(color: AppColors.border),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: _uploadingAvatar
+                                      ? const SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.2,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : _buildAvatarContent(auth.user, fontSize: 28),
+                                ),
+                                Positioned(
+                                  right: -2,
+                                  bottom: -2,
+                                  child: Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surface,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: AppColors.border),
+                                    ),
+                                    child: const Icon(
+                                      Icons.camera_alt_outlined,
+                                      size: 13,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          GestureDetector(
+                            onTap: (_uploadingAvatar || saving)
+                                ? null
+                                : () async {
+                                    await _pickAndUploadAvatar();
+                                    if (ctx.mounted) setSheetState(() {});
+                                  },
+                            child: Text(
+                              _uploadingAvatar ? 'Uploading...' : 'Change Photo',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF4F46E5),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 16),
 
                     const Text('Full Name', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
@@ -434,36 +568,52 @@ class _AccountScreenState extends State<AccountScreen> {
               children: [
                 Row(
                   children: [
-                    Stack(
-                      children: [
-                        Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: Colors.white24),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            (auth.user?.fullName.isNotEmpty == true ? auth.user!.fullName[0] : 'U').toUpperCase(),
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 22),
-                          ),
-                        ),
-                        Positioned(
-                          bottom: -1,
-                          right: -1,
-                          child: Container(
-                            width: 14,
-                            height: 14,
+                    GestureDetector(
+                      onTap: _uploadingAvatar ? null : _pickAndUploadAvatar,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            clipBehavior: Clip.antiAlias,
                             decoration: BoxDecoration(
-                              color: AppColors.success,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.primary, width: 2.5),
+                              color: Colors.white.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: Colors.white24),
+                            ),
+                            alignment: Alignment.center,
+                            child: _uploadingAvatar
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : _buildAvatarContent(auth.user, fontSize: 22),
+                          ),
+                          Positioned(
+                            bottom: -3,
+                            right: -3,
+                            child: Container(
+                              width: 20,
+                              height: 20,
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: AppColors.primary, width: 2),
+                              ),
+                              child: const Icon(
+                                Icons.camera_alt_rounded,
+                                size: 10,
+                                color: AppColors.primary,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     const SizedBox(width: 14),
                     Expanded(

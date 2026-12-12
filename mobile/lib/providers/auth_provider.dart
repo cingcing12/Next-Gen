@@ -121,20 +121,22 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> updateProfile({
-    required String fullName,
-    required String phone,
+    String? fullName,
+    String? phone,
     String? address,
     String? telegram,
+    String? image,
   }) async {
     _loading = true;
     notifyListeners();
     try {
-      final data = await ApiService.put('/users/profile', {
-        'name': fullName.trim(),
-        'phone': phone.trim(),
-        if (address != null) 'address': address.trim(),
-        if (telegram != null) 'telegram': telegram.trim(),
-      });
+      final payload = <String, dynamic>{};
+      if (fullName != null) payload['name'] = fullName.trim();
+      if (phone != null) payload['phone'] = phone.trim();
+      if (address != null) payload['address'] = address.trim();
+      if (telegram != null) payload['telegram'] = telegram.trim();
+      if (image != null) payload['image'] = image.trim();
+      final data = await ApiService.put('/users/profile', payload);
       if (data is Map<String, dynamic>) {
         _user = UserModel.fromJson(data);
       }
@@ -142,6 +144,27 @@ class AuthProvider extends ChangeNotifier {
       _loading = false;
       notifyListeners();
     }
+  }
+
+  Future<String> uploadAvatar({
+    required List<int> bytes,
+    required String filename,
+  }) async {
+    final data = await ApiService.uploadBytes(
+      '/upload',
+      fieldName: 'images',
+      bytes: bytes,
+      filename: filename,
+    );
+    String url = '';
+    if (data is Map && data['urls'] is List && (data['urls'] as List).isNotEmpty) {
+      url = data['urls'][0].toString();
+    }
+    if (url.isEmpty) {
+      throw ApiException('Upload did not return an image URL.', 500);
+    }
+    await updateProfile(image: url);
+    return url;
   }
 
   Future<void> logout() async {

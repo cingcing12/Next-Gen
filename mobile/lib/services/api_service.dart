@@ -83,4 +83,26 @@ class ApiService {
     );
     return _handleResponse(res);
   }
+
+  static Future<dynamic> uploadBytes(
+    String path, {
+    required String fieldName,
+    required List<int> bytes,
+    required String filename,
+    bool auth = true,
+  }) async {
+    final req = http.MultipartRequest('POST', Uri.parse('${Env.apiUrl}$path'));
+    if (auth) {
+      final token = await _getToken();
+      if (token != null && token.isNotEmpty) {
+        req.headers['Authorization'] = 'Bearer $token';
+      }
+    }
+    req.files.add(
+      http.MultipartFile.fromBytes(fieldName, bytes, filename: filename),
+    );
+    final streamed = await req.send();
+    final res = await http.Response.fromStream(streamed);
+    return _handleResponse(res);
+  }
 }
