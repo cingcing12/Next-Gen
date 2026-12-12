@@ -1111,12 +1111,12 @@ class _AccountScreenState extends State<AccountScreen> {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.025),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -1125,20 +1125,21 @@ class _AccountScreenState extends State<AccountScreen> {
         children: [
           // Top Header: Icon + Order ID + Copy + Timestamp
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        color: indigoBg,
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: indigoBg.withValues(alpha: 0.7),
                         shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFFE0E7FF), width: 0.8),
                       ),
-                      child: const Icon(Icons.shopping_bag_outlined, size: 19, color: indigo),
+                      child: const Icon(Icons.shopping_bag_outlined, size: 17, color: indigo),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -1150,10 +1151,10 @@ class _AccountScreenState extends State<AccountScreen> {
                               Text(
                                 '#$shortId',
                                 style: const TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
                                   color: AppColors.textPrimary,
-                                  letterSpacing: 0.2,
+                                  letterSpacing: 0.3,
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -1164,7 +1165,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                 },
                                 child: const Icon(
                                   Icons.copy_rounded,
-                                  size: 14,
+                                  size: 13.5,
                                   color: AppColors.textMuted,
                                 ),
                               ),
@@ -1174,11 +1175,15 @@ class _AccountScreenState extends State<AccountScreen> {
                             const SizedBox(height: 2),
                             Row(
                               children: [
-                                const Icon(Icons.access_time_rounded, size: 12.5, color: AppColors.textMuted),
+                                const Icon(Icons.access_time_rounded, size: 12, color: AppColors.textMuted),
                                 const SizedBox(width: 4),
                                 Text(
                                   dateLabel,
-                                  style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary,
+                                    fontWeight: FontWeight.w400,
+                                  ),
                                 ),
                               ],
                             ),
@@ -1193,21 +1198,21 @@ class _AccountScreenState extends State<AccountScreen> {
                 // Status Line: Truck + Courier • PAID/PENDING • TRANSIT/DELIVERED
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 6,
+                  spacing: 7,
                   runSpacing: 4,
                   children: [
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.local_shipping_outlined, size: 14, color: AppColors.textSecondary),
+                        const Icon(Icons.local_shipping_outlined, size: 13, color: AppColors.textMuted),
                         const SizedBox(width: 5),
                         Text(
                           courier,
                           style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.textSecondary,
-                            letterSpacing: 0.4,
+                            letterSpacing: 0.5,
                           ),
                         ),
                       ],
@@ -1218,7 +1223,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     ),
                     _dotStatus(
                       statusLabel,
-                      isDelivered ? AppColors.success : AppColors.textSecondary,
+                      isDelivered ? AppColors.success : AppColors.textMuted,
                     ),
                   ],
                 ),
@@ -1229,7 +1234,7 @@ class _AccountScreenState extends State<AccountScreen> {
           // Order Items
           if (items.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+              padding: const EdgeInsets.fromLTRB(18, 2, 18, 16),
               child: Column(
                 children: items.whereType<Map>().take(2).map((item) {
                   final thumb = normalizeImageUrl((item['image'] ?? '').toString());
@@ -1245,17 +1250,17 @@ class _AccountScreenState extends State<AccountScreen> {
                         ClipRRect(
                           borderRadius: BorderRadius.circular(10),
                           child: Container(
-                            width: 58,
-                            height: 58,
+                            width: 54,
+                            height: 54,
                             color: AppColors.surfaceAlt,
                             child: thumb.isNotEmpty
                                 ? Image.network(
                                     thumb,
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, _, _) =>
-                                        const Icon(Icons.shopping_bag_outlined, size: 22),
+                                        const Icon(Icons.shopping_bag_outlined, size: 20),
                                   )
-                                : const Icon(Icons.shopping_bag_outlined, size: 22),
+                                : const Icon(Icons.shopping_bag_outlined, size: 20),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -1268,9 +1273,10 @@ class _AccountScreenState extends State<AccountScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
                                   color: AppColors.textPrimary,
+                                  letterSpacing: 0.1,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -1280,23 +1286,23 @@ class _AccountScreenState extends State<AccountScreen> {
                                 children: [
                                   Text(
                                     'Qty: $qty',
-                                    style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                                   ),
                                   if (size.isNotEmpty) ...[
-                                    const Text('|', style: TextStyle(fontSize: 11, color: AppColors.border)),
+                                    const Text('|', style: TextStyle(fontSize: 10, color: AppColors.border)),
                                     Text(
                                       size,
-                                      style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                                      style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                                     ),
                                   ],
                                   if (color.isNotEmpty && color.toLowerCase() != 'default') ...[
-                                    const Text('|', style: TextStyle(fontSize: 11, color: AppColors.border)),
+                                    const Text('|', style: TextStyle(fontSize: 10, color: AppColors.border)),
                                     Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Container(
-                                          width: 9,
-                                          height: 9,
+                                          width: 8.5,
+                                          height: 8.5,
                                           decoration: BoxDecoration(
                                             color: _dotColor(color),
                                             shape: BoxShape.circle,
@@ -1306,7 +1312,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                         const SizedBox(width: 4),
                                         Text(
                                           color,
-                                          style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                                         ),
                                       ],
                                     ),
@@ -1320,8 +1326,8 @@ class _AccountScreenState extends State<AccountScreen> {
                         Text(
                           '\$${linePrice.toStringAsFixed(2)}',
                           style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
                             color: AppColors.textPrimary,
                           ),
                         ),
@@ -1334,25 +1340,25 @@ class _AccountScreenState extends State<AccountScreen> {
 
           if (items.length > 2)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
               child: Text(
                 '+${items.length - 2} more item(s)',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: indigo),
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: indigo),
               ),
             ),
 
-          const Divider(height: 1, color: AppColors.border),
+          const Divider(height: 1, color: Color(0xFFF1F5F9)),
 
           // Shipping Address Row
           if (recipientName.isNotEmpty || recipientAddress.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 2),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Padding(
                     padding: EdgeInsets.only(top: 1),
-                    child: Icon(Icons.location_on_outlined, size: 16, color: AppColors.textMuted),
+                    child: Icon(Icons.location_on_outlined, size: 15, color: AppColors.textMuted),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -1365,8 +1371,8 @@ class _AccountScreenState extends State<AccountScreen> {
                               TextSpan(
                                 text: recipientName.isNotEmpty ? recipientName : 'Customer',
                                 style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
                                   color: AppColors.textPrimary,
                                 ),
                               ),
@@ -1374,9 +1380,9 @@ class _AccountScreenState extends State<AccountScreen> {
                                 TextSpan(
                                   text: ' ($recipientPhone)',
                                   style: const TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w400,
-                                    color: AppColors.textSecondary,
+                                    color: AppColors.textMuted,
                                   ),
                                 ),
                             ],
@@ -1388,7 +1394,7 @@ class _AccountScreenState extends State<AccountScreen> {
                             recipientAddress,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                            style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                           ),
                         ],
                       ],
@@ -1400,7 +1406,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
           // Footer: Total + Track & Open Invoice Buttons
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
             child: Row(
               children: [
                 Column(
@@ -1409,18 +1415,18 @@ class _AccountScreenState extends State<AccountScreen> {
                     Text(
                       isPaid ? 'TOTAL PAID' : 'TOTAL DUE',
                       style: const TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.textMuted,
-                        letterSpacing: 0.6,
+                        letterSpacing: 0.7,
                       ),
                     ),
-                    const SizedBox(height: 1),
+                    const SizedBox(height: 2),
                     Text(
                       '\$${total.toStringAsFixed(2)}',
                       style: const TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary,
                       ),
                     ),
@@ -1436,14 +1442,14 @@ class _AccountScreenState extends State<AccountScreen> {
                   },
                   style: OutlinedButton.styleFrom(
                     backgroundColor: AppColors.surface,
-                    side: const BorderSide(color: AppColors.border),
+                    side: const BorderSide(color: Color(0xFFE2E8F0)),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                    minimumSize: const Size(0, 36),
                   ),
                   child: const Text(
                     'Track',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1456,13 +1462,13 @@ class _AccountScreenState extends State<AccountScreen> {
                     );
                   },
                   child: Container(
-                    width: 40,
-                    height: 38,
+                    width: 38,
+                    height: 36,
                     decoration: BoxDecoration(
                       color: indigo,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.open_in_new_rounded, size: 17, color: Colors.white),
+                    child: const Icon(Icons.open_in_new_rounded, size: 16, color: Colors.white),
                   ),
                 ),
               ],
