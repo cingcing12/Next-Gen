@@ -23,6 +23,15 @@ class StoreProvider extends ChangeNotifier {
   int get unreadNotificationCount =>
       notifications.where((n) => n['isRead'] != true).length;
 
+  double get freeShippingThreshold {
+    final banner = announcementBanner ?? '';
+    final match = RegExp(r'\$(\d+(?:\.\d+)?)').firstMatch(banner);
+    if (match != null) {
+      return double.tryParse(match.group(1) ?? '') ?? 100.0;
+    }
+    return 100.0;
+  }
+
   Future<void> bootstrap({bool isAuthenticated = false}) async {
     await Future.wait([
       fetchProducts(),

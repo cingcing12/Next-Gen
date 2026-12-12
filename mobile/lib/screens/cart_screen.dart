@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/cart_provider.dart';
+import '../providers/store_provider.dart';
 import '../theme/app_theme.dart';
 import 'checkout_screen.dart';
 
@@ -11,6 +12,13 @@ class CartScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
+    final store = context.watch<StoreProvider>();
+    final threshold = store.freeShippingThreshold;
+    final remaining = (threshold - cart.totalPrice).clamp(0.0, threshold);
+    final unlocked = cart.totalPrice >= threshold;
+    final progress = threshold > 0
+        ? (cart.totalPrice / threshold).clamp(0.0, 1.0)
+        : 1.0;
 
     if (cart.items.isEmpty) {
       return Center(
@@ -63,7 +71,7 @@ class CartScreen extends StatelessWidget {
           child: ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: cart.items.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (_, i) {
               final item = cart.items[i];
               return Container(
@@ -84,7 +92,7 @@ class CartScreen extends StatelessWidget {
                         child: Image.network(
                           item.image,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported_outlined),
+                          errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported_outlined),
                         ),
                       ),
                     ),
@@ -165,37 +173,160 @@ class CartScreen extends StatelessWidget {
           ),
         ),
 
-        // Checkout Summary Bar
+        // Checkout Summary Bar with Free Shipping Progress
         Container(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           decoration: const BoxDecoration(
             color: AppColors.surface,
             border: Border(top: BorderSide(color: AppColors.border)),
           ),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Container(
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: unlocked ? AppColors.successBg : AppColors.background,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: unlocked
+                        ? AppColors.success.withValues(alpha: 0.25)
+                        : AppColors.border,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          unlocked
+                              ? Icons.check_circle_rounded
+                              : Icons.local_shipping_outlined,
+                          size: 16,
+                          color: unlocked
+                              ? AppColors.success
+                              : const Color(0xFF4F46E5),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text.rich(
+                            unlocked
+                                ? const TextSpan(
+                                    children: [
+                                      TextSpan(text: "You've unlocked "),
+                                      TextSpan(
+                                        text: 'Free Shipping!',
+                                        style: TextStyle(
+                                          color: AppColors.success,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : TextSpan(
+                                    children: [
+                                      const TextSpan(text: "You're "),
+                                      TextSpan(
+                                        text: '\$${remaining.toStringAsFixed(2)}',
+                                        style: const TextStyle(
+                                          color: Color(0xFF4F46E5),
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const TextSpan(text: ' away from '),
+                                      const TextSpan(
+                                        text: 'Free Shipping!',
+                                        style: TextStyle(
+                                          color: Color(0xFF4F46E5),
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: SizedBox(
+                        height: 6,
+                        width: double.infinity,
+                        child: Stack(
+                          children: [
+                            Container(color: AppColors.border.withValues(alpha: 0.6)),
+                            TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 0, end: progress),
+                              duration: const Duration(milliseconds: 450),
+                              curve: Curves.easeOutCubic,
+                              builder: (_, value, _) {
+                                return FractionallySizedBox(
+                                  widthFactor: value,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: unlocked
+                                          ? AppColors.success
+                                          : const Color(0xFF4F46E5),
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Row(
                 children: [
-                  const Text('Subtotal', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                  Text(
-                    '\$${cart.totalPrice.toStringAsFixed(2)}',
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Subtotal',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      Text(
+                        '\$${cart.totalPrice.toStringAsFixed(2)}',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 20),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const CheckoutScreen(),
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      child: const Text('Proceed to Checkout'),
+                    ),
                   ),
                 ],
-              ),
-              const SizedBox(width: 20),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const CheckoutScreen()),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
-                  child: const Text('Proceed to Checkout'),
-                ),
               ),
             ],
           ),
