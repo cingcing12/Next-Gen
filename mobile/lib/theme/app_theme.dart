@@ -20,9 +20,11 @@ class AppColors {
 
 class AppTheme {
   static ThemeData get lightTheme {
-    final baseText = GoogleFonts.interTextTheme();
+    final baseText = GoogleFonts.spaceGroteskTextTheme();
+    final spaceGrotesk = GoogleFonts.spaceGrotesk();
     return ThemeData(
       useMaterial3: true,
+      fontFamily: spaceGrotesk.fontFamily,
       scaffoldBackgroundColor: AppColors.background,
       colorScheme: const ColorScheme.light(
         primary: AppColors.primary,
@@ -48,7 +50,7 @@ class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: AppColors.border),
+          side: const BorderSide(color: Color(0xFFF1F5F9)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -65,7 +67,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
         ),
         hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
       ),
@@ -76,7 +78,7 @@ class AppTheme {
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.spaceGrotesk(fontSize: 13, fontWeight: FontWeight.w600),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -85,7 +87,7 @@ class AppTheme {
           side: const BorderSide(color: AppColors.border),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.spaceGrotesk(fontSize: 13, fontWeight: FontWeight.w600),
         ),
       ),
     );
