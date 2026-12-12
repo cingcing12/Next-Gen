@@ -343,6 +343,9 @@ class UserModel {
   final String fullName;
   final String email;
   final String phone;
+  final String address;
+  final String telegramUsername;
+  final String image;
   final String role;
 
   UserModel({
@@ -350,6 +353,9 @@ class UserModel {
     required this.fullName,
     required this.email,
     required this.phone,
+    this.address = '',
+    this.telegramUsername = '',
+    this.image = '',
     required this.role,
   });
 
@@ -358,6 +364,10 @@ class UserModel {
         fullName: (json['fullName'] ?? json['name'] ?? '').toString(),
         email: (json['email'] ?? '').toString(),
         phone: (json['phone'] ?? '').toString(),
+        address: (json['address'] ?? '').toString(),
+        telegramUsername:
+            (json['telegramUsername'] ?? json['telegram'] ?? '').toString(),
+        image: (json['image'] ?? '').toString(),
         role: (json['role'] ?? 'user').toString(),
       );
 }

@@ -42,53 +42,229 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Future<void> _editProfile() async {
     final auth = context.read<AuthProvider>();
-    final nameCtrl = TextEditingController(text: auth.user?.fullName ?? '');
-    final phoneCtrl = TextEditingController(text: auth.user?.phone ?? '');
+    final user = auth.user;
+    final nameCtrl = TextEditingController(text: user?.fullName ?? '');
+    final emailCtrl = TextEditingController(text: user?.email ?? '');
+    final phoneCtrl = TextEditingController(text: user?.phone ?? '');
+    final telegramCtrl = TextEditingController(text: user?.telegramUsername ?? '');
+    final addressCtrl = TextEditingController(text: user?.address ?? '');
+    bool saving = false;
 
-    final saved = await showDialog<bool>(
+    final saved = await showModalBottomSheet<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: const Text('Edit Profile', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'Full Name'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: phoneCtrl,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'Phone Number'),
-            ),
-          ],
-        ),
-        actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save'),
-          ),
-        ],
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                12,
+                20,
+                MediaQuery.of(ctx).viewInsets.bottom + 20,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.border,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceAlt,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.person_outline_rounded,
+                            size: 19,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Personal Information',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                'Update your profile & delivery details',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: saving ? null : () => Navigator.pop(ctx, false),
+                          icon: const Icon(Icons.close, size: 20, color: AppColors.textMuted),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const Divider(height: 1, color: AppColors.border),
+                    const SizedBox(height: 16),
+
+                    const Text('Full Name', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: nameCtrl,
+                      decoration: const InputDecoration(
+                        hintText: 'Your full name',
+                        prefixIcon: Icon(Icons.badge_outlined, size: 18, color: AppColors.textMuted),
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    const Text('Email Address', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: emailCtrl,
+                      readOnly: true,
+                      style: const TextStyle(color: AppColors.textMuted),
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: AppColors.background,
+                        prefixIcon: const Icon(Icons.email_outlined, size: 18, color: AppColors.textMuted),
+                        suffixIcon: const Icon(Icons.lock_outline, size: 16, color: AppColors.textMuted),
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    const Text('Phone Number', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: phoneCtrl,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        hintText: '012 345 678',
+                        prefixIcon: Icon(Icons.phone_outlined, size: 18, color: AppColors.textMuted),
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    const Text('Telegram Username', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: telegramCtrl,
+                      decoration: const InputDecoration(
+                        hintText: '@username (for delivery updates)',
+                        prefixIcon: Icon(Icons.send_outlined, size: 18, color: AppColors.textMuted),
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    const Text('Delivery Address', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: addressCtrl,
+                      maxLines: 2,
+                      decoration: const InputDecoration(
+                        hintText: 'Street, house number, city...',
+                        prefixIcon: Padding(
+                          padding: EdgeInsets.only(bottom: 18),
+                          child: Icon(Icons.location_on_outlined, size: 18, color: AppColors.textMuted),
+                        ),
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: saving ? null : () => Navigator.pop(ctx, false),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                            ),
+                            child: const Text('Cancel'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton(
+                            onPressed: saving
+                                ? null
+                                : () async {
+                                    setSheetState(() => saving = true);
+                                    try {
+                                      await auth.updateProfile(
+                                        fullName: nameCtrl.text,
+                                        phone: phoneCtrl.text,
+                                        address: addressCtrl.text,
+                                        telegram: telegramCtrl.text,
+                                      );
+                                      if (ctx.mounted) Navigator.pop(ctx, true);
+                                    } catch (e) {
+                                      setSheetState(() => saving = false);
+                                      if (mounted) _showSnack(e.toString(), isError: true);
+                                    }
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                            ),
+                            child: saving
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Text('Save Changes'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
 
     if (saved == true && mounted) {
-      try {
-        await auth.updateProfile(fullName: nameCtrl.text, phone: phoneCtrl.text);
-        _showSnack('Profile updated!');
-      } catch (e) {
-        _showSnack(e.toString(), isError: true);
-      }
+      _showSnack('Profile details saved successfully!');
     }
     nameCtrl.dispose();
+    emailCtrl.dispose();
     phoneCtrl.dispose();
+    telegramCtrl.dispose();
+    addressCtrl.dispose();
   }
 
   Future<void> _confirmLogout() async {
@@ -388,7 +564,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         ListTile(
                           leading: const Icon(Icons.edit_outlined, size: 20, color: AppColors.textPrimary),
                           title: const Text('Edit Profile', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                          subtitle: const Text('Update name and phone number', style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
+                          subtitle: const Text('Name, phone, Telegram & address', style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
                           trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textMuted),
                           onTap: _editProfile,
                         ),

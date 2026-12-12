@@ -120,13 +120,20 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> updateProfile({required String fullName, required String phone}) async {
+  Future<void> updateProfile({
+    required String fullName,
+    required String phone,
+    String? address,
+    String? telegram,
+  }) async {
     _loading = true;
     notifyListeners();
     try {
       final data = await ApiService.put('/users/profile', {
-        'fullName': fullName.trim(),
+        'name': fullName.trim(),
         'phone': phone.trim(),
+        if (address != null) 'address': address.trim(),
+        if (telegram != null) 'telegram': telegram.trim(),
       });
       if (data is Map<String, dynamic>) {
         _user = UserModel.fromJson(data);
