@@ -1061,7 +1061,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final dt = DateTime.tryParse(raw)?.toLocal();
     if (dt == null) return raw.length >= 10 ? raw.substring(0, 10) : '';
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final hour12 = (dt.hour % 12 == 0 ? 12 : dt.hour % 12).toString().padLeft(2, '0');
     final min = dt.minute.toString().padLeft(2, '0');
     final ampm = dt.hour >= 12 ? 'PM' : 'AM';
     return '${months[dt.month - 1]} ${dt.day}, ${dt.year}, $hour12:$min $ampm';
@@ -1433,28 +1433,8 @@ class _AccountScreenState extends State<AccountScreen> {
                   ],
                 ),
                 const Spacer(),
-                OutlinedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => OrderDetailScreen(order: order)),
-                    );
-                  },
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: AppColors.surface,
-                    side: const BorderSide(color: Color(0xFFE2E8F0)),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                    minimumSize: const Size(0, 36),
-                  ),
-                  child: const Text(
-                    'Track',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-                  ),
-                ),
-                const SizedBox(width: 8),
                 InkWell(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(9),
                   onTap: () {
                     Navigator.push(
                       context,
@@ -1462,11 +1442,39 @@ class _AccountScreenState extends State<AccountScreen> {
                     );
                   },
                   child: Container(
-                    width: 38,
-                    height: 36,
+                    height: 34,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: const Text(
+                      'Track',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                InkWell(
+                  borderRadius: BorderRadius.circular(9),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => OrderDetailScreen(order: order)),
+                    );
+                  },
+                  child: Container(
+                    width: 36,
+                    height: 34,
                     decoration: BoxDecoration(
                       color: indigo,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(9),
                     ),
                     child: const Icon(Icons.open_in_new_rounded, size: 16, color: Colors.white),
                   ),
