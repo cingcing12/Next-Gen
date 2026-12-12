@@ -1057,158 +1057,412 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
+  String _formatOrderDate(String raw) {
+    final dt = DateTime.tryParse(raw)?.toLocal();
+    if (dt == null) return raw.length >= 10 ? raw.substring(0, 10) : '';
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final min = dt.minute.toString().padLeft(2, '0');
+    final ampm = dt.hour >= 12 ? 'PM' : 'AM';
+    return '${months[dt.month - 1]} ${dt.day}, ${dt.year}, $hour12:$min $ampm';
+  }
+
+  Color _dotColor(String name) {
+    final n = name.trim().toLowerCase();
+    const map = {
+      'black': Color(0xFF0F172A),
+      'white': Color(0xFFF8FAFC),
+      'brown': Color(0xFF5C3A21),
+      'beige': Color(0xFFD6C5B3),
+      'gray': Color(0xFF64748B),
+      'grey': Color(0xFF64748B),
+      'navy': Color(0xFF1E3A8A),
+      'blue': Color(0xFF2563EB),
+      'red': Color(0xFFDC2626),
+      'green': Color(0xFF16A34A),
+      'pink': Color(0xFFEC4899),
+      'purple': Color(0xFF7C3AED),
+      'yellow': Color(0xFFEAB308),
+    };
+    return map[n] ?? const Color(0xFF94A3B8);
+  }
+
   Widget _buildWebStyleOrderCard(Map<String, dynamic> order) {
+    const indigo = Color(0xFF4F46E5);
+    const indigoBg = Color(0xFFEEF2FF);
+
     final id = (order['_id'] ?? '').toString();
     final shortId = id.length >= 8 ? id.substring(id.length - 8).toUpperCase() : id;
     final isPaid = order['isPaid'] == true;
     final isDelivered = order['isDelivered'] == true;
     final total = double.tryParse((order['totalPrice'] ?? 0).toString()) ?? 0;
     final items = order['orderItems'] is List ? order['orderItems'] as List : [];
-    final firstItem = items.isNotEmpty && items.first is Map ? items.first as Map : null;
-    final thumb = firstItem != null ? normalizeImageUrl((firstItem['image'] ?? '').toString()) : '';
     final createdAt = (order['createdAt'] ?? '').toString();
-    final dateLabel = createdAt.length >= 10 ? createdAt.substring(0, 10) : '';
+    final dateLabel = _formatOrderDate(createdAt);
+    final courier = (order['deliveryCompany'] ?? 'Standard').toString().toUpperCase();
+    final statusLabel = isDelivered ? 'DELIVERED' : 'TRANSIT';
+    final shipping = order['shippingAddress'] is Map ? order['shippingAddress'] as Map : const {};
+    final recipientName = (shipping['fullName'] ?? '').toString();
+    final recipientPhone = (shipping['phone'] ?? '').toString();
+    final recipientAddress = (shipping['address'] ?? '').toString();
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Order Header
+          // Top Header: Icon + Order ID + Copy + Timestamp
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: const BoxDecoration(
+                        color: indigoBg,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.shopping_bag_outlined, size: 19, color: indigo),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            '#$shortId',
-                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                          Row(
+                            children: [
+                              Text(
+                                '#$shortId',
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textPrimary,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              GestureDetector(
+                                onTap: () {
+                                  Clipboard.setData(ClipboardData(text: id));
+                                  _showSnack('Order ID copied');
+                                },
+                                child: const Icon(
+                                  Icons.copy_rounded,
+                                  size: 14,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 6),
-                          GestureDetector(
-                            onTap: () {
-                              Clipboard.setData(ClipboardData(text: id));
-                              _showSnack('Order ID copied');
-                            },
-                            child: const Icon(Icons.copy_rounded, size: 13, color: AppColors.textMuted),
-                          ),
+                          if (dateLabel.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Row(
+                              children: [
+                                const Icon(Icons.access_time_rounded, size: 12.5, color: AppColors.textMuted),
+                                const SizedBox(width: 4),
+                                Text(
+                                  dateLabel,
+                                  style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
-                      if (dateLabel.isNotEmpty)
-                        Text(dateLabel, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                _statusPill(isPaid ? 'PAID' : 'PENDING', isPaid ? AppColors.success : AppColors.warning, isPaid ? AppColors.successBg : AppColors.warningBg),
-                const SizedBox(width: 6),
-                _statusPill(isDelivered ? 'DELIVERED' : 'PROCESSING', isDelivered ? AppColors.success : AppColors.textSecondary, isDelivered ? AppColors.successBg : AppColors.surfaceAlt),
+                const SizedBox(height: 12),
+
+                // Status Line: Truck + Courier • PAID/PENDING • TRANSIT/DELIVERED
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.local_shipping_outlined, size: 14, color: AppColors.textSecondary),
+                        const SizedBox(width: 5),
+                        Text(
+                          courier,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textSecondary,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                    _dotStatus(
+                      isPaid ? 'PAID' : 'PENDING',
+                      isPaid ? AppColors.success : AppColors.warning,
+                    ),
+                    _dotStatus(
+                      statusLabel,
+                      isDelivered ? AppColors.success : AppColors.textSecondary,
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
 
+          // Order Items
+          if (items.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+              child: Column(
+                children: items.whereType<Map>().take(2).map((item) {
+                  final thumb = normalizeImageUrl((item['image'] ?? '').toString());
+                  final qty = int.tryParse((item['qty'] ?? 1).toString()) ?? 1;
+                  final price = double.tryParse((item['price'] ?? 0).toString()) ?? 0;
+                  final linePrice = price * qty;
+                  final size = (item['size'] ?? '').toString();
+                  final color = (item['color'] ?? '').toString();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            width: 58,
+                            height: 58,
+                            color: AppColors.surfaceAlt,
+                            child: thumb.isNotEmpty
+                                ? Image.network(
+                                    thumb,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) =>
+                                        const Icon(Icons.shopping_bag_outlined, size: 22),
+                                  )
+                                : const Icon(Icons.shopping_bag_outlined, size: 22),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                (item['name'] ?? '').toString(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 6,
+                                children: [
+                                  Text(
+                                    'Qty: $qty',
+                                    style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                                  ),
+                                  if (size.isNotEmpty) ...[
+                                    const Text('|', style: TextStyle(fontSize: 11, color: AppColors.border)),
+                                    Text(
+                                      size,
+                                      style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                                    ),
+                                  ],
+                                  if (color.isNotEmpty && color.toLowerCase() != 'default') ...[
+                                    const Text('|', style: TextStyle(fontSize: 11, color: AppColors.border)),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 9,
+                                          height: 9,
+                                          decoration: BoxDecoration(
+                                            color: _dotColor(color),
+                                            shape: BoxShape.circle,
+                                            border: Border.all(color: AppColors.border, width: 0.8),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          color,
+                                          style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '\$${linePrice.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+
+          if (items.length > 2)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Text(
+                '+${items.length - 2} more item(s)',
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: indigo),
+              ),
+            ),
+
           const Divider(height: 1, color: AppColors.border),
 
-          // First Item Preview
-          if (firstItem != null)
+          // Shipping Address Row
+          if (recipientName.isNotEmpty || recipientAddress.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      width: 52,
-                      height: 52,
-                      color: AppColors.surfaceAlt,
-                      child: thumb.isNotEmpty
-                          ? Image.network(
-                              thumb,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const Icon(Icons.shopping_bag_outlined, size: 20),
-                            )
-                          : const Icon(Icons.shopping_bag_outlined, size: 20),
-                    ),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(Icons.location_on_outlined, size: 16, color: AppColors.textMuted),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          (firstItem['name'] ?? '').toString(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: recipientName.isNotEmpty ? recipientName : 'Customer',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              if (recipientPhone.isNotEmpty)
+                                TextSpan(
+                                  text: ' ($recipientPhone)',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w400,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          [
-                            'Qty: ${firstItem['qty'] ?? 1}',
-                            if (firstItem['size'] != null) 'Size: ${firstItem['size']}',
-                            if (items.length > 1) '+${items.length - 1} more',
-                          ].join(' · '),
-                          style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
-                        ),
+                        if (recipientAddress.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            recipientAddress,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                          ),
+                        ],
                       ],
                     ),
-                  ),
-                  Text(
-                    '\$${total.toStringAsFixed(2)}',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                   ),
                 ],
               ),
             ),
 
-          // Footer Actions (Track & Invoice)
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-            decoration: const BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(14)),
-              border: Border(top: BorderSide(color: AppColors.border)),
-            ),
+          // Footer: Total + Track & Open Invoice Buttons
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
             child: Row(
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => OrderDetailScreen(order: order)),
-                      );
-                    },
-                    icon: const Icon(Icons.local_shipping_outlined, size: 15),
-                    label: const Text('Track Order', style: TextStyle(fontSize: 12)),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 9),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isPaid ? 'TOTAL PAID' : 'TOTAL DUE',
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textMuted,
+                        letterSpacing: 0.6,
+                      ),
                     ),
+                    const SizedBox(height: 1),
+                    Text(
+                      '\$${total.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                OutlinedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => OrderDetailScreen(order: order)),
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: AppColors.surface,
+                    side: const BorderSide(color: AppColors.border),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    minimumSize: const Size(0, 38),
+                  ),
+                  child: const Text(
+                    'Track',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => OrderDetailScreen(order: order)),
-                      );
-                    },
-                    icon: const Icon(Icons.receipt_long_outlined, size: 15),
-                    label: const Text('Invoice', style: TextStyle(fontSize: 12)),
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 9),
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => OrderDetailScreen(order: order)),
+                    );
+                  },
+                  child: Container(
+                    width: 40,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: indigo,
+                      borderRadius: BorderRadius.circular(10),
                     ),
+                    child: const Icon(Icons.open_in_new_rounded, size: 17, color: Colors.white),
                   ),
                 ),
               ],
@@ -1219,17 +1473,26 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
-  Widget _statusPill(String text, Color fg, Color bg) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(5),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: fg, letterSpacing: 0.4),
-      ),
+  Widget _dotStatus(String label, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 5.5,
+          height: 5.5,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+            color: color,
+            letterSpacing: 0.4,
+          ),
+        ),
+      ],
     );
   }
 }
