@@ -51,6 +51,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (auth.user != null) {
       _nameCtrl.text = auth.user!.fullName;
       _phoneCtrl.text = auth.user!.phone;
+      _telegramCtrl.text = auth.user!.telegramUsername;
+      _addressCtrl.text = auth.user!.address;
+      _locationCtrl.text = auth.user!.location;
     }
     if (store.shippingMethods.isNotEmpty) {
       _selectedShipping = store.shippingMethods.first;
