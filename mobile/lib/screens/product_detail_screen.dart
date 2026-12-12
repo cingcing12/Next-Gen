@@ -127,12 +127,26 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   List<String> get _galleryImages {
-    if (_selectedColor != null && widget.product.colorVariants.isNotEmpty) {
-      final match = widget.product.colorVariants.where(
-        (v) => v.color.toLowerCase() == _selectedColor!.toLowerCase(),
-      );
-      if (match.isNotEmpty && match.first.images.isNotEmpty) {
-        return match.first.images;
+    if (widget.product.colorVariants.isNotEmpty) {
+      final colorMatch = _selectedColor != null
+          ? widget.product.colorVariants.where(
+              (v) => v.color.toLowerCase() == _selectedColor!.toLowerCase(),
+            )
+          : widget.product.colorVariants;
+      if (colorMatch.isNotEmpty) {
+        final cv = colorMatch.first;
+        // If selected size has specific images, show ONLY those images (matches web ProductDetail.vue)
+        if (_selectedSize != null && cv.sizeVariants.isNotEmpty) {
+          final sizeMatch = cv.sizeVariants.where(
+            (s) => s.size.toLowerCase() == _selectedSize!.toLowerCase(),
+          );
+          if (sizeMatch.isNotEmpty && sizeMatch.first.images.isNotEmpty) {
+            return sizeMatch.first.images;
+          }
+        }
+        if (cv.images.isNotEmpty) {
+          return cv.images;
+        }
       }
     }
     if (widget.product.images.isNotEmpty) return widget.product.images;
@@ -445,6 +459,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           label: Text(sz),
                           selected: active,
                           selectedColor: AppColors.primary,
+                          checkmarkColor: Colors.white,
                           labelStyle: TextStyle(
                             color: active ? Colors.white : AppColors.textPrimary,
                             fontSize: 12,
@@ -454,7 +469,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             setState(() {
                               _selectedSize = sz;
                               _quantity = 1;
+                              _activeImageIndex = 0;
                             });
+                            if (_galleryCtrl.hasClients) {
+                              _galleryCtrl.jumpToPage(0);
+                            }
                           },
                         );
                       }).toList(),
