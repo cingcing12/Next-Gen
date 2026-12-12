@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -815,123 +816,565 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Widget _buildConfirmedView() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: AppColors.successBg,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.success.withValues(alpha: 0.3), width: 2),
-            ),
-            child: const Icon(Icons.check_rounded, color: AppColors.success, size: 34),
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.successBg,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              _paymentMethod == 'bakong' ? 'PAYMENT CONFIRMED' : 'ORDER PLACED',
-              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.success, letterSpacing: 0.8),
-            ),
-          ),
-          const SizedBox(height: 10),
-          const Text('Order Confirmed!', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          const Text(
-            'Thank you for shopping with Next-Gen. Your order is confirmed and being prepared for delivery.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
-          ),
-          const SizedBox(height: 18),
+    return _OrderConfirmedCelebration(
+      paymentMethod: _paymentMethod,
+      deliveryName: _selectedShipping?.name ?? 'Standard',
+      totalAmount: _finalPaidAmount,
+      onViewOrder: _confirmedOrder == null
+          ? null
+          : () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => OrderDetailScreen(order: _confirmedOrder!),
+                ),
+              );
+            },
+      onContinueShopping: () =>
+          Navigator.of(context).popUntil((r) => r.isFirst),
+    );
+  }
+}
 
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    children: [
-                      const Text('STATUS', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
-                      const SizedBox(height: 3),
-                      Text(
-                        _paymentMethod == 'bakong' ? 'Paid' : 'COD',
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.success),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    children: [
-                      const Text('DELIVERY', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
-                      const SizedBox(height: 3),
-                      Text(
-                        _selectedShipping?.name ?? 'Standard',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    children: [
-                      const Text('TOTAL', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
-                      const SizedBox(height: 3),
-                      Text(
-                        '\$${_finalPaidAmount.toStringAsFixed(2)}',
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+class _ConfettiParticle {
+  final double startX;
+  final double driftX;
+  final double speed;
+  final double delay;
+  final double size;
+  final double aspect;
+  final double spinSpeed;
+  final double initialAngle;
+  final Color color;
+  final bool isCircle;
 
-          const SizedBox(height: 20),
-          if (_confirmedOrder != null) ...[
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (_) => OrderDetailScreen(order: _confirmedOrder!)),
-                  );
-                },
-                child: const Text('View Order & Invoice'),
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
-              child: const Text('Continue Shopping →'),
-            ),
-          ),
-        ],
+  const _ConfettiParticle({
+    required this.startX,
+    required this.driftX,
+    required this.speed,
+    required this.delay,
+    required this.size,
+    required this.aspect,
+    required this.spinSpeed,
+    required this.initialAngle,
+    required this.color,
+    required this.isCircle,
+  });
+}
+
+class _OrderConfirmedCelebration extends StatefulWidget {
+  final String paymentMethod;
+  final String deliveryName;
+  final double totalAmount;
+  final VoidCallback? onViewOrder;
+  final VoidCallback onContinueShopping;
+
+  const _OrderConfirmedCelebration({
+    required this.paymentMethod,
+    required this.deliveryName,
+    required this.totalAmount,
+    required this.onViewOrder,
+    required this.onContinueShopping,
+  });
+
+  @override
+  State<_OrderConfirmedCelebration> createState() =>
+      _OrderConfirmedCelebrationState();
+}
+
+class _OrderConfirmedCelebrationState extends State<_OrderConfirmedCelebration>
+    with TickerProviderStateMixin {
+  late final AnimationController _confettiController;
+  late final AnimationController _entranceController;
+  late final AnimationController _pulseController;
+  late final AnimationController _spinController;
+  late final List<_ConfettiParticle> _particles;
+
+  static const _confettiColors = [
+    Color(0xFF6366F1),
+    Color(0xFF8B5CF6),
+    Color(0xFF10B981),
+    Color(0xFFF59E0B),
+    Color(0xFFEC4899),
+    Color(0xFF3B82F6),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    final rng = math.Random(42);
+    _particles = List.generate(30, (i) {
+      return _ConfettiParticle(
+        startX: rng.nextDouble(),
+        driftX: (rng.nextDouble() - 0.5) * 0.26,
+        speed: 0.72 + rng.nextDouble() * 0.45,
+        delay: rng.nextDouble() * 0.22,
+        size: 6 + rng.nextDouble() * 6,
+        aspect: 0.55 + rng.nextDouble() * 0.55,
+        spinSpeed: (rng.nextBool() ? 1 : -1) * (3.0 + rng.nextDouble() * 5.0),
+        initialAngle: rng.nextDouble() * math.pi * 2,
+        color: _confettiColors[i % _confettiColors.length],
+        isCircle: i % 4 == 0,
+      );
+    });
+
+    _confettiController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    )..forward();
+
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 950),
+    )..forward();
+
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1800),
+    )..repeat();
+
+    _spinController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 9),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _confettiController.dispose();
+    _entranceController.dispose();
+    _pulseController.dispose();
+    _spinController.dispose();
+    super.dispose();
+  }
+
+  Widget _staggered({
+    required double start,
+    required double end,
+    required Widget child,
+  }) {
+    final curve = CurvedAnimation(
+      parent: _entranceController,
+      curve: Interval(start, end, curve: Curves.easeOutCubic),
+    );
+    return FadeTransition(
+      opacity: curve,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.12),
+          end: Offset.zero,
+        ).animate(curve),
+        child: child,
       ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final checkScale = CurvedAnimation(
+      parent: _entranceController,
+      curve: const Interval(0.0, 0.55, curve: Curves.elasticOut),
+    );
+
+    const steps = ['Order Placed', 'Processing', 'Shipped', 'Delivered'];
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            children: [
+              // Animated check badge with pulsing outer rings & spinning dashed ring
+              SizedBox(
+                width: 96,
+                height: 96,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    AnimatedBuilder(
+                      animation: _pulseController,
+                      builder: (_, _) {
+                        final t = _pulseController.value;
+                        final scale = 0.88 + t * 0.44;
+                        final opacity = (1.0 - t) * 0.35;
+                        return Transform.scale(
+                          scale: scale,
+                          child: Container(
+                            width: 82,
+                            height: 82,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.success.withValues(alpha: opacity),
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    RotationTransition(
+                      turns: _spinController,
+                      child: CustomPaint(
+                        size: const Size(80, 80),
+                        painter: _DashedRingPainter(
+                          color: AppColors.success.withValues(alpha: 0.35),
+                        ),
+                      ),
+                    ),
+                    ScaleTransition(
+                      scale: checkScale,
+                      child: Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: AppColors.success,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.success.withValues(alpha: 0.28),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.check_rounded,
+                          color: Colors.white,
+                          size: 34,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              _staggered(
+                start: 0.15,
+                end: 0.5,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.successBg,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.verified_rounded,
+                        size: 13,
+                        color: AppColors.success,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        widget.paymentMethod == 'bakong'
+                            ? 'PAYMENT CONFIRMED'
+                            : 'ORDER PLACED',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.success,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              _staggered(
+                start: 0.22,
+                end: 0.58,
+                child: const Text(
+                  'Order Confirmed!',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                ),
+              ),
+              const SizedBox(height: 6),
+
+              _staggered(
+                start: 0.28,
+                end: 0.64,
+                child: const Text(
+                  'Thank you for shopping with Next-Gen. Your order is confirmed and being prepared for delivery.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              _staggered(
+                start: 0.36,
+                end: 0.72,
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          children: [
+                            const Text(
+                              'STATUS',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              widget.paymentMethod == 'bakong' ? 'Paid' : 'COD',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.success,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            const Text(
+                              'DELIVERY',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              widget.deliveryName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            const Text(
+                              'TOTAL',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '\$${widget.totalAmount.toStringAsFixed(2)}',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 4-step delivery progress strip (matching web Checkout.vue)
+              _staggered(
+                start: 0.44,
+                end: 0.82,
+                child: Row(
+                  children: List.generate(steps.length, (i) {
+                    final active = i == 0;
+                    return Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(right: i < steps.length - 1 ? 6 : 0),
+                        child: Column(
+                          children: [
+                            Container(
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? AppColors.success
+                                    : AppColors.border,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              steps[i],
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: active
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: active
+                                    ? AppColors.success
+                                    : AppColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              _staggered(
+                start: 0.52,
+                end: 0.95,
+                child: Column(
+                  children: [
+                    if (widget.onViewOrder != null) ...[
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: widget.onViewOrder,
+                          child: const Text('View Order & Invoice'),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: widget.onContinueShopping,
+                        child: const Text('Continue Shopping →'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Confetti burst overlay
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: AnimatedBuilder(
+                animation: _confettiController,
+                builder: (_, _) {
+                  if (_confettiController.isCompleted) {
+                    return const SizedBox.shrink();
+                  }
+                  return CustomPaint(
+                    painter: _ConfettiPainter(
+                      progress: _confettiController.value,
+                      particles: _particles,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DashedRingPainter extends CustomPainter {
+  final Color color;
+
+  const _DashedRingPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+
+    final rect = Rect.fromLTWH(2, 2, size.width - 4, size.height - 4);
+    const dashCount = 12;
+    const step = (math.pi * 2) / dashCount;
+    for (int i = 0; i < dashCount; i++) {
+      canvas.drawArc(rect, i * step, step * 0.52, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedRingPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+class _ConfettiPainter extends CustomPainter {
+  final double progress;
+  final List<_ConfettiParticle> particles;
+
+  const _ConfettiPainter({required this.progress, required this.particles});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final p in particles) {
+      final local = ((progress - p.delay) / (1.0 - p.delay)).clamp(0.0, 1.0);
+      if (local <= 0) continue;
+
+      final y = -16 + (size.height + 32) * Curves.easeOutQuad.transform(local * p.speed > 1 ? 1 : local * p.speed);
+      final x = p.startX * size.width +
+          p.driftX * size.width * local +
+          math.sin(local * math.pi * 3 + p.initialAngle) * 10;
+
+      final opacity = local < 0.7 ? 1.0 : (1.0 - (local - 0.7) / 0.3).clamp(0.0, 1.0);
+      final paint = Paint()..color = p.color.withValues(alpha: opacity * 0.9);
+
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(p.initialAngle + local * p.spinSpeed * math.pi);
+
+      if (p.isCircle) {
+        canvas.drawCircle(Offset.zero, p.size * 0.42, paint);
+      } else {
+        final rect = Rect.fromCenter(
+          center: Offset.zero,
+          width: p.size,
+          height: p.size * p.aspect,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(rect, const Radius.circular(1.5)),
+          paint,
+        );
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ConfettiPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
