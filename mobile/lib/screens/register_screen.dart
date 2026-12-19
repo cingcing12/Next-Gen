@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/store_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_toast.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -28,14 +29,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   void _showSnack(String msg, {bool isError = false}) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        backgroundColor: isError ? AppColors.danger : AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (isError) {
+      AppToast.error(context, msg);
+    } else {
+      AppToast.success(context, msg);
+    }
   }
 
   Future<void> _handleRegister() async {

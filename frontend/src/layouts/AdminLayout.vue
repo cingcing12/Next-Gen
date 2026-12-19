@@ -22,7 +22,8 @@ import {
   ChevronRight,
   ShieldCheck,
   Truck,
-  LayoutTemplate
+  LayoutTemplate,
+  MessageSquare
 } from 'lucide-vue-next'
 
 const route = useRoute()
@@ -40,6 +41,7 @@ const pageTitle = computed(() => {
   if (route.path.startsWith('/admin/users')) return 'User & Customer Management'
   if (route.path.startsWith('/admin/shipping')) return 'Shipping Methods'
   if (route.path.startsWith('/admin/content')) return 'Content Manager'
+  if (route.path.startsWith('/admin/messages')) return 'Customer Messages'
   return 'Admin Console'
 })
 
@@ -57,7 +59,8 @@ const navItems = [
       { name: 'Products', path: '/admin/products', icon: ShoppingBag, exact: false },
       { name: 'Categories', path: '/admin/categories', icon: Tags, exact: false },
       { name: 'Shipping', path: '/admin/shipping', icon: Truck, exact: false },
-      { name: 'Content', path: '/admin/content', icon: LayoutTemplate, exact: false }
+      { name: 'Content', path: '/admin/content', icon: LayoutTemplate, exact: false },
+      { name: 'Messages', path: '/admin/messages', icon: MessageSquare, exact: false }
     ]
   },
   {

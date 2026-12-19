@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/store_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_toast.dart';
 import '../screens/product_detail_screen.dart';
 import '../screens/checkout_screen.dart';
 
@@ -58,16 +59,11 @@ class _ProductCardState extends State<ProductCard> {
   }
 
   void _showSnack(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message, style: const TextStyle(fontSize: 13)),
-        backgroundColor: isError ? AppColors.danger : AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    if (isError) {
+      AppToast.error(context, message);
+    } else {
+      AppToast.success(context, message);
+    }
   }
 
   @override
@@ -388,15 +384,22 @@ class _ProductCardState extends State<ProductCard> {
                               child: OutlinedButton(
                                 onPressed: () {
                                   try {
-                                    cart.addToCart(
+                                    final res = cart.addToCart(
                                       widget.product,
                                       qty: 1,
                                       size: _selectedSize,
                                       color: _selectedColor,
                                     );
-                                    _showSnack('Added to cart');
+                                    if (res.capped) {
+                                      AppToast.warning(
+                                        context,
+                                        'Added ${res.addedQty} more (max stock of ${res.maxStock} reached)',
+                                      );
+                                    } else {
+                                      _showSnack('Added to cart');
+                                    }
                                   } catch (e) {
-                                    _showSnack(e.toString(), isError: true);
+                                    AppToast.warning(context, e.toString());
                                   }
                                 },
                                 style: OutlinedButton.styleFrom(
@@ -419,6 +422,7 @@ class _ProductCardState extends State<ProductCard> {
                                       qty: 1,
                                       size: _selectedSize,
                                       color: _selectedColor,
+                                      throwIfMaxed: false,
                                     );
                                     Navigator.push(
                                       context,

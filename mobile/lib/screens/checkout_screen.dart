@@ -10,6 +10,7 @@ import '../providers/cart_provider.dart';
 import '../providers/store_provider.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_toast.dart';
 import 'login_screen.dart';
 import 'order_detail_screen.dart';
 
@@ -73,14 +74,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   void _showSnack(String msg, {bool isError = false}) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        backgroundColor: isError ? AppColors.danger : AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (isError) {
+      AppToast.error(context, msg);
+    } else {
+      AppToast.success(context, msg);
+    }
   }
 
   double get _shippingFee => _selectedShipping?.fee ?? 0;

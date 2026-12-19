@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_toast.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final Map<String, dynamic> order;
@@ -439,12 +440,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not export PDF: $e'),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      AppToast.error(context, 'Could not export PDF: $e');
     } finally {
       if (mounted) setState(() => _exportingPdf = false);
     }

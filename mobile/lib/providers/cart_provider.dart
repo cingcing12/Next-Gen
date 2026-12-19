@@ -4,6 +4,28 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
 
+class CartAddResult {
+  final int addedQty;
+  final int totalQty;
+  final int maxStock;
+  final bool capped;
+
+  const CartAddResult({
+    required this.addedQty,
+    required this.totalQty,
+    required this.maxStock,
+    required this.capped,
+  });
+}
+
+class CartStockException implements Exception {
+  final String message;
+  const CartStockException(this.message);
+
+  @override
+  String toString() => message;
+}
+
 class CartProvider extends ChangeNotifier {
   final List<CartItem> _items = [];
 
@@ -30,10 +52,16 @@ class CartProvider extends ChangeNotifier {
     await prefs.setString('cart', jsonEncode(_items.map((e) => e.toJson()).toList()));
   }
 
-  void addToCart(Product product, {int qty = 1, String? size, String? color}) {
+  CartAddResult addToCart(
+    Product product, {
+    int qty = 1,
+    String? size,
+    String? color,
+    bool throwIfMaxed = true,
+  }) {
     final maxStock = product.resolveStock(color: color, size: size);
     if (maxStock <= 0) {
-      throw Exception('This variant is currently out of stock');
+      throw const CartStockException('This variant is currently out of stock');
     }
 
     final unitPrice = product.discountedPrice(color: color, size: size);
@@ -43,18 +71,51 @@ class CartProvider extends ChangeNotifier {
       (i) => i.productId == product.id && i.size == size && i.color == color,
     );
 
+    int addedQty = 0;
+    int totalQty = 0;
+    bool capped = false;
+
     if (idx != -1) {
       final existing = _items[idx];
+      if (existing.qty >= maxStock) {
+        if (throwIfMaxed) {
+          throw CartStockException(
+            'Only $maxStock in stock — already in your cart',
+          );
+        }
+        return CartAddResult(
+          addedQty: 0,
+          totalQty: existing.qty,
+          maxStock: maxStock,
+          capped: true,
+        );
+      }
+
       final nextQty = existing.qty + qty;
-      existing.qty = nextQty > maxStock ? maxStock : nextQty;
+      if (nextQty > maxStock) {
+        addedQty = maxStock - existing.qty;
+        existing.qty = maxStock;
+        capped = true;
+      } else {
+        addedQty = qty;
+        existing.qty = nextQty;
+      }
+      totalQty = existing.qty;
     } else {
+      if (qty > maxStock) {
+        addedQty = maxStock;
+        capped = true;
+      } else {
+        addedQty = qty;
+      }
+      totalQty = addedQty;
       _items.add(
         CartItem(
           productId: product.id,
           name: product.name,
           image: img,
           price: unitPrice,
-          qty: qty > maxStock ? maxStock : qty,
+          qty: addedQty,
           size: size,
           color: color,
           maxStock: maxStock,
@@ -65,7 +126,16 @@ class CartProvider extends ChangeNotifier {
     _save();
     notifyListeners();
 
-    ApiService.post('/products/${product.id}/track-cart', {'qty': qty}).catchError((_) {});
+    if (addedQty > 0) {
+      ApiService.post('/products/${product.id}/track-cart', {'qty': addedQty}).catchError((_) {});
+    }
+
+    return CartAddResult(
+      addedQty: addedQty,
+      totalQty: totalQty,
+      maxStock: maxStock,
+      capped: capped,
+    );
   }
 
   void updateQuantity(int index, int qty) {

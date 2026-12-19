@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_toast.dart';
 
 class ContactScreen extends StatefulWidget {
   const ContactScreen({super.key});
@@ -61,32 +63,46 @@ class _ContactScreenState extends State<ContactScreen> {
     if (_nameCtrl.text.trim().isEmpty ||
         _emailCtrl.text.trim().isEmpty ||
         _msgCtrl.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please fill out your name, email, and message.'),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      AppToast.error(context, 'Please fill out your name, email, and message.');
       return;
     }
 
     setState(() => _submitting = true);
-    await Future.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
-    setState(() {
-      _submitting = false;
-      _nameCtrl.clear();
-      _phoneCtrl.clear();
-      _emailCtrl.clear();
-      _msgCtrl.clear();
-      _selectedTopic = 'Order Status';
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Message sent! Our team will respond within 1 hour.'),
-        backgroundColor: AppColors.primary,
-      ),
-    );
+    try {
+      await ApiService.post(
+        '/contact',
+        {
+          'topic': _selectedTopic,
+          'name': _nameCtrl.text.trim(),
+          'phone': _phoneCtrl.text.trim(),
+          'email': _emailCtrl.text.trim(),
+          'message': _msgCtrl.text.trim(),
+          'source': 'mobile',
+        },
+        auth: false,
+      );
+      if (!mounted) return;
+      setState(() {
+        _nameCtrl.clear();
+        _phoneCtrl.clear();
+        _emailCtrl.clear();
+        _msgCtrl.clear();
+        _selectedTopic = 'Order Status';
+      });
+      AppToast.success(
+        context,
+        'Our team will respond within 1 hour.',
+        title: 'Message sent',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.error(
+        context,
+        e is ApiException ? e.message : 'Failed to send message. Please try again.',
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override

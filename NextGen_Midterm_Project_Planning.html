@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Next-Gen Streetwear - Midterm Project Planning & Design</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap');
+    
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      line-height: 1.65;
+      color: #1e293b;
+      background-color: #f8fafc;
+      margin: 0;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 60px 50px;
+      border-radius: 24px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+      border: 1px solid #e2e8f0;
+    }
+    h1, h2, h3, h4 {
+      color: #0f172a;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    h1 {
+      font-size: 2.2rem;
+      color: #4f46e5;
+      border-bottom: 3px solid #6366f1;
+      padding-bottom: 12px;
+      margin-bottom: 30px;
+    }
+    h2 {
+      font-size: 1.5rem;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 8px;
+      margin-top: 40px;
+      color: #1e1b4b;
+    }
+    h3 {
+      font-size: 1.15rem;
+      color: #4338ca;
+      margin-top: 25px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 0.92rem;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 10px 14px;
+      text-align: left;
+    }
+    th {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+    .badge-pk {
+      background-color: #fef3c7;
+      color: #92400e;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      border: 1px solid #fde68a;
+    }
+    .badge-fk {
+      background-color: #e0e7ff;
+      color: #3730a3;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      border: 1px solid #c7d2fe;
+    }
+    .highlight-box {
+      background: #eef2ff;
+      border-left: 4px solid #6366f1;
+      padding: 16px 20px;
+      border-radius: 0 12px 12px 0;
+      margin: 20px 0;
+    }
+    .mermaid-box {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 20px;
+      border-radius: 12px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      overflow-x: auto;
+      margin: 20px 0;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({startOnLoad:true, theme: 'neutral'});</script>
+</head>
+<body>
+
+<div class="container">
+  <h1>MIDTERM 1 – PROJECT PLANNING &amp; DESIGN</h1>
+  <p><strong>Project Name:</strong> Next-Gen Streetwear (Standalone E-Commerce Web Application)</p>
+  <p><strong>Course/Level:</strong> E-Commerce Web Development (Midterm 1 Submission)</p>
+  <p><strong>Author / Student:</strong> Pheak (cing_cing40)</p>
+  <p><strong>Live GitHub Pages URL:</strong> <a href="https://cingcing12.github.io/Next-Gen/" target="_blank">https://cingcing12.github.io/Next-Gen/</a></p>
+
+  <hr>
+
+  <h2>1. Business Strategy &amp; Profile</h2>
+  <h3>1.1 Business / Shop Name</h3>
+  <p><strong>Next-Gen Streetwear</strong> (Next-Gen Fashion)<br>
+  <em>Tagline: Redefine Your Style — Contemporary Streetwear for the Next Generation.</em></p>
+
+  <h3>1.2 Business Idea</h3>
+  <p>Next-Gen Streetwear is a modern fashion e-commerce storefront crafted for the growing youth and streetwear culture in Cambodia. It connects youth lifestyle with high-quality boxy apparel, oversized hoodies, tactical cargo pants, and instant zero-fee Bakong KHQR payments, eliminating overseas delivery delays.</p>
+
+  <h3>1.3 Products &amp; Services</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Subcategories</th>
+        <th>Key Products &amp; Highlights</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Clothing</strong></td>
+        <td>T-Shirts, Shirts, Jeans, Pants, Jackets, Hoodies</td>
+        <td>Minimalist Heavyweight Cotton Tee, Oversized Streetwear Fleece Hoodie, Tactical Cargo Pants, Relaxed Denim Jacket</td>
+      </tr>
+      <tr>
+        <td><strong>Footwear</strong></td>
+        <td>Sneakers, Boots, Loafers, Sandals</td>
+        <td>Chunky Streetwear Sneakers, Chelsea Boots, Loafers, Minimalist Platform Slides</td>
+      </tr>
+      <tr>
+        <td><strong>Accessories</strong></td>
+        <td>Watches, Bags, Belts, Sunglasses, Hats</td>
+        <td>Crossbody Tactical Bags, Industrial Belts, UV400 Sunglasses, Streetwear Caps</td>
+      </tr>
+      <tr>
+        <td><strong>Sportswear</strong></td>
+        <td>Gym Wear, Running Shorts, Tracksuits</td>
+        <td>Performance Athletic Tees, Double-Layer Running Shorts, Tracksuits</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>1.4 Target Customer</h3>
+  <ul>
+    <li><strong>Demographics:</strong> Gen Z and young Millennials aged 16–35 in Cambodia (students, digital creators, young professionals).</li>
+    <li><strong>Location:</strong> Phnom Penh, Siem Reap, Battambang, Sihanoukville, and provinces nationwide.</li>
+    <li><strong>Preferences:</strong> Mobile-first shopping, instant Bakong KHQR transactions, Telegram notifications, and curated modern styles.</li>
+  </ul>
+
+  <h3>1.5 E-Commerce Model</h3>
+  <p><strong>B2C (Business-to-Consumer)</strong> Retail Model with local inventory and domestic courier partners (Vireak Buntham Express, J&amp;T Express).</p>
+
+  <hr>
+
+  <h2>2. System Planning</h2>
+  <h3>2.1 System Requirements</h3>
+  <div class="highlight-box">
+    <strong>Functional Scope:</strong>
+    <ul>
+      <li>Catalog browsing, subcategory tabs, live multi-attribute filters (price, color, size, keyword search, and sorting).</li>
+      <li>Interactive Product Details Page with multi-angle image switching, colorway swatches, and size stock boundaries.</li>
+      <li>Persistent Cart &amp; Wishlist with quantity adjustment and stock boundary checks.</li>
+      <li>Checkout with shipping address, courier selector, and dynamic Bakong KHQR generator with 5-minute timer.</li>
+      <li>Customer Profile with personal address presets, avatar upload, and live order tracking.</li>
+      <li>Executive Admin Panel (<code>/admin</code>) with sales KPI dashboard, product/variant manager, category manager, order processing, user blocking, and courier manager.</li>
+      <li>Standalone Offline Mode: 100% operational in the browser with mock API and LocalStorage database.</li>
+    </ul>
+  </div>
+
+  <h3>2.2 User Roles</h3>
+  <ul>
+    <li><strong>Guest:</strong> Can browse catalog, search, filter, view customer reviews, and add items to cart.</li>
+    <li><strong>Customer:</strong> Can save wishlists, proceed to checkout, pay via Bakong KHQR, track orders, and edit profiles.</li>
+    <li><strong>Administrator:</strong> Can access <code>/admin</code>, monitor revenue/orders/users, manage inventory, update order statuses, and moderate users.</li>
+  </ul>
+
+  <h3>2.3 Business Process Flowchart</h3>
+  <div class="mermaid">
+  flowchart TD
+      A[Customer Visits Storefront] --> B[Browse Catalog & Select Variants]
+      B --> C[Add to Shopping Cart]
+      C --> D[Proceed to Checkout]
+      D --> E[Enter Delivery Details & Select Courier]
+      E --> F[Generate Dynamic Bakong KHQR]
+      F --> G[Customer Scans with Mobile Banking]
+      G --> H{Payment Verified?}
+      H -- Yes --> I[Order Confirmed with Confetti]
+      H -- Expired --> F
+      I --> J[Admin Dispatches with Courier]
+      J --> K[Customer Receives Streetwear Package]
+  </div>
+
+  <h3>2.4 Website Sitemap</h3>
+  <div class="mermaid">
+  graph TD
+      Root[Next-Gen E-Commerce]
+      Root --> Public[Public Storefront]
+      Public --> Home["/ (Home & Hero Slider)"]
+      Public --> Shop["/shop (Catalog & Filters)"]
+      Public --> Prod["/product/:id (Product Details)"]
+      Public --> About["/about (About Us)"]
+      Public --> Contact["/contact (Support)"]
+      Root --> Account[Customer Area]
+      Account --> Cart["/cart (Cart Drawer)"]
+      Account --> Checkout["/checkout (Shipping & KHQR)"]
+      Account --> Profile["/profile (Order History)"]
+      Account --> Wishlist["/wishlist (Saved Items)"]
+      Root --> Admin[Admin Portal]
+      Admin --> Dash["/admin (KPI Dashboard)"]
+      Admin --> ProdM["/admin/products (Products & Variants)"]
+      Admin --> CatM["/admin/categories (Categories & Tags)"]
+      Admin --> OrdM["/admin/orders (Order Processing)"]
+      Admin --> UserM["/admin/users (User Moderation)"]
+      Admin --> ShipM["/admin/shipping (Couriers & Rates)"]
+  </div>
+
+  <hr>
+
+  <h2>3. UI Front-End E-Commerce Specifications</h2>
+  <ul>
+    <li><strong>Products / Categories:</strong> 4-column responsive grid on desktop, 2-column on mobile. Dynamic subcategory pills, price range slider, color dots, and size chips.</li>
+    <li><strong>Product Details:</strong> High-res photo gallery with color variant switching, size selector, real-time stock alert, and customer review form.</li>
+    <li><strong>Search System:</strong> Real-time debounced keyword search against product titles, categories, and descriptions.</li>
+    <li><strong>Cart Drawer:</strong> Off-canvas slide-out drawer with quantity modifiers, stock boundary checks, and free shipping progress tracker.</li>
+    <li><strong>Checkout Flow:</strong> 2-step streamlined checkout (Delivery Information &rarr; Dynamic Bakong KHQR code with 5-minute countdown).</li>
+    <li><strong>Login &amp; Register:</strong> Clean forms with password toggle and one-click demo credentials for quick evaluation.</li>
+    <li><strong>Order History:</strong> Step-by-step order progression tracker (Pending &rarr; Processing &rarr; Shipped &rarr; Delivered) with receipt summaries.</li>
+  </ul>
+
+  <hr>
+
+  <h2>4. Database Design (Entity-Relationship Design)</h2>
+  
+  <h3>4.1 Database Tables &amp; Field Specifications</h3>
+
+  <h4>Table: Users</h4>
+  <table>
+    <tr><th>Field Name</th><th>Data Type</th><th>Key</th><th>Description</th></tr>
+    <tr><td><code>_id</code></td><td>VARCHAR(36)</td><td><span class="badge-pk">PK</span></td><td>Unique user identifier</td></tr>
+    <tr><td><code>fullName</code></td><td>VARCHAR(100)</td><td></td><td>Full name of customer</td></tr>
+    <tr><td><code>email</code></td><td>VARCHAR(120)</td><td></td><td>Login email (unique)</td></tr>
+    <tr><td><code>password</code></td><td>VARCHAR(255)</td><td></td><td>Encrypted password string</td></tr>
+    <tr><td><code>role</code></td><td>ENUM('user', 'admin')</td><td></td><td>User permission level</td></tr>
+    <tr><td><code>phone</code></td><td>VARCHAR(25)</td><td></td><td>Contact phone number</td></tr>
+    <tr><td><code>address</code></td><td>TEXT</td><td></td><td>Shipping address</td></tr>
+    <tr><td><code>telegramUsername</code></td><td>VARCHAR(50)</td><td></td><td>Telegram @handle</td></tr>
+    <tr><td><code>image</code></td><td>TEXT</td><td></td><td>Avatar data URL</td></tr>
+    <tr><td><code>isBlocked</code></td><td>BOOLEAN</td><td></td><td>Account status flag</td></tr>
+    <tr><td><code>createdAt</code></td><td>DATETIME</td><td></td><td>Account creation date</td></tr>
+  </table>
+
+  <h4>Table: Categories</h4>
+  <table>
+    <tr><th>Field Name</th><th>Data Type</th><th>Key</th><th>Description</th></tr>
+    <tr><td><code>_id</code></td><td>VARCHAR(36)</td><td><span class="badge-pk">PK</span></td><td>Unique category identifier</td></tr>
+    <tr><td><code>name</code></td><td>VARCHAR(80)</td><td></td><td>Category title (Clothing, Footwear...)</td></tr>
+    <tr><td><code>subcategories</code></td><td>JSON / ARRAY</td><td></td><td>Array of subcategory tags</td></tr>
+    <tr><td><code>createdAt</code></td><td>DATETIME</td><td></td><td>Creation timestamp</td></tr>
+  </table>
+
+  <h4>Table: Products</h4>
+  <table>
+    <tr><th>Field Name</th><th>Data Type</th><th>Key</th><th>Description</th></tr>
+    <tr><td><code>_id</code></td><td>VARCHAR(36)</td><td><span class="badge-pk">PK</span></td><td>Unique product identifier</td></tr>
+    <tr><td><code>name</code></td><td>VARCHAR(150)</td><td></td><td>Product title</td></tr>
+    <tr><td><code>description</code></td><td>TEXT</td><td></td><td>Detailed product description</td></tr>
+    <tr><td><code>images</code></td><td>JSON / ARRAY</td><td></td><td>Array of image URLs</td></tr>
+    <tr><td><code>category_id</code></td><td>VARCHAR(36)</td><td><span class="badge-fk">FK</span></td><td>References Categories._id</td></tr>
+    <tr><td><code>subCategory</code></td><td>VARCHAR(80)</td><td></td><td>Specific subcategory name</td></tr>
+    <tr><td><code>price</code></td><td>DECIMAL(10,2)</td><td></td><td>Base price in USD</td></tr>
+    <tr><td><code>discount</code></td><td>DECIMAL(5,2)</td><td></td><td>Discount percentage</td></tr>
+    <tr><td><code>stock</code></td><td>INT</td><td></td><td>Available physical stock</td></tr>
+    <tr><td><code>sizes</code></td><td>JSON / ARRAY</td><td></td><td>Available size options</td></tr>
+    <tr><td><code>colors</code></td><td>JSON / ARRAY</td><td></td><td>Available color options</td></tr>
+    <tr><td><code>rating</code></td><td>DECIMAL(3,2)</td><td></td><td>Average rating score (0.00 to 5.00)</td></tr>
+    <tr><td><code>numReviews</code></td><td>INT</td><td></td><td>Total review count</td></tr>
+    <tr><td><code>isPublished</code></td><td>BOOLEAN</td><td></td><td>Visibility toggle</td></tr>
+    <tr><td><code>createdAt</code></td><td>DATETIME</td><td></td><td>Listing date</td></tr>
+  </table>
+
+  <h4>Table: Reviews</h4>
+  <table>
+    <tr><th>Field Name</th><th>Data Type</th><th>Key</th><th>Description</th></tr>
+    <tr><td><code>_id</code></td><td>VARCHAR(36)</td><td><span class="badge-pk">PK</span></td><td>Review ID</td></tr>
+    <tr><td><code>product_id</code></td><td>VARCHAR(36)</td><td><span class="badge-fk">FK</span></td><td>References Products._id</td></tr>
+    <tr><td><code>user_id</code></td><td>VARCHAR(36)</td><td><span class="badge-fk">FK</span></td><td>References Users._id</td></tr>
+    <tr><td><code>name</code></td><td>VARCHAR(100)</td><td></td><td>Reviewer name</td></tr>
+    <tr><td><code>rating</code></td><td>INT</td><td></td><td>Star rating (1 to 5)</td></tr>
+    <tr><td><code>comment</code></td><td>TEXT</td><td></td><td>Review feedback comment</td></tr>
+    <tr><td><code>createdAt</code></td><td>DATETIME</td><td></td><td>Review timestamp</td></tr>
+  </table>
+
+  <h4>Table: Orders</h4>
+  <table>
+    <tr><th>Field Name</th><th>Data Type</th><th>Key</th><th>Description</th></tr>
+    <tr><td><code>_id</code></td><td>VARCHAR(36)</td><td><span class="badge-pk">PK</span></td><td>Order number (order_XXXX)</td></tr>
+    <tr><td><code>user_id</code></td><td>VARCHAR(36)</td><td><span class="badge-fk">FK</span></td><td>References Users._id</td></tr>
+    <tr><td><code>shipping_id</code></td><td>VARCHAR(36)</td><td><span class="badge-fk">FK</span></td><td>References ShippingMethods._id</td></tr>
+    <tr><td><code>itemsPrice</code></td><td>DECIMAL(10,2)</td><td></td><td>Subtotal of ordered items</td></tr>
+    <tr><td><code>shippingPrice</code></td><td>DECIMAL(8,2)</td><td></td><td>Delivery fee</td></tr>
+    <tr><td><code>totalPrice</code></td><td>DECIMAL(10,2)</td><td></td><td>Total order cost in USD</td></tr>
+    <tr><td><code>isPaid</code></td><td>BOOLEAN</td><td></td><td>Payment verification flag</td></tr>
+    <tr><td><code>isDelivered</code></td><td>BOOLEAN</td><td></td><td>Delivery fulfillment flag</td></tr>
+    <tr><td><code>paymentMethod</code></td><td>VARCHAR(50)</td><td></td><td>Payment type (bakong)</td></tr>
+    <tr><td><code>deliveryCompany</code></td><td>VARCHAR(80)</td><td></td><td>Courier partner name</td></tr>
+    <tr><td><code>shippingAddress</code></td><td>JSON</td><td></td><td>Address snapshot</td></tr>
+    <tr><td><code>createdAt</code></td><td>DATETIME</td><td></td><td>Order date</td></tr>
+  </table>
+
+  <h4>Table: OrderItems</h4>
+  <table>
+    <tr><th>Field Name</th><th>Data Type</th><th>Key</th><th>Description</th></tr>
+    <tr><td><code>_id</code></td><td>VARCHAR(36)</td><td><span class="badge-pk">PK</span></td><td>Order line item ID</td></tr>
+    <tr><td><code>order_id</code></td><td>VARCHAR(36)</td><td><span class="badge-fk">FK</span></td><td>References Orders._id</td></tr>
+    <tr><td><code>product_id</code></td><td>VARCHAR(36)</td><td><span class="badge-fk">FK</span></td><td>References Products._id</td></tr>
+    <tr><td><code>name</code></td><td>VARCHAR(150)</td><td></td><td>Product name at purchase</td></tr>
+    <tr><td><code>qty</code></td><td>INT</td><td></td><td>Quantity ordered</td></tr>
+    <tr><td><code>price</code></td><td>DECIMAL(10,2)</td><td></td><td>Price per item</td></tr>
+    <tr><td><code>color</code></td><td>VARCHAR(50)</td><td></td><td>Selected color</td></tr>
+    <tr><td><code>size</code></td><td>VARCHAR(20)</td><td></td><td>Selected size</td></tr>
+  </table>
+
+  <h4>Table: ShippingMethods</h4>
+  <table>
+    <tr><th>Field Name</th><th>Data Type</th><th>Key</th><th>Description</th></tr>
+    <tr><td><code>_id</code></td><td>VARCHAR(36)</td><td><span class="badge-pk">PK</span></td><td>Shipping method ID</td></tr>
+    <tr><td><code>name</code></td><td>VARCHAR(80)</td><td></td><td>Courier name (Vireak Buntham, J&amp;T)</td></tr>
+    <tr><td><code>price</code></td><td>DECIMAL(8,2)</td><td></td><td>Standard delivery fee</td></tr>
+    <tr><td><code>estimatedDays</code></td><td>VARCHAR(50)</td><td></td><td>Estimated arrival days</td></tr>
+    <tr><td><code>isActive</code></td><td>BOOLEAN</td><td></td><td>Availability flag</td></tr>
+  </table>
+
+  <h3>4.2 Cardinality &amp; Relationships</h3>
+  <table>
+    <thead>
+      <tr><th>From Table</th><th>To Table</th><th>Relationship</th><th>Cardinality</th><th>Explanation</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Users</td><td>Orders</td><td>One-to-Many</td><td>1 : N</td><td>One user can place multiple orders.</td></tr>
+      <tr><td>Users</td><td>Reviews</td><td>One-to-Many</td><td>1 : N</td><td>One user can write multiple reviews.</td></tr>
+      <tr><td>Categories</td><td>Products</td><td>One-to-Many</td><td>1 : N</td><td>One category contains many products.</td></tr>
+      <tr><td>Products</td><td>Reviews</td><td>One-to-Many</td><td>1 : N</td><td>One product has multiple customer reviews.</td></tr>
+      <tr><td>Orders</td><td>OrderItems</td><td>One-to-Many</td><td>1 : N</td><td>One order contains multiple purchased item lines.</td></tr>
+      <tr><td>Products</td><td>OrderItems</td><td>One-to-Many</td><td>1 : N</td><td>One product can appear in multiple order items.</td></tr>
+      <tr><td>ShippingMethods</td><td>Orders</td><td>One-to-Many</td><td>1 : N</td><td>One shipping method serves multiple orders.</td></tr>
+      <tr><td>Users</td><td>Products</td><td>Many-to-Many</td><td>N : M</td><td>Users can save multiple products in their wishlist.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.3 Entity-Relationship Diagram (ERD)</h3>
+  <div class="mermaid">
+  erDiagram
+      USERS ||--o{ ORDERS : "places"
+      USERS ||--o{ REVIEWS : "writes"
+      CATEGORIES ||--o{ PRODUCTS : "classifies"
+      PRODUCTS ||--o{ REVIEWS : "receives"
+      PRODUCTS ||--o{ ORDER_ITEMS : "referenced_in"
+      ORDERS ||--|{ ORDER_ITEMS : "contains"
+      SHIPPING_METHODS ||--o{ ORDERS : "fulfills"
+
+      USERS {
+          string _id PK
+          string fullName
+          string email
+          string role
+          string phone
+          string address
+          string telegramUsername
+          boolean isBlocked
+      }
+      CATEGORIES {
+          string _id PK
+          string name
+          array subcategories
+      }
+      PRODUCTS {
+          string _id PK
+          string name
+          string category_id FK
+          decimal price
+          int stock
+          decimal rating
+          boolean isPublished
+      }
+      REVIEWS {
+          string _id PK
+          string product_id FK
+          string user_id FK
+          int rating
+          string comment
+      }
+      ORDERS {
+          string _id PK
+          string user_id FK
+          string shipping_id FK
+          decimal totalPrice
+          boolean isPaid
+          boolean isDelivered
+          string paymentMethod
+      }
+      ORDER_ITEMS {
+          string _id PK
+          string order_id FK
+          string product_id FK
+          int qty
+          decimal price
+          string size
+          string color
+      }
+      SHIPPING_METHODS {
+          string _id PK
+          string name
+          decimal price
+          string estimatedDays
+          boolean isActive
+      }
+  </div>
+
+  <hr>
+
+  <h2>5. Technologies &amp; Implementation Details</h2>
+  <ul>
+    <li><strong>Frontend Framework:</strong> Vue 3 (Composition API <code>&lt;script setup&gt;</code>)</li>
+    <li><strong>Build Tool:</strong> Vite 8</li>
+    <li><strong>Styling:</strong> Tailwind CSS v4</li>
+    <li><strong>State Management:</strong> Pinia 4</li>
+    <li><strong>Client Routing:</strong> Vue Router 4 (HTML5 History Mode)</li>
+    <li><strong>Icons:</strong> Lucide Vue Next</li>
+    <li><strong>Mock Database Layer:</strong> LocalStorage relational repository with in-browser HTML5 canvas image compressor</li>
+    <li><strong>Real-time Simulation:</strong> Mock Server-Sent Events (SSE)</li>
+    <li><strong>Hosting:</strong> GitHub Pages (<a href="https://cingcing12.github.io/Next-Gen/" target="_blank">https://cingcing12.github.io/Next-Gen/</a>)</li>
+  </ul>
+
+</div>
+
+</body>
+</html>
+

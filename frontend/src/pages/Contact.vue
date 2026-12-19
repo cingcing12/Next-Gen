@@ -12,6 +12,7 @@ import {
   ArrowUpRight
 } from 'lucide-vue-next'
 import { useUIStore } from '../stores/ui'
+import api from '../api/axios'
 
 const ui = useUIStore()
 
@@ -64,15 +65,26 @@ const handleSubmit = async () => {
   }
 
   isSubmitting.value = true
-  setTimeout(() => {
-    isSubmitting.value = false
+  try {
+    await api.post('/contact', {
+      topic: subject.value,
+      name: fullName.value.trim(),
+      phone: phone.value.trim(),
+      email: email.value.trim(),
+      message: message.value.trim(),
+      source: 'web'
+    })
     ui.toast('Message sent successfully! Our team will respond within 1 hour.', 'success')
     fullName.value = ''
     email.value = ''
     phone.value = ''
     message.value = ''
     subject.value = 'Order Status'
-  }, 700)
+  } catch (err) {
+    ui.toast(err.response?.data?.message || 'Failed to send message.', 'error')
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 

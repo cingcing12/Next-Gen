@@ -25,6 +25,7 @@ import categoryRoutes from './routes/categoryRoutes.js';
 import shippingRoutes from './routes/shippingRoutes.js';
 import systemRoutes from './routes/systemRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import contactRoutes from './routes/contactRoutes.js';
 
 // Routes
 app.use('/api/products', productRoutes);
@@ -36,6 +37,7 @@ app.use('/api/categories', categoryRoutes);
 app.use('/api/shipping', shippingRoutes);
 app.use('/api/system', systemRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/contact', contactRoutes);
 
 app.get('/', (req, res) => {
   res.send('Next-Gen API is running...');

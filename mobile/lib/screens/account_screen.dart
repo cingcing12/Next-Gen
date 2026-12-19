@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../providers/auth_provider.dart';
 import '../providers/store_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_toast.dart';
 import 'about_screen.dart';
 import 'contact_screen.dart';
 import 'login_screen.dart';
@@ -89,14 +90,11 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   void _showSnack(String msg, {bool isError = false}) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        backgroundColor: isError ? AppColors.danger : AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    if (isError) {
+      AppToast.error(context, msg);
+    } else {
+      AppToast.success(context, msg);
+    }
   }
 
   Future<void> _editProfile() async {
@@ -404,27 +402,13 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _confirmLogout() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: const Text('Logout', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        content: const Text(
-          'Are you sure you want to sign out?',
-          style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary),
-        ),
-        actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Confirm'),
-          ),
-        ],
-      ),
+    final confirmed = await AppAlert.confirm(
+      context,
+      title: 'Sign out',
+      message: 'Are you sure you want to sign out of your Next-Gen account?',
+      confirmText: 'Sign out',
+      icon: Icons.logout_rounded,
+      isDanger: true,
     );
 
     if (confirmed == true && mounted) {

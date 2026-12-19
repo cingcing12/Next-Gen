@@ -69,6 +69,11 @@ const routes = [
         path: 'content',
         name: 'AdminContent',
         component: () => import('../pages/admin/ContentManager.vue')
+      },
+      {
+        path: 'messages',
+        name: 'AdminMessages',
+        component: () => import('../pages/admin/MessageManager.vue')
       }
     ]
   },
