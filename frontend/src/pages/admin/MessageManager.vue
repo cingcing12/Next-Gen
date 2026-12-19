@@ -27,18 +27,124 @@ const notificationStore = useNotificationStore()
 const ui = useUIStore()
 
 const messages = ref([])
-const counts = ref({ total: 0, new: 0, read: 0, replied: 0 })
 const loading = ref(true)
 const sseConnected = ref(false)
 const statusFilter = ref('all')
 const searchQuery = ref('')
-const selected = ref(null)
+const selectedKey = ref(null)
+const replyTargetId = ref(null)
 const replyText = ref('')
 const sendingReply = ref(false)
 const threadEndRef = ref(null)
 const avatarFailed = ref({})
 let sseSource = null
 let hasLoadedOnce = false
+
+const getGroupKey = (msg) => {
+  if (msg?.user?._id) return `user:${msg.user._id}`
+  const email = (msg?.email || '').trim().toLowerCase()
+  if (email) return `guest:${email}`
+  return `guest:${msg?._id || Math.random()}`
+}
+
+const conversations = computed(() => {
+  const map = new Map()
+
+  for (const msg of messages.value) {
+    const key = getGroupKey(msg)
+    if (!map.has(key)) {
+      map.set(key, [])
+    }
+    map.get(key).push(msg)
+  }
+
+  const list = []
+  for (const [key, rawItems] of map.entries()) {
+    const items = [...rawItems].sort(
+      (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
+    )
+    const latest = items[items.length - 1]
+    const userObj = items.find((m) => m.user)?.user || null
+    const unreadCount = items.filter((m) => m.status === 'new').length
+    const status =
+      unreadCount > 0
+        ? 'new'
+        : latest.status === 'replied'
+          ? 'replied'
+          : 'read'
+
+    list.push({
+      key,
+      items,
+      latest,
+      user: userObj,
+      name: userObj?.fullName || latest.name || 'Customer',
+      email: latest.email || userObj?.email || '',
+      phone: latest.phone || items.find((m) => m.phone)?.phone || '',
+      source: latest.source || 'mobile',
+      topics: [...new Set(items.map((m) => m.topic).filter(Boolean))],
+      unreadCount,
+      status,
+      latestAt: latest.createdAt
+    })
+  }
+
+  return list.sort((a, b) => new Date(b.latestAt) - new Date(a.latestAt))
+})
+
+const counts = computed(() => ({
+  total: conversations.value.length,
+  new: conversations.value.filter((c) => c.status === 'new').length,
+  read: conversations.value.filter((c) => c.status === 'read').length,
+  replied: conversations.value.filter((c) => c.status === 'replied').length
+}))
+
+const filteredConversations = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  return conversations.value.filter((c) => {
+    const matchStatus = statusFilter.value === 'all' || c.status === statusFilter.value
+    if (!matchStatus) return false
+    if (!q) return true
+    return (
+      c.name?.toLowerCase().includes(q) ||
+      c.email?.toLowerCase().includes(q) ||
+      c.phone?.toLowerCase().includes(q) ||
+      c.topics.some((t) => t.toLowerCase().includes(q)) ||
+      c.items.some((m) => m.message?.toLowerCase().includes(q))
+    )
+  })
+})
+
+const selectedConversation = computed(() => {
+  if (!conversations.value.length) return null
+  return (
+    conversations.value.find((c) => c.key === selectedKey.value) ||
+    filteredConversations.value[0] ||
+    conversations.value[0]
+  )
+})
+
+const activeReplyTarget = computed(() => {
+  const conv = selectedConversation.value
+  if (!conv) return null
+  return (
+    conv.items.find((m) => m._id === replyTargetId.value) || conv.latest
+  )
+})
+
+watch(
+  selectedConversation,
+  (conv) => {
+    if (!conv) {
+      replyTargetId.value = null
+      return
+    }
+    if (!conv.items.some((m) => m._id === replyTargetId.value)) {
+      replyTargetId.value = conv.latest._id
+    }
+  },
+  { immediate: true }
+)
 
 const scrollThreadToBottom = async () => {
   await nextTick()
@@ -50,13 +156,8 @@ const fetchMessages = async ({ silent = false } = {}) => {
   try {
     const { data } = await api.get('/contact')
     messages.value = data.messages || []
-    counts.value = data.counts || { total: 0, new: 0, read: 0, replied: 0 }
-
-    if (selected.value) {
-      const updated = messages.value.find((m) => m._id === selected.value._id)
-      selected.value = updated || messages.value[0] || null
-    } else if (messages.value.length > 0) {
-      selected.value = messages.value[0]
+    if (!selectedKey.value && conversations.value.length > 0) {
+      selectedKey.value = conversations.value[0].key
     }
     hasLoadedOnce = true
   } catch (err) {
@@ -87,12 +188,12 @@ const initSSE = () => {
       const msg = JSON.parse(event.data)
       if (!messages.value.some((m) => m._id === msg._id)) {
         messages.value.unshift(msg)
-        counts.value.total += 1
-        if (counts.value[msg.status] !== undefined) {
-          counts.value[msg.status] += 1
-        }
-        if (!selected.value) {
-          selected.value = msg
+        const key = getGroupKey(msg)
+        if (!selectedKey.value) {
+          selectedKey.value = key
+        } else if (selectedKey.value === key) {
+          replyTargetId.value = msg._id
+          scrollThreadToBottom()
         }
       }
     } catch (_) {}
@@ -103,19 +204,9 @@ const initSSE = () => {
       const updated = JSON.parse(event.data)
       const idx = messages.value.findIndex((m) => m._id === updated._id)
       if (idx !== -1) {
-        const prevStatus = messages.value[idx].status
-        if (prevStatus !== updated.status) {
-          if (counts.value[prevStatus] !== undefined) {
-            counts.value[prevStatus] = Math.max(0, counts.value[prevStatus] - 1)
-          }
-          if (counts.value[updated.status] !== undefined) {
-            counts.value[updated.status] += 1
-          }
-        }
         messages.value[idx] = updated
       }
-      if (selected.value?._id === updated._id) {
-        selected.value = updated
+      if (selectedConversation.value?.items.some((m) => m._id === updated._id)) {
         scrollThreadToBottom()
       }
     } catch (_) {}
@@ -124,17 +215,7 @@ const initSSE = () => {
   sseSource.addEventListener('contact_deleted', (event) => {
     try {
       const payload = JSON.parse(event.data)
-      const existing = messages.value.find((m) => m._id === payload._id)
-      if (existing) {
-        messages.value = messages.value.filter((m) => m._id !== payload._id)
-        counts.value.total = Math.max(0, counts.value.total - 1)
-        if (counts.value[existing.status] !== undefined) {
-          counts.value[existing.status] = Math.max(0, counts.value[existing.status] - 1)
-        }
-        if (selected.value?._id === payload._id) {
-          selected.value = messages.value[0] || null
-        }
-      }
+      messages.value = messages.value.filter((m) => m._id !== payload._id)
     } catch (_) {}
   })
 
@@ -156,7 +237,6 @@ onUnmounted(() => {
   sseConnected.value = false
 })
 
-// Fallback sync when a new contact notification arrives via notification SSE
 watch(
   () => notificationStore.notifications[0],
   (latest) => {
@@ -166,25 +246,29 @@ watch(
   }
 )
 
-const selectMessage = async (msg) => {
-  selected.value = msg
+const selectConversation = async (conv) => {
+  selectedKey.value = conv.key
+  replyTargetId.value = conv.latest._id
   scrollThreadToBottom()
 
-  if (msg.status === 'new') {
+  const unreadItems = conv.items.filter((m) => m.status === 'new')
+  for (const item of unreadItems) {
     try {
-      await api.patch(`/contact/${msg._id}`, { status: 'read' })
+      const { data } = await api.patch(`/contact/${item._id}`, { status: 'read' })
+      const idx = messages.value.findIndex((m) => m._id === item._id)
+      if (idx !== -1) messages.value[idx] = data
     } catch (_) {}
   }
 }
 
 const sendReply = async () => {
   const text = replyText.value.trim()
-  if (!selected.value || !text || sendingReply.value) return
+  const target = activeReplyTarget.value
+  if (!target || !text || sendingReply.value) return
 
   sendingReply.value = true
   try {
-    const { data } = await api.post(`/contact/${selected.value._id}/reply`, { text })
-    selected.value = data
+    const { data } = await api.post(`/contact/${target._id}/reply`, { text })
     const idx = messages.value.findIndex((m) => m._id === data._id)
     if (idx !== -1) messages.value[idx] = data
     replyText.value = ''
@@ -209,37 +293,41 @@ const handleReplyKeydown = (e) => {
   }
 }
 
-const removeMessage = async (msg) => {
+const removeConversation = async (conv) => {
+  const count = conv.items.length
   const ok = await ui.confirm(
     'Delete Conversation',
-    `Delete message from ${displayName(msg)}? This cannot be undone.`
+    `Delete ${count > 1 ? `all ${count} messages` : 'this message'} from ${conv.name}? This cannot be undone.`
   )
   if (!ok) return
 
   try {
-    await api.delete(`/contact/${msg._id}`)
-    ui.toast('Message deleted', 'success')
+    await Promise.all(conv.items.map((m) => api.delete(`/contact/${m._id}`)))
+    const deletedIds = new Set(conv.items.map((m) => m._id))
+    messages.value = messages.value.filter((m) => !deletedIds.has(m._id))
+    if (selectedKey.value === conv.key) {
+      selectedKey.value = conversations.value[0]?.key || null
+    }
+    ui.toast('Conversation deleted', 'success')
   } catch (err) {
-    ui.toast(err.response?.data?.message || 'Failed to delete message', 'error')
+    ui.toast(err.response?.data?.message || 'Failed to delete conversation', 'error')
   }
 }
 
-const displayName = (msg) => msg?.user?.fullName || msg?.name || 'Customer'
-
-const hasAvatar = (msg) => {
-  const img = msg?.user?.image
+const hasAvatar = (conv) => {
+  const img = conv?.user?.image
   return Boolean(
     img &&
     !img.includes('via.placeholder.com') &&
-    !avatarFailed.value[msg._id]
+    !avatarFailed.value[conv.key]
   )
 }
 
-const initials = (msg) => {
-  const name = displayName(msg).trim()
-  const parts = name.split(/\s+/)
+const initials = (name) => {
+  const n = (name || 'C').trim()
+  const parts = n.split(/\s+/)
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase()
-  return name.slice(0, 2).toUpperCase()
+  return n.slice(0, 2).toUpperCase()
 }
 
 const formatTime = (iso) => {
@@ -263,23 +351,6 @@ const statusPillClass = (status) => {
   if (status === 'replied') return 'bg-emerald-50 text-emerald-700 border-emerald-200'
   return 'bg-slate-100 text-slate-600 border-slate-200'
 }
-
-const filteredMessages = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase()
-  return messages.value.filter((m) => {
-    const matchStatus = statusFilter.value === 'all' || m.status === statusFilter.value
-    if (!matchStatus) return false
-    if (!q) return true
-    return (
-      m.name?.toLowerCase().includes(q) ||
-      m.user?.fullName?.toLowerCase().includes(q) ||
-      m.email?.toLowerCase().includes(q) ||
-      m.phone?.toLowerCase().includes(q) ||
-      m.topic?.toLowerCase().includes(q) ||
-      m.message?.toLowerCase().includes(q)
-    )
-  })
-})
 </script>
 
 <template>
@@ -336,7 +407,7 @@ const filteredMessages = computed(() => {
           />
         </div>
         <button
-          @click="fetchMessages"
+          @click="fetchMessages()"
           :disabled="loading"
           class="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition"
           title="Refresh"
@@ -348,11 +419,11 @@ const filteredMessages = computed(() => {
 
     <!-- Clean Split Inbox -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:h-[calc(100vh-215px)] min-h-[540px]">
-      <!-- Left Pane: Conversations -->
+      <!-- Left Pane: Conversations (1 per customer) -->
       <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
         <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
           <span class="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Conversations ({{ filteredMessages.length }})
+            Conversations ({{ filteredConversations.length }})
           </span>
         </div>
 
@@ -361,7 +432,7 @@ const filteredMessages = computed(() => {
           <span class="text-xs font-medium">Loading inbox...</span>
         </div>
 
-        <div v-else-if="filteredMessages.length === 0" class="flex-1 flex flex-col items-center justify-center text-slate-400 p-8 text-center">
+        <div v-else-if="filteredConversations.length === 0" class="flex-1 flex flex-col items-center justify-center text-slate-400 p-8 text-center">
           <MessageSquare class="w-9 h-9 mb-2 opacity-35" />
           <p class="text-sm font-semibold text-slate-600">No messages</p>
           <p class="text-xs mt-1">Customer messages from mobile & web will appear here.</p>
@@ -369,12 +440,14 @@ const filteredMessages = computed(() => {
 
         <div v-else class="flex-1 overflow-y-auto divide-y divide-slate-100">
           <button
-            v-for="msg in filteredMessages"
-            :key="msg._id"
-            @click="selectMessage(msg)"
+            v-for="conv in filteredConversations"
+            :key="conv.key"
+            @click="selectConversation(conv)"
             :class="[
               'w-full text-left p-3.5 transition flex items-start gap-3 hover:bg-slate-50/90',
-              selected?._id === msg._id ? 'bg-slate-50 border-l-2 border-l-slate-900' : 'border-l-2 border-l-transparent'
+              selectedConversation?.key === conv.key
+                ? 'bg-slate-50 border-l-2 border-l-slate-900'
+                : 'border-l-2 border-l-transparent'
             ]"
           >
             <!-- Avatar -->
@@ -382,24 +455,24 @@ const filteredMessages = computed(() => {
               <div
                 :class="[
                   'w-10 h-10 rounded-full flex items-center justify-center text-xs font-extrabold overflow-hidden',
-                  msg.user
+                  conv.user
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 text-slate-600 border border-slate-200'
                 ]"
               >
                 <img
-                  v-if="hasAvatar(msg)"
-                  :src="msg.user.image"
-                  :alt="displayName(msg)"
+                  v-if="hasAvatar(conv)"
+                  :src="conv.user.image"
+                  :alt="conv.name"
                   class="w-full h-full object-cover"
-                  @error="avatarFailed[msg._id] = true"
+                  @error="avatarFailed[conv.key] = true"
                 />
-                <span v-else>{{ initials(msg) }}</span>
+                <span v-else>{{ initials(conv.name) }}</span>
               </div>
               <span
                 :class="[
                   'absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white',
-                  statusDotClass(msg.status)
+                  statusDotClass(conv.status)
                 ]"
               ></span>
             </div>
@@ -407,39 +480,53 @@ const filteredMessages = computed(() => {
             <!-- Summary -->
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-2">
-                <p class="text-sm font-bold text-slate-900 truncate">{{ displayName(msg) }}</p>
-                <span class="text-[10px] text-slate-400 flex-shrink-0">{{ formatTime(msg.createdAt) }}</span>
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <p class="text-sm font-bold text-slate-900 truncate">{{ conv.name }}</p>
+                  <span
+                    v-if="conv.unreadCount > 0"
+                    class="px-1.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold leading-none"
+                  >
+                    {{ conv.unreadCount }}
+                  </span>
+                </div>
+                <span class="text-[10px] text-slate-400 flex-shrink-0">{{ formatTime(conv.latestAt) }}</span>
               </div>
 
               <div class="flex items-center gap-1.5 mt-1 flex-wrap">
                 <span
                   :class="[
                     'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold',
-                    msg.user
+                    conv.user
                       ? 'bg-indigo-50 text-indigo-700'
                       : 'bg-slate-100 text-slate-500'
                   ]"
                 >
-                  <UserCheck v-if="msg.user" class="w-2.5 h-2.5" />
+                  <UserCheck v-if="conv.user" class="w-2.5 h-2.5" />
                   <User v-else class="w-2.5 h-2.5" />
-                  {{ msg.user ? 'Account' : 'Guest' }}
+                  {{ conv.user ? 'Account' : 'Guest' }}
                 </span>
                 <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold truncate max-w-[130px]">
-                  {{ msg.topic }}
+                  {{ conv.latest.topic }}
+                </span>
+                <span
+                  v-if="conv.topics.length > 1"
+                  class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-bold"
+                >
+                  +{{ conv.topics.length - 1 }}
                 </span>
               </div>
 
               <p class="text-xs text-slate-500 truncate mt-1.5">
-                {{ msg.message }}
+                {{ conv.latest.message }}
               </p>
             </div>
           </button>
         </div>
       </div>
 
-      <!-- Right Pane: Thread + Reply -->
+      <!-- Right Pane: Combined Thread (separated by topic) + Reply -->
       <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col overflow-hidden">
-        <div v-if="!selected" class="flex-1 flex flex-col items-center justify-center text-slate-400 p-10">
+        <div v-if="!selectedConversation" class="flex-1 flex flex-col items-center justify-center text-slate-400 p-10">
           <Inbox class="w-11 h-11 mb-2 opacity-30" />
           <p class="text-sm font-semibold text-slate-600">Select a conversation</p>
           <p class="text-xs mt-1">Read customer details and reply directly.</p>
@@ -452,63 +539,63 @@ const filteredMessages = computed(() => {
               <div
                 :class="[
                   'w-11 h-11 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0 overflow-hidden',
-                  selected.user
+                  selectedConversation.user
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 text-slate-600 border border-slate-200'
                 ]"
               >
                 <img
-                  v-if="hasAvatar(selected)"
-                  :src="selected.user.image"
-                  :alt="displayName(selected)"
+                  v-if="hasAvatar(selectedConversation)"
+                  :src="selectedConversation.user.image"
+                  :alt="selectedConversation.name"
                   class="w-full h-full object-cover"
-                  @error="avatarFailed[selected._id] = true"
+                  @error="avatarFailed[selectedConversation.key] = true"
                 />
-                <span v-else>{{ initials(selected) }}</span>
+                <span v-else>{{ initials(selectedConversation.name) }}</span>
               </div>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <h2 class="text-base font-extrabold text-slate-900 truncate">
-                    {{ displayName(selected) }}
+                    {{ selectedConversation.name }}
                   </h2>
                   <span
                     :class="[
                       'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold',
-                      selected.user
+                      selectedConversation.user
                         ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                         : 'bg-slate-100 text-slate-600 border border-slate-200'
                     ]"
                   >
-                    <UserCheck v-if="selected.user" class="w-3 h-3" />
+                    <UserCheck v-if="selectedConversation.user" class="w-3 h-3" />
                     <User v-else class="w-3 h-3" />
-                    {{ selected.user ? 'Registered Account' : 'Guest' }}
+                    {{ selectedConversation.user ? 'Registered Account' : 'Guest' }}
                   </span>
                   <span
                     :class="[
                       'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border',
-                      statusPillClass(selected.status)
+                      statusPillClass(selectedConversation.status)
                     ]"
                   >
-                    {{ selected.status }}
+                    {{ selectedConversation.status }}
                   </span>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-500">
                   <a
-                    :href="`mailto:${selected.email}`"
+                    :href="`mailto:${selectedConversation.email}`"
                     class="inline-flex items-center gap-1 hover:text-slate-900 font-medium"
                   >
                     <Mail class="w-3.5 h-3.5" />
-                    {{ selected.email }}
+                    {{ selectedConversation.email }}
                   </a>
-                  <span v-if="selected.phone" class="inline-flex items-center gap-1">
+                  <span v-if="selectedConversation.phone" class="inline-flex items-center gap-1">
                     <Phone class="w-3.5 h-3.5" />
-                    {{ selected.phone }}
+                    {{ selectedConversation.phone }}
                   </span>
                   <span class="inline-flex items-center gap-1">
-                    <Smartphone v-if="selected.source === 'mobile'" class="w-3.5 h-3.5" />
+                    <Smartphone v-if="selectedConversation.source === 'mobile'" class="w-3.5 h-3.5" />
                     <Globe v-else class="w-3.5 h-3.5" />
-                    {{ selected.source === 'web' ? 'Website' : 'Mobile App' }}
+                    {{ selectedConversation.source === 'web' ? 'Website' : 'Mobile App' }}
                   </span>
                 </div>
               </div>
@@ -516,7 +603,7 @@ const filteredMessages = computed(() => {
 
             <div class="flex items-center gap-2">
               <a
-                :href="`mailto:${selected.email}?subject=Re: ${encodeURIComponent(selected.topic)}`"
+                :href="`mailto:${selectedConversation.email}?subject=Re: ${encodeURIComponent(activeReplyTarget?.topic || selectedConversation.latest.topic)}`"
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition"
                 title="Open in Email App"
               >
@@ -524,78 +611,106 @@ const filteredMessages = computed(() => {
                 Email
               </a>
               <button
-                @click="removeMessage(selected)"
+                @click="removeConversation(selectedConversation)"
                 class="p-2 rounded-xl text-rose-600 bg-rose-50 hover:bg-rose-100 transition"
-                title="Delete message"
+                title="Delete conversation"
               >
                 <Trash2 class="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          <!-- Chat Thread -->
-          <div class="flex-1 overflow-y-auto p-5 space-y-4 bg-slate-50/30">
-            <!-- Topic Banner -->
-            <div class="flex items-center justify-center">
-              <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold border border-slate-200/80">
-                Topic: {{ selected.topic }} · {{ formatTime(selected.createdAt) }}
-              </span>
-            </div>
+          <!-- Combined Chat Thread (Separated by Topic) -->
+          <div class="flex-1 overflow-y-auto p-5 space-y-5 bg-slate-50/30">
+            <template v-for="item in selectedConversation.items" :key="item._id">
+              <!-- Topic Separator -->
+              <div class="flex items-center gap-3">
+                <div class="flex-1 h-px bg-slate-200/80"></div>
+                <span class="px-3 py-1 rounded-full bg-white text-slate-600 text-[11px] font-bold border border-slate-200 shadow-2xs">
+                  Topic: {{ item.topic }} · {{ formatTime(item.createdAt) }}
+                </span>
+                <div class="flex-1 h-px bg-slate-200/80"></div>
+              </div>
 
-            <!-- Customer Message Bubble -->
-            <div class="flex items-end gap-2.5 max-w-[85%]">
-              <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-extrabold flex-shrink-0 overflow-hidden">
-                <img
-                  v-if="hasAvatar(selected)"
-                  :src="selected.user.image"
-                  :alt="displayName(selected)"
-                  class="w-full h-full object-cover"
-                  @error="avatarFailed[selected._id] = true"
-                />
-                <span v-else>{{ initials(selected) }}</span>
+              <!-- Customer Message Bubble -->
+              <div class="flex items-end gap-2.5 max-w-[85%]">
+                <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-extrabold flex-shrink-0 overflow-hidden">
+                  <img
+                    v-if="hasAvatar(selectedConversation)"
+                    :src="selectedConversation.user.image"
+                    :alt="selectedConversation.name"
+                    class="w-full h-full object-cover"
+                    @error="avatarFailed[selectedConversation.key] = true"
+                  />
+                  <span v-else>{{ initials(selectedConversation.name) }}</span>
+                </div>
+                <div class="bg-white border border-slate-200/90 rounded-2xl rounded-bl-md px-4 py-3 shadow-sm">
+                  <p class="text-[11px] font-bold text-slate-500 mb-1">
+                    {{ item.name }}
+                    <span
+                      v-if="selectedConversation.user && selectedConversation.user.fullName && selectedConversation.user.fullName !== item.name"
+                      class="font-normal text-slate-400"
+                    >
+                      ({{ selectedConversation.user.fullName }})
+                    </span>
+                  </p>
+                  <p class="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">{{ item.message }}</p>
+                </div>
               </div>
-              <div class="bg-white border border-slate-200/90 rounded-2xl rounded-bl-md px-4 py-3 shadow-sm">
-                <p class="text-[11px] font-bold text-slate-500 mb-1">
-                  {{ selected.name }}
-                  <span v-if="selected.user && selected.user.fullName && selected.user.fullName !== selected.name" class="font-normal text-slate-400">
-                    ({{ selected.user.fullName }})
-                  </span>
-                </p>
-                <p class="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">{{ selected.message }}</p>
-              </div>
-            </div>
 
-            <!-- Admin Replies -->
-            <div
-              v-for="reply in selected.replies || []"
-              :key="reply._id"
-              class="flex flex-col items-end"
-            >
-              <div class="max-w-[85%] bg-slate-900 text-white rounded-2xl rounded-br-md px-4 py-3 shadow-sm">
-                <p class="text-[10px] font-bold text-slate-300 mb-1">
-                  {{ reply.senderName || 'Support' }}
-                </p>
-                <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ reply.text }}</p>
+              <!-- Admin Replies for this Topic -->
+              <div
+                v-for="reply in item.replies || []"
+                :key="reply._id"
+                class="flex flex-col items-end"
+              >
+                <div class="max-w-[85%] bg-slate-900 text-white rounded-2xl rounded-br-md px-4 py-3 shadow-sm">
+                  <p class="text-[10px] font-bold text-slate-300 mb-1">
+                    {{ reply.senderName || 'Support' }}
+                  </p>
+                  <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ reply.text }}</p>
+                </div>
+                <span class="text-[10px] text-slate-400 mt-1 px-1 flex items-center gap-1">
+                  <Clock class="w-2.5 h-2.5" />
+                  {{ formatTime(reply.createdAt) }}
+                </span>
               </div>
-              <span class="text-[10px] text-slate-400 mt-1 px-1 flex items-center gap-1">
-                <Clock class="w-2.5 h-2.5" />
-                {{ formatTime(reply.createdAt) }}
-              </span>
-            </div>
+            </template>
 
             <div ref="threadEndRef"></div>
           </div>
 
           <!-- Reply Composer -->
-          <div class="p-4 border-t border-slate-100 bg-white">
+          <div class="p-4 border-t border-slate-100 bg-white space-y-2.5">
+            <!-- Topic selector when customer sent multiple topics -->
+            <div
+              v-if="selectedConversation.items.length > 1"
+              class="flex items-center gap-1.5 flex-wrap"
+            >
+              <span class="text-[11px] font-semibold text-slate-400 mr-1">Replying to:</span>
+              <button
+                v-for="item in selectedConversation.items"
+                :key="item._id"
+                @click="replyTargetId = item._id"
+                :class="[
+                  'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition',
+                  activeReplyTarget?._id === item._id
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                ]"
+              >
+                {{ item.topic }}
+              </button>
+            </div>
+
             <div class="flex items-end gap-2.5">
               <textarea
                 v-model="replyText"
                 @keydown="handleReplyKeydown"
                 rows="2"
-                :placeholder="selected.user
-                  ? `Reply to ${displayName(selected)} (sends notification to their account)...`
-                  : `Write a reply to ${displayName(selected)} (guest)...`"
+                :placeholder="selectedConversation.user
+                  ? `Reply to ${selectedConversation.name} on ${activeReplyTarget?.topic || 'message'}...`
+                  : `Write a reply to ${selectedConversation.name} (guest)...`"
                 class="flex-1 px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400"
               ></textarea>
               <button
