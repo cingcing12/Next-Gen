@@ -4,6 +4,7 @@ import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/store_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_toast.dart';
 import 'home_screen.dart';
 import 'shop_screen.dart';
 import 'wishlist_screen.dart';
@@ -21,6 +22,7 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
   String? _shopCategory;
+  bool _wasAuthenticated = false;
 
   @override
   void initState() {
@@ -29,10 +31,40 @@ class _MainShellState extends State<MainShell> {
       final auth = context.read<AuthProvider>();
       final cart = context.read<CartProvider>();
       final store = context.read<StoreProvider>();
+
+      store.onNotificationReceived = (notif) {
+        if (!mounted) return;
+        final title = (notif['title'] ?? 'Notification').toString();
+        final message = (notif['message'] ?? '').toString();
+        AppToast.info(
+          context,
+          message,
+          title: title,
+          actionLabel: 'View',
+          onAction: () {
+            if (!mounted) return;
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+            );
+          },
+        );
+      };
+
       await auth.init();
       await cart.init();
       await store.bootstrap(isAuthenticated: auth.isAuthenticated);
+      _wasAuthenticated = auth.isAuthenticated;
+      if (auth.isAuthenticated) {
+        store.startNotificationSSE();
+      }
     });
+  }
+
+  @override
+  void dispose() {
+    context.read<StoreProvider>().stopNotificationSSE();
+    super.dispose();
   }
 
   void _openShop(String? category) {
@@ -47,6 +79,20 @@ class _MainShellState extends State<MainShell> {
     final cartCount = context.watch<CartProvider>().totalItems;
     final auth = context.watch<AuthProvider>();
     final unreadCount = context.watch<StoreProvider>().unreadNotificationCount;
+
+    if (auth.isAuthenticated != _wasAuthenticated) {
+      _wasAuthenticated = auth.isAuthenticated;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final store = context.read<StoreProvider>();
+        if (auth.isAuthenticated) {
+          store.fetchNotifications();
+          store.startNotificationSSE();
+        } else {
+          store.stopNotificationSSE();
+        }
+      });
+    }
 
     final pages = [
       HomeScreen(onOpenShop: _openShop),

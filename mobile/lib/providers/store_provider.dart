@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import '../config/env.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
 
@@ -19,6 +24,11 @@ class StoreProvider extends ChangeNotifier {
   bool loadingWishlist = false;
   bool loadingOrders = false;
   bool loadingNotifications = false;
+
+  http.Client? _sseClient;
+  StreamSubscription<String>? _sseSub;
+  bool _sseActive = false;
+  void Function(Map<String, dynamic> notification)? onNotificationReceived;
 
   int get unreadNotificationCount =>
       notifications.where((n) => n['isRead'] != true).length;
@@ -172,6 +182,92 @@ class StoreProvider extends ChangeNotifier {
       loadingNotifications = false;
       notifyListeners();
     }
+  }
+
+  Future<void> startNotificationSSE() async {
+    if (_sseActive) return;
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('auth_token');
+    if (token == null || token.isEmpty) return;
+
+    _sseActive = true;
+    _connectSSE(token);
+  }
+
+  Future<void> _connectSSE(String token) async {
+    if (!_sseActive) return;
+    try {
+      _sseClient?.close();
+      _sseClient = http.Client();
+      final uri = Uri.parse(
+        '${Env.apiUrl}/notifications/stream?token=${Uri.encodeComponent(token)}',
+      );
+      final req = http.Request('GET', uri);
+      req.headers['Accept'] = 'text/event-stream';
+      req.headers['Cache-Control'] = 'no-cache';
+
+      final streamed = await _sseClient!.send(req);
+      if (streamed.statusCode != 200) {
+        _scheduleReconnect(token);
+        return;
+      }
+
+      String currentEvent = '';
+      final dataLines = <String>[];
+
+      _sseSub = streamed.stream
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .listen(
+        (line) {
+          if (line.isEmpty) {
+            if (currentEvent == 'notification_created' && dataLines.isNotEmpty) {
+              try {
+                final decoded = jsonDecode(dataLines.join('\n'));
+                if (decoded is Map<String, dynamic>) {
+                  final id = (decoded['_id'] ?? '').toString();
+                  final exists = id.isNotEmpty &&
+                      notifications.any((n) => (n['_id'] ?? '').toString() == id);
+                  if (!exists) {
+                    notifications.insert(0, decoded);
+                    notifyListeners();
+                    onNotificationReceived?.call(decoded);
+                  }
+                }
+              } catch (_) {}
+            }
+            currentEvent = '';
+            dataLines.clear();
+          } else if (line.startsWith('event:')) {
+            currentEvent = line.substring(6).trim();
+          } else if (line.startsWith('data:')) {
+            dataLines.add(line.substring(5).trim());
+          }
+        },
+        onError: (_) => _scheduleReconnect(token),
+        onDone: () => _scheduleReconnect(token),
+        cancelOnError: true,
+      );
+    } catch (_) {
+      _scheduleReconnect(token);
+    }
+  }
+
+  void _scheduleReconnect(String token) {
+    _sseSub?.cancel();
+    _sseSub = null;
+    if (!_sseActive) return;
+    Future.delayed(const Duration(seconds: 5), () {
+      if (_sseActive) _connectSSE(token);
+    });
+  }
+
+  void stopNotificationSSE() {
+    _sseActive = false;
+    _sseSub?.cancel();
+    _sseSub = null;
+    _sseClient?.close();
+    _sseClient = null;
   }
 
   Future<void> markNotificationRead(String id) async {
