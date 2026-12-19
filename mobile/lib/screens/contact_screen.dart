@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_toast.dart';
@@ -49,6 +51,29 @@ class _ContactScreenState extends State<ContactScreen> {
       'open': false,
     },
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final user = context.read<AuthProvider>().user;
+      if (user != null) {
+        if (_nameCtrl.text.isEmpty && user.fullName.isNotEmpty) {
+          _nameCtrl.text = user.fullName;
+        }
+        if (_emailCtrl.text.isEmpty && user.email.isNotEmpty) {
+          _emailCtrl.text = user.email;
+        }
+        final contact = user.phone.isNotEmpty
+            ? user.phone
+            : user.telegramUsername;
+        if (_phoneCtrl.text.isEmpty && contact.isNotEmpty) {
+          _phoneCtrl.text = contact;
+        }
+      }
+    });
+  }
 
   @override
   void dispose() {

@@ -79,7 +79,7 @@ const conversations = computed(() => {
       latest,
       user: userObj,
       name: userObj?.fullName || latest.name || 'Customer',
-      email: latest.email || userObj?.email || '',
+      email: userObj?.email || latest.email || '',
       phone: latest.phone || items.find((m) => m.phone)?.phone || '',
       source: latest.source || 'mobile',
       topics: [...new Set(items.map((m) => m.topic).filter(Boolean))],
@@ -645,15 +645,23 @@ const statusPillClass = (status) => {
                   <span v-else>{{ initials(selectedConversation.name) }}</span>
                 </div>
                 <div class="bg-white border border-slate-200/90 rounded-2xl rounded-bl-md px-4 py-3 shadow-sm">
-                  <p class="text-[11px] font-bold text-slate-500 mb-1">
-                    {{ item.name }}
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-1.5">
+                    <span class="text-[11px] font-bold text-slate-700">{{ item.name }}</span>
                     <span
-                      v-if="selectedConversation.user && selectedConversation.user.fullName && selectedConversation.user.fullName !== item.name"
-                      class="font-normal text-slate-400"
+                      v-if="item.email"
+                      class="inline-flex items-center gap-1 text-[10px] text-slate-400"
                     >
-                      ({{ selectedConversation.user.fullName }})
+                      <Mail class="w-2.5 h-2.5" />
+                      {{ item.email }}
                     </span>
-                  </p>
+                    <span
+                      v-if="item.phone"
+                      class="inline-flex items-center gap-1 text-[10px] text-slate-400"
+                    >
+                      <Phone class="w-2.5 h-2.5" />
+                      {{ item.phone }}
+                    </span>
+                  </div>
                   <p class="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">{{ item.message }}</p>
                 </div>
               </div>
