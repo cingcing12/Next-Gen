@@ -4,7 +4,7 @@ import User from '../models/User.js';
 import { systemEvents } from '../events/systemEvents.js';
 import { notifyAdmins, notifyUser } from './notificationController.js';
 
-const USER_FIELDS = 'fullName email avatar';
+const USER_FIELDS = 'fullName email image';
 
 // @desc    SSE stream for real-time contact messages (Admin)
 // @route   GET /api/contact/stream?token=...

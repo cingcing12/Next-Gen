@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import {
   MessageSquare,
   Search,
@@ -19,9 +19,11 @@ import {
 } from 'lucide-vue-next'
 import api from '../../api/axios'
 import { useAuthStore } from '../../stores/auth'
+import { useNotificationStore } from '../../stores/notification'
 import { useUIStore } from '../../stores/ui'
 
 const authStore = useAuthStore()
+const notificationStore = useNotificationStore()
 const ui = useUIStore()
 
 const messages = ref([])
@@ -34,15 +36,17 @@ const selected = ref(null)
 const replyText = ref('')
 const sendingReply = ref(false)
 const threadEndRef = ref(null)
+const avatarFailed = ref({})
 let sseSource = null
+let hasLoadedOnce = false
 
 const scrollThreadToBottom = async () => {
   await nextTick()
   threadEndRef.value?.scrollIntoView({ behavior: 'smooth', block: 'end' })
 }
 
-const fetchMessages = async () => {
-  loading.value = true
+const fetchMessages = async ({ silent = false } = {}) => {
+  if (!silent) loading.value = true
   try {
     const { data } = await api.get('/contact')
     messages.value = data.messages || []
@@ -54,10 +58,13 @@ const fetchMessages = async () => {
     } else if (messages.value.length > 0) {
       selected.value = messages.value[0]
     }
+    hasLoadedOnce = true
   } catch (err) {
-    ui.toast(err.response?.data?.message || 'Failed to load messages', 'error')
+    if (!silent) {
+      ui.toast(err.response?.data?.message || 'Failed to load messages', 'error')
+    }
   } finally {
-    loading.value = false
+    if (!silent) loading.value = false
   }
 }
 
@@ -70,6 +77,9 @@ const initSSE = () => {
 
   sseSource.addEventListener('connected', () => {
     sseConnected.value = true
+    if (hasLoadedOnce) {
+      fetchMessages({ silent: true })
+    }
   })
 
   sseSource.addEventListener('contact_created', (event) => {
@@ -146,6 +156,16 @@ onUnmounted(() => {
   sseConnected.value = false
 })
 
+// Fallback sync when a new contact notification arrives via notification SSE
+watch(
+  () => notificationStore.notifications[0],
+  (latest) => {
+    if (latest && latest.type === 'contact') {
+      fetchMessages({ silent: true })
+    }
+  }
+)
+
 const selectMessage = async (msg) => {
   selected.value = msg
   scrollThreadToBottom()
@@ -205,6 +225,15 @@ const removeMessage = async (msg) => {
 }
 
 const displayName = (msg) => msg?.user?.fullName || msg?.name || 'Customer'
+
+const hasAvatar = (msg) => {
+  const img = msg?.user?.image
+  return Boolean(
+    img &&
+    !img.includes('via.placeholder.com') &&
+    !avatarFailed.value[msg._id]
+  )
+}
 
 const initials = (msg) => {
   const name = displayName(msg).trim()
@@ -352,13 +381,20 @@ const filteredMessages = computed(() => {
             <div class="relative flex-shrink-0">
               <div
                 :class="[
-                  'w-10 h-10 rounded-full flex items-center justify-center text-xs font-extrabold',
+                  'w-10 h-10 rounded-full flex items-center justify-center text-xs font-extrabold overflow-hidden',
                   msg.user
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 text-slate-600 border border-slate-200'
                 ]"
               >
-                {{ initials(msg) }}
+                <img
+                  v-if="hasAvatar(msg)"
+                  :src="msg.user.image"
+                  :alt="displayName(msg)"
+                  class="w-full h-full object-cover"
+                  @error="avatarFailed[msg._id] = true"
+                />
+                <span v-else>{{ initials(msg) }}</span>
               </div>
               <span
                 :class="[
@@ -415,13 +451,20 @@ const filteredMessages = computed(() => {
             <div class="flex items-center gap-3 min-w-0">
               <div
                 :class="[
-                  'w-11 h-11 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0',
+                  'w-11 h-11 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0 overflow-hidden',
                   selected.user
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 text-slate-600 border border-slate-200'
                 ]"
               >
-                {{ initials(selected) }}
+                <img
+                  v-if="hasAvatar(selected)"
+                  :src="selected.user.image"
+                  :alt="displayName(selected)"
+                  class="w-full h-full object-cover"
+                  @error="avatarFailed[selected._id] = true"
+                />
+                <span v-else>{{ initials(selected) }}</span>
               </div>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
@@ -501,8 +544,15 @@ const filteredMessages = computed(() => {
 
             <!-- Customer Message Bubble -->
             <div class="flex items-end gap-2.5 max-w-[85%]">
-              <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-extrabold flex-shrink-0">
-                {{ initials(selected) }}
+              <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-extrabold flex-shrink-0 overflow-hidden">
+                <img
+                  v-if="hasAvatar(selected)"
+                  :src="selected.user.image"
+                  :alt="displayName(selected)"
+                  class="w-full h-full object-cover"
+                  @error="avatarFailed[selected._id] = true"
+                />
+                <span v-else>{{ initials(selected) }}</span>
               </div>
               <div class="bg-white border border-slate-200/90 rounded-2xl rounded-bl-md px-4 py-3 shadow-sm">
                 <p class="text-[11px] font-bold text-slate-500 mb-1">
