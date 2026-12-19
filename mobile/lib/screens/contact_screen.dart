@@ -79,7 +79,7 @@ class _ContactScreenState extends State<ContactScreen> {
           'message': _msgCtrl.text.trim(),
           'source': 'mobile',
         },
-        auth: false,
+        auth: true,
       );
       if (!mounted) return;
       setState(() {

@@ -3,15 +3,19 @@ import {
   createMessage,
   getMessages,
   updateMessageStatus,
+  replyToMessage,
   deleteMessage,
+  streamMessages,
 } from '../controllers/contactController.js';
-import { protect, admin } from '../middlewares/authMiddleware.js';
+import { protect, optionalAuth, admin } from '../middlewares/authMiddleware.js';
 
 const router = express.Router();
 
-router.post('/', createMessage);
+router.get('/stream', streamMessages);
+router.post('/', optionalAuth, createMessage);
 router.get('/', protect, admin, getMessages);
 router.patch('/:id', protect, admin, updateMessageStatus);
+router.post('/:id/reply', protect, admin, replyToMessage);
 router.delete('/:id', protect, admin, deleteMessage);
 
 export default router;

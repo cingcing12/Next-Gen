@@ -1,8 +1,65 @@
+import jwt from 'jsonwebtoken';
 import ContactMessage from '../models/ContactMessage.js';
+import User from '../models/User.js';
+import { systemEvents } from '../events/systemEvents.js';
+import { notifyAdmins, notifyUser } from './notificationController.js';
+
+const USER_FIELDS = 'fullName email avatar';
+
+// @desc    SSE stream for real-time contact messages (Admin)
+// @route   GET /api/contact/stream?token=...
+// @access  Private/Admin
+export const streamMessages = async (req, res) => {
+  try {
+    const token = req.query.token;
+    if (!token) {
+      return res.status(401).json({ message: 'Not authorized, no token' });
+    }
+    const decoded = jwt.verify(String(token), process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id).select('-password');
+    if (!user || user.isBlocked || user.role !== 'admin') {
+      return res.status(401).json({ message: 'Not authorized as an admin' });
+    }
+  } catch (_) {
+    return res.status(401).json({ message: 'Not authorized, token failed' });
+  }
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+
+  const sendEvent = (event, data) => {
+    res.write(`event: ${event}\n`);
+    res.write(`data: ${JSON.stringify(data)}\n\n`);
+  };
+
+  sendEvent('connected', { ok: true });
+
+  const onCreated = (doc) => sendEvent('contact_created', doc);
+  const onUpdated = (doc) => sendEvent('contact_updated', doc);
+  const onDeleted = (payload) => sendEvent('contact_deleted', payload);
+
+  systemEvents.on('contact_created', onCreated);
+  systemEvents.on('contact_updated', onUpdated);
+  systemEvents.on('contact_deleted', onDeleted);
+
+  const heartbeat = setInterval(() => {
+    res.write(': keep-alive\n\n');
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    systemEvents.off('contact_created', onCreated);
+    systemEvents.off('contact_updated', onUpdated);
+    systemEvents.off('contact_deleted', onDeleted);
+  });
+};
 
 // @desc    Submit a contact / support message
 // @route   POST /api/contact
-// @access  Public
+// @access  Public (optionalAuth attaches user if logged in)
 export const createMessage = async (req, res) => {
   try {
     const { topic, name, phone, email, message, source } = req.body;
@@ -14,6 +71,7 @@ export const createMessage = async (req, res) => {
     }
 
     const doc = await ContactMessage.create({
+      user: req.user?._id || null,
       topic: topic?.trim() || 'General Inquiry',
       name: name.trim(),
       phone: phone?.trim() || '',
@@ -22,9 +80,31 @@ export const createMessage = async (req, res) => {
       source: source === 'web' ? 'web' : 'mobile',
     });
 
+    const populated = await ContactMessage.findById(doc._id).populate(
+      'user',
+      USER_FIELDS
+    );
+
+    systemEvents.emit('contact_created', populated);
+
+    const senderLabel = populated.user?.fullName
+      ? `${populated.user.fullName} (Account)`
+      : `${populated.name} (Guest)`;
+    const snippet =
+      populated.message.length > 60
+        ? `${populated.message.slice(0, 60)}...`
+        : populated.message;
+
+    await notifyAdmins({
+      title: `New Contact: ${populated.topic}`,
+      message: `${senderLabel}: ${snippet}`,
+      type: 'contact',
+      link: '/admin/messages',
+    });
+
     res.status(201).json({
       message: 'Message received! Our team will respond shortly.',
-      data: doc,
+      data: populated,
     });
   } catch (error) {
     res.status(500).json({ message: error.message || 'Server error' });
@@ -56,7 +136,9 @@ export const getMessages = async (req, res) => {
 
     const [messages, totalCount, newCount, readCount, repliedCount] =
       await Promise.all([
-        ContactMessage.find(filter).sort({ createdAt: -1 }),
+        ContactMessage.find(filter)
+          .populate('user', USER_FIELDS)
+          .sort({ createdAt: -1 }),
         ContactMessage.countDocuments(),
         ContactMessage.countDocuments({ status: 'new' }),
         ContactMessage.countDocuments({ status: 'read' }),
@@ -96,8 +178,60 @@ export const updateMessageStatus = async (req, res) => {
       doc.adminNote = adminNote.trim();
     }
 
-    const updated = await doc.save();
-    res.json(updated);
+    await doc.save();
+    const populated = await ContactMessage.findById(doc._id).populate(
+      'user',
+      USER_FIELDS
+    );
+    systemEvents.emit('contact_updated', populated);
+    res.json(populated);
+  } catch (error) {
+    res.status(500).json({ message: error.message || 'Server error' });
+  }
+};
+
+// @desc    Reply to a customer contact message (Admin)
+// @route   POST /api/contact/:id/reply
+// @access  Private/Admin
+export const replyToMessage = async (req, res) => {
+  try {
+    const { text } = req.body;
+    if (!text?.trim()) {
+      return res.status(400).json({ message: 'Reply message cannot be empty.' });
+    }
+
+    const doc = await ContactMessage.findById(req.params.id);
+    if (!doc) {
+      return res.status(404).json({ message: 'Message not found' });
+    }
+
+    doc.replies.push({
+      senderRole: 'admin',
+      senderName: req.user?.fullName || 'Next-Gen Support',
+      text: text.trim(),
+    });
+    doc.status = 'replied';
+    await doc.save();
+
+    const populated = await ContactMessage.findById(doc._id).populate(
+      'user',
+      USER_FIELDS
+    );
+
+    systemEvents.emit('contact_updated', populated);
+
+    // Notify logged-in customer in real time
+    if (doc.user) {
+      await notifyUser({
+        userId: doc.user,
+        title: `Support Reply: ${doc.topic}`,
+        message: text.trim(),
+        type: 'contact',
+        link: '/contact',
+      });
+    }
+
+    res.json(populated);
   } catch (error) {
     res.status(500).json({ message: error.message || 'Server error' });
   }
@@ -112,6 +246,7 @@ export const deleteMessage = async (req, res) => {
     if (!doc) {
       return res.status(404).json({ message: 'Message not found' });
     }
+    systemEvents.emit('contact_deleted', { _id: doc._id, status: doc.status });
     res.json({ message: 'Message deleted' });
   } catch (error) {
     res.status(500).json({ message: error.message || 'Server error' });

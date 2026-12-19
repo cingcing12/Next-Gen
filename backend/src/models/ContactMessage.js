@@ -1,7 +1,37 @@
 import mongoose from 'mongoose';
 
+const replySchema = new mongoose.Schema(
+  {
+    senderRole: {
+      type: String,
+      enum: ['admin', 'customer'],
+      default: 'admin',
+    },
+    senderName: {
+      type: String,
+      trim: true,
+      default: 'Admin',
+    },
+    text: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    createdAt: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  { _id: true }
+);
+
 const contactMessageSchema = new mongoose.Schema(
   {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     topic: {
       type: String,
       required: true,
@@ -42,6 +72,10 @@ const contactMessageSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: '',
+    },
+    replies: {
+      type: [replySchema],
+      default: [],
     },
   },
   { timestamps: true }

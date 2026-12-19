@@ -1,6 +1,7 @@
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import Notification from '../models/Notification.js';
+import { notifyAdmins } from './notificationController.js';
 import { systemEvents } from '../events/systemEvents.js';
 
 // @desc    Create new order
@@ -93,6 +94,15 @@ export const addOrderItems = async (req, res) => {
       message: 'Your order has been placed and is waiting for processing.',
       type: 'order',
       link: '/profile'
+    });
+
+    const shortId = createdOrder._id.toString().slice(-6).toUpperCase();
+    const customerName = req.user.fullName || req.user.email || 'A customer';
+    await notifyAdmins({
+      title: 'New Customer Order',
+      message: `${customerName} placed order #${shortId} ($${Number(totalPrice || 0).toFixed(2)})`,
+      type: 'order',
+      link: '/admin/orders',
     });
 
     res.status(201).json(createdOrder);

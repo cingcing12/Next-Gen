@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Bell, Check, Package, Info, CheckCircle2, AlertTriangle } from 'lucide-vue-next'
+import { Bell, Check, Package, Info, CheckCircle2, AlertTriangle, MessageSquare } from 'lucide-vue-next'
 import { useNotificationStore } from '../stores/notification'
 import { storeToRefs } from 'pinia'
 import { formatDistanceToNow } from 'date-fns'
@@ -15,10 +15,12 @@ const dropdownRef = ref(null)
 
 onMounted(() => {
   notificationStore.fetchNotifications()
+  notificationStore.initSSE()
   document.addEventListener('click', handleClickOutside)
 })
 
 onUnmounted(() => {
+  notificationStore.closeSSE()
   document.removeEventListener('click', handleClickOutside)
 })
 
@@ -52,6 +54,7 @@ const markAllAsRead = () => {
 const getIcon = (type) => {
   switch (type) {
     case 'order': return Package
+    case 'contact': return MessageSquare
     case 'success': return CheckCircle2
     case 'warning': return AlertTriangle
     default: return Info
@@ -61,6 +64,7 @@ const getIcon = (type) => {
 const getIconColorClass = (type) => {
   switch (type) {
     case 'order': return 'text-indigo-500 bg-indigo-50'
+    case 'contact': return 'text-emerald-600 bg-emerald-50'
     case 'success': return 'text-emerald-500 bg-emerald-50'
     case 'warning': return 'text-amber-500 bg-amber-50'
     default: return 'text-blue-500 bg-blue-50'
