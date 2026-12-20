@@ -21,6 +21,7 @@ class _WebSseConnection implements SseConnection {
 class _WebSseClient implements SseClient {
   static const _events = [
     'notification_created',
+    'order_updated',
     'user_blocked',
     'user_deleted',
   ];

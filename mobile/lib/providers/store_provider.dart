@@ -215,6 +215,15 @@ class StoreProvider extends ChangeNotifier {
                   notifyListeners();
                   onNotificationReceived?.call(decoded);
                 }
+              } else if (eventName == 'order_updated') {
+                final id = (decoded['_id'] ?? '').toString();
+                final idx = myOrders.indexWhere((o) => (o['_id'] ?? '').toString() == id);
+                if (idx != -1) {
+                  myOrders[idx] = {...myOrders[idx], ...decoded};
+                  notifyListeners();
+                } else if (id.isNotEmpty) {
+                  fetchMyOrders();
+                }
               } else if (eventName == 'user_blocked') {
                 onForceLogout?.call('Your account has been blocked by an administrator.');
               } else if (eventName == 'user_deleted') {

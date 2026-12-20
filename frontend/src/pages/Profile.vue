@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useUIStore } from '../stores/ui'
+import { useSystemStore } from '../stores/system'
 import {
   User,
   Mail,
@@ -46,6 +47,7 @@ const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
 const ui = useUIStore()
+const systemStore = useSystemStore()
 
 // Active Tab ('profile', 'orders', 'security', 'address')
 const activeTab = ref('orders') // default to orders or profile if user has orders
@@ -266,7 +268,7 @@ const handleOrderUpdated = (e) => {
 
   const idx = orders.value.findIndex(o => String(o._id) === String(updated._id))
   if (idx !== -1) {
-    orders.value[idx] = { ...orders.value[idx], ...updated }
+    orders.value.splice(idx, 1, { ...orders.value[idx], ...updated })
   } else {
     fetchOrders()
   }
@@ -290,6 +292,7 @@ onMounted(() => {
   if (route.query.tab) {
     activeTab.value = route.query.tab
   }
+  systemStore.initSSE()
   fetchProfile()
   fetchOrders()
 

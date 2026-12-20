@@ -1,7 +1,6 @@
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
-import Notification from '../models/Notification.js';
-import { notifyAdmins } from './notificationController.js';
+import { notifyAdmins, notifyUser } from './notificationController.js';
 import { recordAdminLog } from './adminLogController.js';
 import { systemEvents } from '../events/systemEvents.js';
 
@@ -149,8 +148,8 @@ export const updateOrderToDispatched = async (req, res) => {
     const updatedOrder = await order.save();
     systemEvents.emit('order_updated', updatedOrder);
 
-    await Notification.create({
-      user: order.user,
+    await notifyUser({
+      userId: order.user,
       title: 'Order Dispatched',
       message: `Package handed over to ${updatedOrder.deliveryCompany || 'delivery branch'}.`,
       type: 'info',
@@ -190,12 +189,12 @@ export const updateOrderToDelivered = async (req, res) => {
       const updatedOrder = await order.save();
       systemEvents.emit('order_updated', updatedOrder);
       
-      await Notification.create({
-        user: order.user,
+      await notifyUser({
+        userId: order.user,
         title: 'Order Delivered',
         message: 'Your order has been marked as delivered. Enjoy!',
         type: 'success',
-        link: '/profile'
+        link: '/profile',
       });
 
       const shortId = updatedOrder._id.toString().slice(-6).toUpperCase();
@@ -331,12 +330,12 @@ export const updateOrderToPaid = async (req, res) => {
       const updatedOrder = await order.save();
       systemEvents.emit('order_updated', updatedOrder);
 
-      await Notification.create({
-        user: order.user,
+      await notifyUser({
+        userId: order.user,
         title: 'Payment Confirmed',
         message: 'Your Bakong payment has been successfully verified.',
         type: 'success',
-        link: '/profile'
+        link: '/profile',
       });
 
       if (req.user?.role === 'admin') {

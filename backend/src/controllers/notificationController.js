@@ -103,9 +103,18 @@ export const streamNotifications = async (req, res) => {
     }
   };
 
+  const onOrderUpdated = (data) => {
+    const orderUserId = typeof data?.user === 'object' ? data?.user?._id?.toString() : data?.user?.toString();
+    if (orderUserId === userId) {
+      res.write('event: order_updated\n');
+      res.write(`data: ${JSON.stringify(data)}\n\n`);
+    }
+  };
+
   systemEvents.on('notification_created', onNotification);
   systemEvents.on('user_blocked', onUserBlocked);
   systemEvents.on('user_deleted', onUserDeleted);
+  systemEvents.on('order_updated', onOrderUpdated);
 
   const heartbeat = setInterval(() => {
     res.write(': keep-alive\n\n');
@@ -116,6 +125,7 @@ export const streamNotifications = async (req, res) => {
     systemEvents.off('notification_created', onNotification);
     systemEvents.off('user_blocked', onUserBlocked);
     systemEvents.off('user_deleted', onUserDeleted);
+    systemEvents.off('order_updated', onOrderUpdated);
   });
 };
 
