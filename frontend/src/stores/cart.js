@@ -14,29 +14,33 @@ export const useCartStore = defineStore('cart', {
     toggleCart() {
       this.isOpen = !this.isOpen;
     },
-    addToCart(product, qty = 1, size = null, color = null) {
+    addToCart(product, qty = 1, size = null, color = null, options = {}) {
+      const { throwIfMaxed = true } = options;
       let maxStock = product.stock || 0;
       let basePrice = product.price;
 
       let variantImage = '';
-      if (color && product.colorVariants) {
+      if (color && product.colorVariants?.length) {
         const variant = product.colorVariants.find(v => v.color.toLowerCase() === color.toLowerCase());
         if (variant) {
-          if (variant.sizeVariants && size) {
-            // New schema: per-size stock
-            const sv = variant.sizeVariants.find(s => s.size === size);
-            maxStock = sv ? sv.stock : 0;
-            if (sv && sv.price !== undefined && sv.price !== null && sv.price > 0) {
-              basePrice = sv.price;
-            }
-            if (sv && sv.images && sv.images.length > 0) {
-              variantImage = sv.images[0];
-            } else if (sv && sv.image) {
-              variantImage = sv.image;
+          if (variant.sizeVariants && variant.sizeVariants.length > 0) {
+            if (size) {
+              const sv = variant.sizeVariants.find(s => s.size === size);
+              maxStock = sv ? (Number(sv.stock) || 0) : 0;
+              if (sv && sv.price !== undefined && sv.price !== null && sv.price > 0) {
+                basePrice = sv.price;
+              }
+              if (sv && sv.images && sv.images.length > 0) {
+                variantImage = sv.images[0];
+              } else if (sv && sv.image) {
+                variantImage = sv.image;
+              }
+            } else {
+              maxStock = variant.sizeVariants.reduce((sum, s) => sum + (Number(s.stock) || 0), 0);
             }
           } else if (variant.stock !== undefined) {
             // Old schema fallback
-            maxStock = variant.stock;
+            maxStock = Number(variant.stock) || 0;
           }
           if (!variantImage) {
             if (variant.images && variant.images.length > 0) variantImage = variant.images[0];
@@ -52,14 +56,23 @@ export const useCartStore = defineStore('cart', {
       let price = product.discount > 0 ? basePrice * (1 - product.discount / 100) : basePrice;
       
       let qtyToTrack = qty;
+      let capped = false;
       const existingItem = this.items.find(
         (item) => item.product === product._id && item.size === size && item.color === color
       );
 
       if (existingItem) {
+        if (existingItem.qty >= maxStock) {
+          if (throwIfMaxed) {
+            throw new Error(`Only ${maxStock} in stock — already in your cart`);
+          }
+          return { addedQty: 0, totalQty: existingItem.qty, maxStock, capped: true };
+        }
+
         if (existingItem.qty + qty > maxStock) {
            qtyToTrack = maxStock - existingItem.qty;
            existingItem.qty = maxStock;
+           capped = true;
         } else {
            existingItem.qty += qty;
            qtyToTrack = qty;
@@ -70,7 +83,12 @@ export const useCartStore = defineStore('cart', {
         // Update image just in case
         existingItem.image = variantImage || existingItem.image;
       } else {
-        qtyToTrack = qty > maxStock ? maxStock : qty;
+        if (qty > maxStock) {
+          qtyToTrack = maxStock;
+          capped = true;
+        } else {
+          qtyToTrack = qty;
+        }
         this.items.push({
           product: product._id,
           name: product.name,
@@ -92,6 +110,13 @@ export const useCartStore = defineStore('cart', {
           // Ignore errors for analytics tracking
         }
       }
+
+      return {
+        addedQty: qtyToTrack,
+        totalQty: existingItem ? existingItem.qty : qtyToTrack,
+        maxStock,
+        capped
+      };
     },
     removeFromCart(index) {
       const item = this.items[index];

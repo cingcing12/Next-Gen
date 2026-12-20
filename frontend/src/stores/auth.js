@@ -19,6 +19,13 @@ export const useAuthStore = defineStore('auth', {
     },
     async login(email, password) {
       const response = await api.post('/users/login', { email, password })
+      if (!response.data?.twoFactorRequired && response.data?.token) {
+        this.setCredentials(response.data)
+      }
+      return response.data
+    },
+    async verify2FA(userId, token) {
+      const response = await api.post('/users/verify-2fa', { userId, token })
       this.setCredentials(response.data)
       return response.data
     },
@@ -29,7 +36,9 @@ export const useAuthStore = defineStore('auth', {
     },
     async loginWithGoogle(credential) {
       const response = await api.post('/users/google', { credential })
-      this.setCredentials(response.data)
+      if (!response.data?.twoFactorRequired && response.data?.token) {
+        this.setCredentials(response.data)
+      }
       return response.data
     },
     logout() {

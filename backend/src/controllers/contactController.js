@@ -3,6 +3,7 @@ import ContactMessage from '../models/ContactMessage.js';
 import User from '../models/User.js';
 import { systemEvents } from '../events/systemEvents.js';
 import { notifyAdmins, notifyUser } from './notificationController.js';
+import { recordAdminLog } from './adminLogController.js';
 
 const USER_FIELDS = 'fullName email image';
 
@@ -184,6 +185,15 @@ export const updateMessageStatus = async (req, res) => {
       USER_FIELDS
     );
     systemEvents.emit('contact_updated', populated);
+    await recordAdminLog({
+      req,
+      action: 'update',
+      resource: 'message',
+      targetId: populated._id,
+      targetLabel: populated.name,
+      summary: `Updated message from "${populated.name}" (${populated.status})`,
+      details: { topic: populated.topic, status: populated.status },
+    });
     res.json(populated);
   } catch (error) {
     res.status(500).json({ message: error.message || 'Server error' });
@@ -231,6 +241,16 @@ export const replyToMessage = async (req, res) => {
       });
     }
 
+    await recordAdminLog({
+      req,
+      action: 'update',
+      resource: 'message',
+      targetId: populated._id,
+      targetLabel: populated.name,
+      summary: `Replied to "${populated.name}" on "${populated.topic}"`,
+      details: { reply: text.trim() },
+    });
+
     res.json(populated);
   } catch (error) {
     res.status(500).json({ message: error.message || 'Server error' });
@@ -247,6 +267,14 @@ export const deleteMessage = async (req, res) => {
       return res.status(404).json({ message: 'Message not found' });
     }
     systemEvents.emit('contact_deleted', { _id: doc._id, status: doc.status });
+    await recordAdminLog({
+      req,
+      action: 'delete',
+      resource: 'message',
+      targetId: doc._id,
+      targetLabel: doc.name,
+      summary: `Deleted message from "${doc.name}" (${doc.topic})`,
+    });
     res.json({ message: 'Message deleted' });
   } catch (error) {
     res.status(500).json({ message: error.message || 'Server error' });

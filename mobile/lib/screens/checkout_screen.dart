@@ -2,7 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../providers/auth_provider.dart';
@@ -38,6 +43,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   String? _md5;
   Uint8List? _qrBytes;
   double _finalPaidAmount = 0;
+  final GlobalKey _qrBoundaryKey = GlobalKey();
+  bool _downloadingQr = false;
   Map<String, dynamic>? _confirmedOrder;
 
   Timer? _pollTimer;
@@ -212,6 +219,67 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _pollTimer?.cancel();
     _countdownTimer?.cancel();
     setState(() => _step = 1);
+  }
+
+  Future<void> _downloadQr(double total) async {
+    if (_qrBytes == null || _downloadingQr) return;
+    setState(() => _downloadingQr = true);
+    try {
+      final boundary =
+          _qrBoundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      Uint8List qrPngBytes = _qrBytes!;
+      if (boundary != null) {
+        final image = await boundary.toImage(pixelRatio: 3.0);
+        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (byteData != null) {
+          qrPngBytes = byteData.buffer.asUint8List();
+        }
+      }
+
+      final doc = pw.Document();
+      final qrImage = pw.MemoryImage(qrPngBytes);
+
+      doc.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a5,
+          margin: const pw.EdgeInsets.all(24),
+          build: (ctx) => pw.Center(
+            child: pw.Column(
+              mainAxisSize: pw.MainAxisSize.min,
+              children: [
+                pw.Text(
+                  'NEXT-GEN STREETWEAR',
+                  style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
+                ),
+                pw.SizedBox(height: 4),
+                pw.Text(
+                  'Bakong KHQR Payment',
+                  style: const pw.TextStyle(fontSize: 11, color: PdfColors.grey700),
+                ),
+                pw.SizedBox(height: 16),
+                pw.Image(qrImage, width: 220, height: 220),
+                pw.SizedBox(height: 14),
+                pw.Text(
+                  'Total: \$${total.toStringAsFixed(2)}',
+                  style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final pdfBytes = await doc.save();
+      await Printing.sharePdf(
+        bytes: pdfBytes,
+        filename: 'NextGen_KHQR_${DateTime.now().millisecondsSinceEpoch}.pdf',
+      );
+      if (mounted) _showSnack('QR code ready to save');
+    } catch (e) {
+      if (mounted) _showSnack('Could not download QR: $e', isError: true);
+    } finally {
+      if (mounted) setState(() => _downloadingQr = false);
+    }
   }
 
   @override
@@ -716,27 +784,56 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppColors.border),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: _qrBytes != null
-                    ? Image.memory(_qrBytes!, width: 210, height: 210)
-                    : const SizedBox(
-                        width: 210,
-                        height: 210,
-                        child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+              RepaintBoundary(
+                key: _qrBoundaryKey,
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.border),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
                       ),
+                    ],
+                  ),
+                  child: _qrBytes != null
+                      ? SizedBox(
+                          width: 210,
+                          height: 210,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Image.memory(_qrBytes!, width: 210, height: 210),
+                              // Center NEXT-GEN STREETWEAR Logo Badge inside QR
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: AppColors.border, width: 1.5),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.12),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: const BrandLogo(titleSize: 10),
+                              ),
+                            ],
+                          ),
+                        )
+                      : const SizedBox(
+                          width: 210,
+                          height: 210,
+                          child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+                        ),
+                ),
               ),
               Positioned(
                 top: -10,
@@ -759,7 +856,27 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ],
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: 238,
+            child: OutlinedButton.icon(
+              onPressed: (_qrBytes == null || _downloadingQr) ? null : () => _downloadQr(total),
+              icon: _downloadingQr
+                  ? const SizedBox(
+                      width: 15,
+                      height: 15,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                    )
+                  : const Icon(Icons.download_rounded, size: 17),
+              label: Text(_downloadingQr ? 'Preparing QR...' : 'Download QR'),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
 
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),

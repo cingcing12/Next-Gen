@@ -37,11 +37,20 @@ onMounted(async () => {
   await systemStore.fetchConfig()
 })
 
+const shuffleWeights = ref({})
+
 const featuredProducts = computed(() => {
   const count = systemStore.config?.featuredProductCount || 4
-  return [...productStore.products]
-    .filter(p => p.isPublished !== false)
-    .sort(() => Math.random() - 0.5)
+  const published = productStore.products.filter(p => p.isPublished !== false)
+
+  for (const p of published) {
+    if (shuffleWeights.value[p._id] === undefined) {
+      shuffleWeights.value[p._id] = Math.random()
+    }
+  }
+
+  return [...published]
+    .sort((a, b) => (shuffleWeights.value[a._id] ?? 0) - (shuffleWeights.value[b._id] ?? 0))
     .slice(0, count)
 })
 </script>

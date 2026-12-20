@@ -124,6 +124,34 @@ const fetchProducts = async () => {
   }
 }
 
+const handleProductUpdated = (event) => {
+  const updated = event?.detail
+  if (!updated || !updated._id) return
+
+  if (updated.deleted) {
+    rawProducts.value = rawProducts.value.filter(p => p._id !== updated._id)
+    return
+  }
+
+  const idx = rawProducts.value.findIndex(p => p._id === updated._id)
+  if (idx !== -1) {
+    rawProducts.value[idx] = {
+      ...updated,
+      _randomWeight: rawProducts.value[idx]._randomWeight ?? Math.random()
+    }
+  } else {
+    const matchesCat =
+      category.value === 'all' ||
+      updated.category?.toLowerCase() === category.value.toLowerCase()
+    const matchesSub =
+      subCategory.value === 'all' ||
+      updated.subCategory?.toLowerCase() === subCategory.value.toLowerCase()
+    if (matchesCat && matchesSub) {
+      rawProducts.value.unshift({ ...updated, _randomWeight: Math.random() })
+    }
+  }
+}
+
 // Synced query search param from navbar
 onMounted(() => {
   if (route.query.q) {
@@ -131,11 +159,11 @@ onMounted(() => {
   }
   fetchProducts()
   categoryStore.fetchCategories()
-  window.addEventListener('system:product_updated', fetchProducts)
+  window.addEventListener('system:product_updated', handleProductUpdated)
 })
 
 onUnmounted(() => {
-  window.removeEventListener('system:product_updated', fetchProducts)
+  window.removeEventListener('system:product_updated', handleProductUpdated)
 })
 
 watch(() => route.query.q, (newQ) => {
@@ -274,28 +302,33 @@ const clearAllFilters = () => {
     
     <!-- Clean Page Header & Breadcrumbs -->
     <div class="bg-white border-b border-slate-200/80">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-5 sm:pb-8">
-        <nav class="flex items-center gap-1.5 text-xs text-slate-400 mb-3">
-          <router-link to="/" class="hover:text-slate-900 transition-colors">Home</router-link>
-          <ChevronRight class="w-3.5 h-3.5 text-slate-300" />
-          <router-link to="/shop" class="hover:text-slate-900 transition-colors">Shop</router-link>
-          <template v-if="category !== 'all'">
-            <ChevronRight class="w-3.5 h-3.5 text-slate-300" />
-            <span
-              :class="subCategory === 'all' ? 'text-slate-900 font-medium capitalize' : 'hover:text-slate-900 cursor-pointer capitalize'"
-              @click="subCategory !== 'all' && navigateToCategory(category)"
-            >
-              {{ category }}
-            </span>
-          </template>
-          <template v-if="subCategory !== 'all'">
-            <ChevronRight class="w-3.5 h-3.5 text-slate-300" />
-            <span class="text-slate-900 font-medium capitalize">
-              {{ subCategory }}
-            </span>
-          </template>
-        </nav>
+      <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4 border-b border-slate-100 flex items-center text-[10px] sm:text-sm text-slate-500">
+        <router-link to="/" class="hover:text-indigo-600 transition-colors">Home</router-link>
+        <ChevronRight class="w-3 h-3 sm:w-4 sm:h-4 mx-1 sm:mx-2 text-slate-400" />
+        <router-link
+          to="/shop"
+          :class="category === 'all' ? 'text-slate-900 font-medium' : 'hover:text-indigo-600 transition-colors'"
+        >
+          Shop
+        </router-link>
+        <template v-if="category !== 'all'">
+          <ChevronRight class="w-3 h-3 sm:w-4 sm:h-4 mx-1 sm:mx-2 text-slate-400" />
+          <span
+            :class="subCategory === 'all' ? 'text-slate-900 capitalize truncate' : 'hover:text-indigo-600 transition-colors cursor-pointer capitalize'"
+            @click="subCategory !== 'all' && navigateToCategory(category)"
+          >
+            {{ category }}
+          </span>
+        </template>
+        <template v-if="subCategory !== 'all'">
+          <ChevronRight class="w-3 h-3 sm:w-4 sm:h-4 mx-1 sm:mx-2 text-slate-400" />
+          <span class="text-slate-900 capitalize truncate">
+            {{ subCategory }}
+          </span>
+        </template>
+      </nav>
 
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
         <div class="flex items-baseline justify-between gap-4">
           <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight capitalize">
             {{ category !== 'all' ? category : 'All Products' }}
@@ -382,7 +415,7 @@ const clearAllFilters = () => {
           >
             <SlidersHorizontal class="w-3.5 h-3.5" />
             <span>Filters</span>
-            <span v-if="activeFilterCount > 0" class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-semibold leading-none">
+            <span v-if="activeFilterCount > 0" class="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-semibold leading-none">
               {{ activeFilterCount }}
             </span>
           </button>
@@ -391,11 +424,11 @@ const clearAllFilters = () => {
           <button
             @click="isDesktopFilterOpen = !isDesktopFilterOpen"
             class="hidden lg:inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer shrink-0"
-            :class="isDesktopFilterOpen ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-800 border-slate-200 hover:border-slate-400'"
+            :class="isDesktopFilterOpen ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-600/20' : 'bg-white text-slate-800 border-slate-200 hover:border-slate-400'"
           >
             <SlidersHorizontal class="w-3.5 h-3.5" />
             <span>{{ isDesktopFilterOpen ? 'Hide Filters' : 'Filters' }}</span>
-            <span v-if="activeFilterCount > 0 && !isDesktopFilterOpen" class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-semibold leading-none">
+            <span v-if="activeFilterCount > 0 && !isDesktopFilterOpen" class="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-semibold leading-none">
               {{ activeFilterCount }}
             </span>
           </button>
@@ -406,7 +439,7 @@ const clearAllFilters = () => {
               v-model="searchQuery"
               type="text"
               placeholder="Search products..."
-              class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none transition-all placeholder:text-slate-400"
+              class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 outline-none transition-all placeholder:text-slate-400"
             />
             <button
               v-if="searchQuery"
@@ -424,7 +457,7 @@ const clearAllFilters = () => {
             <span class="text-xs text-slate-500 hidden md:inline">Sort:</span>
             <select
               v-model="sortBy"
-              class="bg-white border border-slate-200 text-slate-800 text-xs font-medium rounded-lg px-3 py-2 outline-none focus:border-slate-900 cursor-pointer"
+              class="bg-white border border-slate-200 text-slate-800 text-xs font-medium rounded-lg px-3 py-2 outline-none focus:border-blue-500 cursor-pointer"
             >
               <option value="featured">Featured</option>
               <option value="price-low">Price: Low to High</option>
@@ -438,7 +471,7 @@ const clearAllFilters = () => {
           <div class="hidden md:flex items-center p-0.5 bg-white rounded-lg border border-slate-200">
             <button
               @click="gridCols = 3"
-              :class="gridCols === 3 ? 'bg-slate-900 text-white' : 'text-slate-400 hover:text-slate-800'"
+              :class="gridCols === 3 ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-800'"
               class="p-1.5 rounded-md transition-colors cursor-pointer"
               title="3 Columns Grid"
             >
@@ -446,7 +479,7 @@ const clearAllFilters = () => {
             </button>
             <button
               @click="gridCols = 4"
-              :class="gridCols === 4 ? 'bg-slate-900 text-white' : 'text-slate-400 hover:text-slate-800'"
+              :class="gridCols === 4 ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-800'"
               class="p-1.5 rounded-md transition-colors cursor-pointer"
               title="4 Columns Grid"
             >
@@ -496,7 +529,7 @@ const clearAllFilters = () => {
               <div class="space-y-1">
                 <button
                   @click="navigateToCategory('all')"
-                  :class="category === 'all' ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
+                  :class="category === 'all' ? 'bg-blue-600 text-white font-semibold shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
                   class="w-full text-left px-3 py-2 rounded-lg text-xs transition flex items-center justify-between cursor-pointer"
                 >
                   <span>All Categories</span>
@@ -507,7 +540,7 @@ const clearAllFilters = () => {
                   v-for="cat in categories"
                   :key="cat"
                   @click="navigateToCategory(cat)"
-                  :class="category.toLowerCase() === cat.toLowerCase() ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
+                  :class="category.toLowerCase() === cat.toLowerCase() ? 'bg-blue-600 text-white font-semibold shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
                   class="w-full text-left px-3 py-2 rounded-lg text-xs transition flex items-center justify-between capitalize cursor-pointer"
                 >
                   <span>{{ cat }}</span>
@@ -523,7 +556,7 @@ const clearAllFilters = () => {
                     v-for="sub in subCategories"
                     :key="sub"
                     @click="navigateToSubCategory(sub)"
-                    :class="subCategory.toLowerCase() === sub.toLowerCase() ? 'bg-slate-900 text-white font-semibold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                    :class="subCategory.toLowerCase() === sub.toLowerCase() ? 'bg-blue-600 text-white font-semibold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
                     class="px-2.5 py-1 rounded-md text-xs transition capitalize cursor-pointer"
                   >
                     {{ sub }}
@@ -540,7 +573,7 @@ const clearAllFilters = () => {
                   v-for="range in priceRanges"
                   :key="range.id"
                   class="flex items-center justify-between p-2 rounded-lg text-xs cursor-pointer transition"
-                  :class="selectedPriceRange === range.id ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-50'"
+                  :class="selectedPriceRange === range.id ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-600 hover:bg-slate-50'"
                 >
                   <div class="flex items-center gap-2">
                     <input
@@ -548,7 +581,7 @@ const clearAllFilters = () => {
                       name="price-range"
                       :value="range.id"
                       v-model="selectedPriceRange"
-                      class="accent-slate-900 cursor-pointer"
+                      class="accent-blue-600 cursor-pointer"
                     />
                     <span>{{ range.label }}</span>
                   </div>
@@ -572,7 +605,7 @@ const clearAllFilters = () => {
                   @click="selectedColor = (selectedColor === col.name ? '' : col.name)"
                   :title="col.name"
                   class="flex flex-col items-center gap-1 p-1.5 rounded-lg border transition cursor-pointer group"
-                  :class="selectedColor === col.name ? 'border-slate-900 bg-slate-50' : 'border-slate-100 hover:border-slate-300'"
+                  :class="selectedColor === col.name ? 'border-blue-600 bg-blue-50/60' : 'border-slate-100 hover:border-slate-300'"
                 >
                   <span
                     class="w-6 h-6 rounded-full border border-slate-300/80 flex items-center justify-center transition-transform group-hover:scale-105"
@@ -600,7 +633,7 @@ const clearAllFilters = () => {
                   type="button"
                   @click="selectedSize = (selectedSize === sz ? '' : sz)"
                   class="py-2 text-xs font-semibold rounded-lg border transition cursor-pointer"
-                  :class="selectedSize === sz ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'"
+                  :class="selectedSize === sz ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'"
                 >
                   {{ sz }}
                 </button>
@@ -614,7 +647,7 @@ const clearAllFilters = () => {
                 <input
                   type="checkbox"
                   v-model="onlyInStock"
-                  class="w-4 h-4 accent-slate-900 border-slate-300 rounded cursor-pointer"
+                  class="w-4 h-4 accent-blue-600 border-slate-300 rounded cursor-pointer"
                 />
               </label>
             </div>
@@ -654,7 +687,7 @@ const clearAllFilters = () => {
             </p>
             <button
               @click="clearAllFilters"
-              class="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition cursor-pointer"
+              class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition cursor-pointer"
             >
               <RotateCcw class="w-3.5 h-3.5" />
               <span>Reset Filters</span>
@@ -712,7 +745,7 @@ const clearAllFilters = () => {
           <div class="space-y-1">
             <button
               @click="navigateToCategory('all'); isMobileFilterOpen = false"
-              :class="category === 'all' ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600'"
+              :class="category === 'all' ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600'"
               class="w-full text-left px-3 py-2 rounded-lg text-xs transition"
             >
               All Categories
@@ -721,7 +754,7 @@ const clearAllFilters = () => {
               v-for="cat in categories"
               :key="cat"
               @click="navigateToCategory(cat); isMobileFilterOpen = false"
-              :class="category.toLowerCase() === cat.toLowerCase() ? 'bg-slate-900 text-white font-semibold' : 'text-slate-600'"
+              :class="category.toLowerCase() === cat.toLowerCase() ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600'"
               class="w-full text-left px-3 py-2 rounded-lg text-xs transition capitalize"
             >
               {{ cat }}
@@ -743,7 +776,7 @@ const clearAllFilters = () => {
                 name="mobile-price"
                 :value="range.id"
                 v-model="selectedPriceRange"
-                class="accent-slate-900"
+                class="accent-blue-600"
               />
               <span>{{ range.label }}</span>
             </label>
@@ -759,7 +792,7 @@ const clearAllFilters = () => {
               :key="col.name"
               @click="selectedColor = (selectedColor === col.name ? '' : col.name)"
               class="flex flex-col items-center gap-1 p-1 rounded-lg border text-[10px]"
-              :class="selectedColor === col.name ? 'border-slate-900 bg-slate-50 font-semibold' : 'border-slate-200'"
+              :class="selectedColor === col.name ? 'border-blue-600 bg-blue-50/60 font-semibold' : 'border-slate-200'"
             >
               <span class="w-5 h-5 rounded-full border" :style="{ backgroundColor: col.hex }"></span>
               <span>{{ col.name }}</span>
@@ -777,7 +810,7 @@ const clearAllFilters = () => {
         </button>
         <button
           @click="isMobileFilterOpen = false"
-          class="flex-1 py-2.5 text-center text-xs font-semibold text-white bg-slate-900 rounded-lg"
+          class="flex-1 py-2.5 text-center text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
         >
           View Results
         </button>

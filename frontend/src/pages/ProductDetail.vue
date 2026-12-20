@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Star, ShieldCheck, MapPin, Check, Heart, ChevronRight, ChevronDown, ChevronUp, ThumbsUp, MessageSquare, Send, Sparkles, UserCheck, Award, ArrowRight } from 'lucide-vue-next'
+import { Star, ShieldCheck, MapPin, Check, Heart, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, ThumbsUp, MessageSquare, Send, UserCheck, Award, ArrowRight, X, ZoomIn, ZoomOut } from 'lucide-vue-next'
 import { useCartStore } from '../stores/cart'
 import { useWishlistStore } from '../stores/wishlist'
 import { useAuthStore } from '../stores/auth'
@@ -24,6 +24,48 @@ const selectedImage = ref(0)
 const selectedSize = ref('')
 const selectedColor = ref('')
 const quantity = ref(1)
+
+const isPreviewOpen = ref(false)
+const previewZoomed = ref(false)
+
+const openPreview = () => {
+  previewZoomed.value = false
+  isPreviewOpen.value = true
+}
+
+const closePreview = () => {
+  isPreviewOpen.value = false
+  previewZoomed.value = false
+}
+
+const prevPreviewImage = () => {
+  const len = activeGalleryImages.value?.length || 0
+  if (len <= 1) return
+  previewZoomed.value = false
+  selectedImage.value = (selectedImage.value - 1 + len) % len
+}
+
+const nextPreviewImage = () => {
+  const len = activeGalleryImages.value?.length || 0
+  if (len <= 1) return
+  previewZoomed.value = false
+  selectedImage.value = (selectedImage.value + 1) % len
+}
+
+const handlePreviewKeydown = (e) => {
+  if (!isPreviewOpen.value) return
+  if (e.key === 'Escape') closePreview()
+  else if (e.key === 'ArrowLeft') prevPreviewImage()
+  else if (e.key === 'ArrowRight') nextPreviewImage()
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handlePreviewKeydown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handlePreviewKeydown)
+})
 
 const reviewRating = ref(5)
 const hoverRating = ref(0)
@@ -303,9 +345,18 @@ const addToCart = async () => {
     return
   }
   isAddingToCart.value = true
-  cartStore.addToCart(product.value, quantity.value, selectedSize.value, selectedColor.value)
-  ui.toast('Added to cart!', 'success')
-  setTimeout(() => { isAddingToCart.value = false }, 1000)
+  try {
+    const res = cartStore.addToCart(product.value, quantity.value, selectedSize.value, selectedColor.value)
+    if (res?.capped) {
+      ui.toast(`Added ${res.addedQty} more (max stock of ${res.maxStock} reached)`, 'info')
+    } else {
+      ui.toast('Added to cart!', 'success')
+    }
+  } catch (err) {
+    ui.toast(err.message || 'Failed to add to cart', 'error')
+  } finally {
+    setTimeout(() => { isAddingToCart.value = false }, 600)
+  }
 }
 
 const buyNow = () => {
@@ -330,7 +381,7 @@ const buyNow = () => {
   }
 
   try {
-    cartStore.addToCart(product.value, quantity.value, selectedSize.value, selectedColor.value)
+    cartStore.addToCart(product.value, quantity.value, selectedSize.value, selectedColor.value, { throwIfMaxed: false })
     router.push('/checkout')
   } catch (err) {
     ui.toast(err.message || 'Failed to process order', 'error')
@@ -518,10 +569,21 @@ const isReviewsExpanded = ref(false)
               </button>
             </div>
             
-            <div class="flex-grow rounded-2xl sm:rounded-3xl overflow-hidden bg-slate-100 aspect-[4/5] lg:aspect-auto lg:h-[620px] relative border border-slate-100 shadow-sm">
+            <div
+              @click="openPreview"
+              class="flex-grow rounded-2xl sm:rounded-3xl overflow-hidden bg-slate-100 aspect-[4/5] lg:aspect-auto lg:h-[620px] relative border border-slate-100 shadow-sm cursor-zoom-in group"
+            >
               <transition name="fade">
-                <img :key="selectedImage" :src="activeGalleryImages[selectedImage] || activeGalleryImages[0]" class="absolute inset-0 w-full h-full object-cover object-center transition-all duration-200" alt="Product image" />
+                <img :key="selectedImage" :src="activeGalleryImages[selectedImage] || activeGalleryImages[0]" class="absolute inset-0 w-full h-full object-cover object-center transition-all duration-300 group-hover:scale-[1.02]" alt="Product image" />
               </transition>
+              <button
+                type="button"
+                @click.stop="openPreview"
+                class="absolute bottom-3 right-3 p-2.5 rounded-xl bg-black/50 hover:bg-black/70 text-white backdrop-blur-sm transition opacity-90 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
+                title="Preview image"
+              >
+                <ZoomIn class="w-4 h-4" />
+              </button>
             </div>
           </div>
 
@@ -644,7 +706,7 @@ const isReviewsExpanded = ref(false)
               v-if="maxAvailableStock > 0"
               type="button"
               @click="buyNow"
-              class="w-full mt-3 py-3 sm:py-3.5 px-6 rounded-lg sm:rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-sm sm:text-base font-semibold transition-all cursor-pointer"
+              class="w-full mt-3 py-3 sm:py-3.5 px-6 rounded-lg sm:rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm sm:text-base font-semibold shadow-lg shadow-blue-600/25 transition-all cursor-pointer"
             >
               Buy Now
             </button>
@@ -666,26 +728,22 @@ const isReviewsExpanded = ref(false)
         <!-- Section Header -->
         <div 
           @click="isReviewsExpanded = !isReviewsExpanded"
-          class="flex flex-col md:flex-row md:items-center justify-between mb-4 sm:mb-8 pb-4 sm:pb-6 border-b border-slate-100 gap-3 sm:gap-4 cursor-pointer group select-none"
+          class="flex items-center justify-between mb-4 sm:mb-8 pb-4 sm:pb-5 border-b border-slate-100 gap-4 cursor-pointer group select-none"
         >
-          <div>
-            <div class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/60 mb-1.5 sm:mb-2 transition-colors group-hover:bg-amber-100">
-              <Sparkles class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500" />
-              Customer Feedback
+          <div class="flex items-center gap-3 sm:gap-4 flex-wrap">
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+              Reviews
+              <span class="text-slate-400 font-semibold ml-1">({{ product.reviews?.length || 0 }})</span>
+            </h2>
+            <div v-if="product.reviews?.length" class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700">
+              <Star class="w-4 h-4 text-amber-400 fill-amber-400" />
+              <span>{{ averageRating }}</span>
             </div>
-            <h2 class="text-xl sm:text-3xl font-extrabold text-slate-900 tracking-tight transition-colors group-hover:text-indigo-600">Customer Ratings & Reviews</h2>
-            <p class="text-[10px] sm:text-sm text-slate-500 mt-0.5 sm:mt-1">Real feedback from verified Next-Gen shoppers</p>
           </div>
 
-          <div class="flex items-center gap-3 sm:gap-4">
-            <div class="flex items-center gap-2 sm:gap-3">
-              <span class="text-[10px] sm:text-sm text-slate-500 font-medium">Total Reviews:</span>
-              <span class="px-2 sm:px-3 py-0.5 sm:py-1 bg-slate-900 text-white rounded-full text-[10px] sm:text-xs font-bold shadow-sm">{{ product.reviews?.length || 0 }}</span>
-            </div>
-            <div class="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-full bg-slate-50 text-slate-500 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors border border-slate-100 group-hover:border-indigo-100">
-              <ChevronUp v-if="isReviewsExpanded" class="w-4 h-4 sm:w-5 sm:h-5" />
-              <ChevronDown v-else class="w-4 h-4 sm:w-5 sm:h-5" />
-            </div>
+          <div class="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-lg bg-slate-100/80 text-slate-600 group-hover:bg-slate-200/80 group-hover:text-slate-900 transition-colors">
+            <ChevronUp v-if="isReviewsExpanded" class="w-4 h-4" />
+            <ChevronDown v-else class="w-4 h-4" />
           </div>
         </div>
         
@@ -948,22 +1006,15 @@ const isReviewsExpanded = ref(false)
       </div>
 
       <!-- Related Products Section -->
-      <div v-if="relatedProducts && relatedProducts.length > 0" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-slate-200">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
-          <div>
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/60 mb-2">
-              <Sparkles class="w-3.5 h-3.5 text-indigo-600" />
-              Curated For You
-            </div>
-            <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight">Related Products</h2>
-            <p class="text-sm text-slate-500 mt-1">Explore similar styles and trending items in {{ product.category }}</p>
-          </div>
+      <div v-if="relatedProducts && relatedProducts.length > 0" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 border-t border-slate-200">
+        <div class="flex items-baseline justify-between mb-6 sm:mb-8 gap-4">
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">You May Also Like</h2>
 
           <router-link
             :to="`/shop/${product.category.toLowerCase()}`"
-            class="inline-flex items-center gap-2 text-sm font-bold text-indigo-600 hover:text-indigo-700 group transition-colors"
+            class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 group transition-colors"
           >
-            <span>See more {{ product.category }}</span>
+            <span>More in {{ product.category }}</span>
             <ArrowRight class="w-4 h-4 transition-transform group-hover:translate-x-1" />
           </router-link>
         </div>
@@ -984,6 +1035,99 @@ const isReviewsExpanded = ref(false)
         :isOpen="isQuickViewOpen"
         @close="closeQuickView"
       />
+
+      <!-- Fullscreen Image Preview Lightbox -->
+      <Teleport to="body">
+        <Transition
+          enter-active-class="transition duration-200 ease-out"
+          enter-from-class="opacity-0"
+          enter-to-class="opacity-100"
+          leave-active-class="transition duration-150 ease-in"
+          leave-from-class="opacity-100"
+          leave-to-class="opacity-0"
+        >
+          <div
+            v-if="isPreviewOpen"
+            class="fixed inset-0 z-[100] bg-black/92 backdrop-blur-sm flex flex-col items-center justify-between p-4 sm:p-6 select-none"
+            @click.self="closePreview"
+          >
+            <!-- Top Bar -->
+            <div class="w-full max-w-5xl flex items-center justify-between text-white z-10">
+              <span class="px-3 py-1 rounded-full bg-white/15 text-xs font-bold tracking-wide">
+                {{ selectedImage + 1 }} / {{ activeGalleryImages.length }}
+              </span>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  @click="previewZoomed = !previewZoomed"
+                  class="p-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
+                  :title="previewZoomed ? 'Zoom out' : 'Zoom in'"
+                >
+                  <ZoomOut v-if="previewZoomed" class="w-5 h-5" />
+                  <ZoomIn v-else class="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  @click="closePreview"
+                  class="p-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
+                  title="Close preview"
+                >
+                  <X class="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <!-- Main Image + Nav Arrows -->
+            <div class="relative flex-1 w-full max-w-5xl flex items-center justify-center my-3 overflow-hidden" @click.self="closePreview">
+              <button
+                v-if="activeGalleryImages.length > 1"
+                type="button"
+                @click.stop="prevPreviewImage"
+                class="absolute left-2 sm:left-4 z-10 p-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
+                title="Previous image"
+              >
+                <ChevronLeft class="w-6 h-6" />
+              </button>
+
+              <img
+                :src="activeGalleryImages[selectedImage] || activeGalleryImages[0]"
+                :alt="product.name"
+                @click.stop="previewZoomed = !previewZoomed"
+                :class="[
+                  'max-h-[76vh] max-w-full object-contain rounded-xl transition-transform duration-300',
+                  previewZoomed ? 'scale-150 cursor-zoom-out' : 'scale-100 cursor-zoom-in'
+                ]"
+              />
+
+              <button
+                v-if="activeGalleryImages.length > 1"
+                type="button"
+                @click.stop="nextPreviewImage"
+                class="absolute right-2 sm:right-4 z-10 p-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
+                title="Next image"
+              >
+                <ChevronRight class="w-6 h-6" />
+              </button>
+            </div>
+
+            <!-- Bottom Thumbnails -->
+            <div v-if="activeGalleryImages.length > 1" class="flex items-center gap-2 overflow-x-auto max-w-full py-1">
+              <button
+                v-for="(img, idx) in activeGalleryImages"
+                :key="idx"
+                type="button"
+                @click="selectedImage = idx; previewZoomed = false"
+                :class="[
+                  'w-14 h-16 rounded-lg overflow-hidden border-2 transition flex-shrink-0 cursor-pointer',
+                  selectedImage === idx ? 'border-white scale-105' : 'border-white/25 opacity-60 hover:opacity-100'
+                ]"
+              >
+                <img :src="img" class="w-full h-full object-cover" alt="Preview thumbnail" />
+              </button>
+            </div>
+          </div>
+        </Transition>
+      </Teleport>
 
     </div>
   </div>

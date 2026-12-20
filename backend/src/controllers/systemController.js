@@ -1,4 +1,5 @@
 import { systemEvents } from '../events/systemEvents.js';
+import { recordAdminLog } from './adminLogController.js';
 
 // @desc    SSE stream for system-wide updates (categories, orders, shipping, user status)
 // @route   GET /api/system/stream
@@ -86,6 +87,20 @@ export const updateSystemConfig = async (req, res) => {
     
     // Optionally notify connected clients
     systemEvents.emit('config_updated', updatedConfig);
+
+    await recordAdminLog({
+      req,
+      action: 'update',
+      resource: 'content',
+      targetId: updatedConfig._id,
+      targetLabel: 'Storefront Config',
+      summary: 'Updated storefront content & configuration',
+      details: {
+        announcementBanner: updatedConfig.announcementBanner,
+        slidesCount: updatedConfig.homeSlider?.length ?? 0,
+        featuredProductCount: updatedConfig.featuredProductCount,
+      },
+    });
 
     res.json(updatedConfig);
   } catch (error) {

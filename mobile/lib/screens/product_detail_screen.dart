@@ -154,6 +154,38 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return [widget.product.resolveImage()];
   }
 
+  void _openImagePreview(List<String> images, int initialIndex) {
+    if (images.isEmpty) return;
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Close preview',
+      barrierColor: Colors.black.withValues(alpha: 0.94),
+      transitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (ctx, _, __) => _ImagePreviewDialog(
+        images: images,
+        initialIndex: initialIndex,
+        onIndexChanged: (i) {
+          if (!mounted) return;
+          setState(() => _activeImageIndex = i);
+          if (_galleryCtrl.hasClients) {
+            _galleryCtrl.jumpToPage(i);
+          }
+        },
+      ),
+      transitionBuilder: (_, anim, __, child) {
+        final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
   void _showSnack(String msg, {bool isError = false}) {
     if (isError) {
       AppToast.error(context, msg);
@@ -210,12 +242,34 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     controller: _galleryCtrl,
                     itemCount: images.length,
                     onPageChanged: (i) => setState(() => _activeImageIndex = i),
-                    itemBuilder: (_, i) => Container(
-                      color: AppColors.surfaceAlt,
-                      child: Image.network(
-                        images[i],
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported_outlined),
+                    itemBuilder: (_, i) => GestureDetector(
+                      onTap: () => _openImagePreview(images, i),
+                      child: Container(
+                        color: AppColors.surfaceAlt,
+                        child: Image.network(
+                          images[i],
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported_outlined),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 12,
+                    bottom: 12,
+                    child: GestureDetector(
+                      onTap: () => _openImagePreview(images, _activeImageIndex),
+                      child: Container(
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.52),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.zoom_out_map_rounded,
+                          size: 16,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
@@ -710,6 +764,183 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ImagePreviewDialog extends StatefulWidget {
+  final List<String> images;
+  final int initialIndex;
+  final ValueChanged<int>? onIndexChanged;
+
+  const _ImagePreviewDialog({
+    required this.images,
+    required this.initialIndex,
+    this.onIndexChanged,
+  });
+
+  @override
+  State<_ImagePreviewDialog> createState() => _ImagePreviewDialogState();
+}
+
+class _ImagePreviewDialogState extends State<_ImagePreviewDialog> {
+  late final PageController _pageCtrl;
+  late int _currentIndex;
+  final Map<int, TransformationController> _zoomCtrls = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex.clamp(0, widget.images.length - 1);
+    _pageCtrl = PageController(initialPage: _currentIndex);
+  }
+
+  TransformationController _zoomCtrlFor(int index) {
+    return _zoomCtrls.putIfAbsent(index, () => TransformationController());
+  }
+
+  void _toggleZoom(int index) {
+    final ctrl = _zoomCtrlFor(index);
+    if (ctrl.value != Matrix4.identity()) {
+      ctrl.value = Matrix4.identity();
+    } else {
+      ctrl.value = Matrix4.diagonal3Values(2.2, 2.2, 1.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pageCtrl.dispose();
+    for (final c in _zoomCtrls.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            // Swipeable & Zoomable Images
+            PageView.builder(
+              controller: _pageCtrl,
+              itemCount: widget.images.length,
+              onPageChanged: (i) {
+                setState(() => _currentIndex = i);
+                widget.onIndexChanged?.call(i);
+              },
+              itemBuilder: (_, i) {
+                final zoomCtrl = _zoomCtrlFor(i);
+                return GestureDetector(
+                  onDoubleTap: () => _toggleZoom(i),
+                  child: InteractiveViewer(
+                    transformationController: zoomCtrl,
+                    minScale: 1.0,
+                    maxScale: 4.0,
+                    child: Center(
+                      child: Image.network(
+                        widget.images[i],
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.image_not_supported_outlined,
+                          color: Colors.white54,
+                          size: 48,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+
+            // Top Bar: Counter + Close
+            Positioned(
+              top: 12,
+              left: 16,
+              right: 16,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '${_currentIndex + 1} / ${widget.images.length}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.white.withValues(alpha: 0.14),
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: const Icon(Icons.close_rounded, size: 22),
+                  ),
+                ],
+              ),
+            ),
+
+            // Bottom Thumbnail Strip
+            if (widget.images.length > 1)
+              Positioned(
+                bottom: 18,
+                left: 0,
+                right: 0,
+                child: SizedBox(
+                  height: 60,
+                  child: Center(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: widget.images.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (_, i) {
+                        final active = i == _currentIndex;
+                        return GestureDetector(
+                          onTap: () {
+                            _pageCtrl.animateToPage(
+                              i,
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOut,
+                            );
+                          },
+                          child: Container(
+                            width: 54,
+                            height: 54,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: active ? Colors.white : Colors.white24,
+                                width: active ? 2 : 1,
+                              ),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: Image.network(
+                              widget.images[i],
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

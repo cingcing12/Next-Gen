@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import {
   Truck, Plus, Edit2, Trash2, X, Check, Loader2,
   ToggleLeft, ToggleRight, DollarSign, Clock, Search,
-  Sparkles, Package, RefreshCw, AlertCircle, Zap
+  Package, RefreshCw, AlertCircle, Zap
 } from 'lucide-vue-next'
 import { useShippingStore } from '../../stores/shipping'
 import { useUIStore } from '../../stores/ui'
@@ -327,13 +327,13 @@ const formatCurrency = (v) =>
     </div>
 
     <!-- ── Checkout Preview ────────────────────────────────────────────────── -->
-    <div v-if="shippingStore.methods.filter(m => m.isActive).length > 0" class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-4">
+    <div v-if="shippingStore.methods.filter(m => m.isActive).length > 0" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
       <div>
-        <h3 class="font-bold text-slate-900 flex items-center gap-2">
-          <Sparkles class="w-5 h-5 text-indigo-500" />
+        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <Truck class="w-4 h-4 text-slate-600" />
           Checkout Preview
         </h3>
-        <p class="text-xs text-slate-500 mt-0.5">This is how your active shipping options appear to customers at checkout.</p>
+        <p class="text-xs text-slate-500 mt-0.5">Active shipping options shown to customers at checkout.</p>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">

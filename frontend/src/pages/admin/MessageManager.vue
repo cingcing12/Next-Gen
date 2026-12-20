@@ -156,6 +156,7 @@ const fetchMessages = async ({ silent = false } = {}) => {
   try {
     const { data } = await api.get('/contact')
     messages.value = data.messages || []
+    avatarFailed.value = {}
     if (!selectedKey.value && conversations.value.length > 0) {
       selectedKey.value = conversations.value[0].key
     }
@@ -370,7 +371,7 @@ const statusPillClass = (status) => {
           :class="[
             'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition border',
             statusFilter === tab.key
-              ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+              ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-600/20'
               : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
           ]"
         >
@@ -403,7 +404,7 @@ const statusPillClass = (status) => {
             v-model="searchQuery"
             type="text"
             placeholder="Search customer, email, topic..."
-            class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400"
+            class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600/15 focus:border-blue-500"
           />
         </div>
         <button
@@ -446,7 +447,7 @@ const statusPillClass = (status) => {
             :class="[
               'w-full text-left p-3.5 transition flex items-start gap-3 hover:bg-slate-50/90',
               selectedConversation?.key === conv.key
-                ? 'bg-slate-50 border-l-2 border-l-slate-900'
+                ? 'bg-blue-50/40 border-l-2 border-l-blue-600'
                 : 'border-l-2 border-l-transparent'
             ]"
           >
@@ -464,6 +465,7 @@ const statusPillClass = (status) => {
                   v-if="hasAvatar(conv)"
                   :src="conv.user.image"
                   :alt="conv.name"
+                  referrerpolicy="no-referrer"
                   class="w-full h-full object-cover"
                   @error="avatarFailed[conv.key] = true"
                 />
@@ -672,8 +674,8 @@ const statusPillClass = (status) => {
                 :key="reply._id"
                 class="flex flex-col items-end"
               >
-                <div class="max-w-[85%] bg-slate-900 text-white rounded-2xl rounded-br-md px-4 py-3 shadow-sm">
-                  <p class="text-[10px] font-bold text-slate-300 mb-1">
+                <div class="max-w-[85%] bg-blue-600 text-white rounded-2xl rounded-br-md px-4 py-3 shadow-sm shadow-blue-600/20">
+                  <p class="text-[10px] font-bold text-blue-100 mb-1">
                     {{ reply.senderName || 'Support' }}
                   </p>
                   <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ reply.text }}</p>
@@ -703,7 +705,7 @@ const statusPillClass = (status) => {
                 :class="[
                   'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition',
                   activeReplyTarget?._id === item._id
-                    ? 'bg-slate-900 text-white border-slate-900'
+                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                     : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                 ]"
               >
@@ -719,12 +721,12 @@ const statusPillClass = (status) => {
                 :placeholder="selectedConversation.user
                   ? `Reply to ${selectedConversation.name} on ${activeReplyTarget?.topic || 'message'}...`
                   : `Write a reply to ${selectedConversation.name} (guest)...`"
-                class="flex-1 px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400"
+                class="flex-1 px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-600/15 focus:border-blue-500"
               ></textarea>
               <button
                 @click="sendReply"
                 :disabled="sendingReply || !replyText.trim()"
-                class="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                class="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 shadow-sm shadow-blue-600/25 transition disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 cursor-pointer"
               >
                 <Loader2 v-if="sendingReply" class="w-4 h-4 animate-spin" />
                 <Send v-else class="w-4 h-4" />

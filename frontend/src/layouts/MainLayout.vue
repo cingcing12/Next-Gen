@@ -41,6 +41,7 @@ const systemStore = useSystemStore()
 const handleLogout = async () => {
   if (await uiStore.confirm('Logout', 'Are you sure you want to sign out?')) {
     authStore.logout()
+    router.push('/')
   }
 }
 
@@ -199,7 +200,7 @@ onMounted(() => {
             <div v-if="!authStore.isAuthenticated" class="hidden sm:flex items-center gap-2">
               <router-link
                 to="/login"
-                class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer focus:outline-none"
+                class="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-xs shadow-blue-600/20 cursor-pointer focus:outline-none"
               >
                 <User class="w-3.5 h-3.5" />
                 <span>Sign In</span>
@@ -389,7 +390,7 @@ onMounted(() => {
           <router-link
             to="/login"
             @click="isMobileNavOpen = false"
-            class="flex-1 py-2 text-center text-[11px] font-bold text-white bg-slate-900 hover:bg-black rounded-lg transition"
+            class="flex-1 py-2 text-center text-[11px] font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition"
           >
             Sign In
           </router-link>

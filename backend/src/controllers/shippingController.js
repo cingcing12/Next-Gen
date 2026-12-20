@@ -1,5 +1,6 @@
 import ShippingMethod from '../models/ShippingMethod.js';
 import { systemEvents } from '../events/systemEvents.js';
+import { recordAdminLog } from './adminLogController.js';
 
 // @desc  Get all shipping methods (public)
 // @route GET /api/shipping
@@ -34,6 +35,15 @@ export const createShippingMethod = async (req, res) => {
       icon: icon || '🚚'
     });
     systemEvents.emit('shipping_updated', method);
+    await recordAdminLog({
+      req,
+      action: 'create',
+      resource: 'shipping',
+      targetId: method._id,
+      targetLabel: method.name,
+      summary: `Created shipping method "${method.name}" ($${Number(method.price || 0).toFixed(2)})`,
+      details: { price: method.price, estimatedDays: method.estimatedDays, isActive: method.isActive },
+    });
     res.status(201).json(method);
   } catch (err) {
     res.status(500).json({ message: 'Server Error', error: err.message });
@@ -57,6 +67,15 @@ export const updateShippingMethod = async (req, res) => {
 
     const updated = await method.save();
     systemEvents.emit('shipping_updated', updated);
+    await recordAdminLog({
+      req,
+      action: 'update',
+      resource: 'shipping',
+      targetId: updated._id,
+      targetLabel: updated.name,
+      summary: `Updated shipping method "${updated.name}" ($${Number(updated.price || 0).toFixed(2)})`,
+      details: { price: updated.price, estimatedDays: updated.estimatedDays, isActive: updated.isActive },
+    });
     res.json(updated);
   } catch (err) {
     res.status(500).json({ message: 'Server Error', error: err.message });
@@ -71,6 +90,14 @@ export const deleteShippingMethod = async (req, res) => {
     if (!method) return res.status(404).json({ message: 'Shipping method not found' });
     await method.deleteOne();
     systemEvents.emit('shipping_updated', { _id: method._id, deleted: true });
+    await recordAdminLog({
+      req,
+      action: 'delete',
+      resource: 'shipping',
+      targetId: method._id,
+      targetLabel: method.name,
+      summary: `Deleted shipping method "${method.name}"`,
+    });
     res.json({ message: 'Shipping method removed' });
   } catch (err) {
     res.status(500).json({ message: 'Server Error' });
@@ -86,6 +113,15 @@ export const toggleShippingMethod = async (req, res) => {
     method.isActive = !method.isActive;
     const updated = await method.save();
     systemEvents.emit('shipping_updated', updated);
+    await recordAdminLog({
+      req,
+      action: 'update',
+      resource: 'shipping',
+      targetId: updated._id,
+      targetLabel: updated.name,
+      summary: `${updated.isActive ? 'Enabled' : 'Disabled'} shipping method "${updated.name}"`,
+      details: { isActive: updated.isActive },
+    });
     res.json(updated);
   } catch (err) {
     res.status(500).json({ message: 'Server Error' });

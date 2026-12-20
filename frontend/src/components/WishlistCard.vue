@@ -59,12 +59,17 @@ const confirmMoveToCart = () => {
   const sizeToUse = selectedSize.value || props.item.sizes?.[0] || null
   const colorToUse = selectedColor.value || props.item.colors?.[0] || null
 
-  cartStore.addToCart(props.item, 1, sizeToUse, colorToUse)
-  ui.toast(`Moved "${props.item.name}" to cart!`, 'success')
-  
-  setTimeout(() => {
-    emit('remove', props.item._id)
-  }, 500)
+  try {
+    cartStore.addToCart(props.item, 1, sizeToUse, colorToUse)
+    ui.toast(`Moved "${props.item.name}" to cart!`, 'success')
+
+    setTimeout(() => {
+      emit('remove', props.item._id)
+    }, 500)
+  } catch (err) {
+    isMoving.value = false
+    ui.toast(err.message || 'Cannot move to cart', 'error')
+  }
 }
 
 const getColorStyle = (colorName) => {

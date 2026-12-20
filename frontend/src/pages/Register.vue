@@ -149,7 +149,7 @@ onMounted(() => {
               autocomplete="name"
               required
               placeholder="Your full name"
-              class="w-full px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200 rounded-lg outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-all"
+              class="w-full px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200 rounded-lg outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-all"
             />
           </div>
 
@@ -164,7 +164,7 @@ onMounted(() => {
               autocomplete="email"
               required
               placeholder="name@example.com"
-              class="w-full px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200 rounded-lg outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-all"
+              class="w-full px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200 rounded-lg outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-all"
             />
           </div>
 
@@ -180,7 +180,7 @@ onMounted(() => {
                 autocomplete="new-password"
                 required
                 placeholder="At least 6 characters"
-                class="w-full pl-3.5 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200 rounded-lg outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-all"
+                class="w-full pl-3.5 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200 rounded-lg outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-all"
               />
               <button
                 type="button"
@@ -200,7 +200,7 @@ onMounted(() => {
               v-model="agreeTerms"
               type="checkbox"
               required
-              class="w-4 h-4 mt-0.5 accent-slate-900 border-slate-300 rounded cursor-pointer"
+              class="w-4 h-4 mt-0.5 accent-blue-600 border-slate-300 rounded cursor-pointer"
             />
             <label for="agree-terms" class="ml-2 block text-xs text-slate-600 cursor-pointer leading-snug select-none">
               I agree to the <a href="#" class="text-slate-900 font-medium hover:underline">Terms of Service</a> and <a href="#" class="text-slate-900 font-medium hover:underline">Privacy Policy</a>
@@ -210,7 +210,7 @@ onMounted(() => {
           <button
             type="submit"
             :disabled="isSubmitting"
-            class="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-colors active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            class="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow-sm shadow-blue-600/20 transition-colors active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             <template v-if="isSubmitting">
               <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>

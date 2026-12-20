@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ShieldCheck, MapPin, Check, Truck } from 'lucide-vue-next'
+import { ShieldCheck, MapPin, Check, Truck, Download } from 'lucide-vue-next'
 import { useCartStore } from '../stores/cart'
 import { useAuthStore } from '../stores/auth'
 import { useUIStore } from '../stores/ui'
@@ -223,10 +223,118 @@ const cancelPayment = () => {
   checkoutStep.value = 1
   bakongQrImageUrl.value = null
 }
+
+const downloadingQr = ref(false)
+
+const downloadQrCode = async () => {
+  if (!bakongQrImageUrl.value || downloadingQr.value) return
+  downloadingQr.value = true
+  try {
+    const qrImg = new Image()
+    qrImg.crossOrigin = 'anonymous'
+    await new Promise((resolve, reject) => {
+      qrImg.onload = resolve
+      qrImg.onerror = reject
+      qrImg.src = bakongQrImageUrl.value
+    })
+
+    const w = 640
+    const h = 840
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    const ctx = canvas.getContext('2d')
+
+    // White background
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, w, h)
+
+    // Bakong Red Header
+    ctx.fillStyle = '#E12A27'
+    ctx.fillRect(0, 0, w, 108)
+
+    ctx.fillStyle = '#ffffff'
+    ctx.font = '800 32px system-ui, -apple-system, sans-serif'
+    ctx.textAlign = 'left'
+    ctx.fillText('KHQR', 42, 66)
+
+    ctx.font = '700 18px system-ui, -apple-system, sans-serif'
+    ctx.textAlign = 'right'
+    ctx.fillText('NEXT-GEN', w - 42, 64)
+
+    // Merchant + Amount
+    ctx.fillStyle = '#0f172a'
+    ctx.textAlign = 'left'
+    ctx.font = '700 22px system-ui, -apple-system, sans-serif'
+    ctx.fillText('NEXT-GEN STREETWEAR', 42, 166)
+
+    ctx.font = '800 36px system-ui, -apple-system, sans-serif'
+    ctx.fillText(`$${orderTotal.value.toFixed(2)}`, 42, 214)
+
+    // Dashed separator
+    ctx.strokeStyle = '#e2e8f0'
+    ctx.lineWidth = 2
+    ctx.setLineDash([8, 8])
+    ctx.beginPath()
+    ctx.moveTo(42, 246)
+    ctx.lineTo(w - 42, 246)
+    ctx.stroke()
+    ctx.setLineDash([])
+
+    // QR Image
+    const qrSize = 440
+    const qrX = (w - qrSize) / 2
+    const qrY = 286
+    ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize)
+
+    // Center NEXT-GEN STREETWEAR Logo Badge inside QR
+    const badgeW = 114
+    const badgeH = 42
+    const bx = (w - badgeW) / 2
+    const by = qrY + (qrSize - badgeH) / 2
+    const r = 10
+
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.roundRect(bx - 5, by - 5, badgeW + 10, badgeH + 10, r + 3)
+    ctx.fill()
+
+    ctx.strokeStyle = '#e2e8f0'
+    ctx.lineWidth = 2
+    ctx.stroke()
+
+    ctx.fillStyle = '#0f172a'
+    ctx.font = '900 17px Montserrat, system-ui, -apple-system, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('NEXT-GEN', w / 2, by + 16)
+
+    ctx.fillStyle = '#94a3b8'
+    ctx.font = '700 8px Syncopate, system-ui, -apple-system, sans-serif'
+    ctx.fillText('S T R E E T W E A R', w / 2, by + 31)
+
+    // Footer hint
+    ctx.fillStyle = '#64748b'
+    ctx.font = '500 18px system-ui, -apple-system, sans-serif'
+    ctx.textBaseline = 'alphabetic'
+    ctx.fillText('Scan with Bakong or any mobile banking app', w / 2, 785)
+
+    const link = document.createElement('a')
+    const shortId = (currentOrderId.value || Date.now().toString()).slice(-6).toUpperCase()
+    link.download = `NextGen_KHQR_${shortId}.png`
+    link.href = canvas.toDataURL('image/png')
+    link.click()
+    ui.toast('QR code downloaded!', 'success')
+  } catch (err) {
+    ui.toast('Failed to download QR code.', 'error')
+  } finally {
+    downloadingQr.value = false
+  }
+}
 </script>
 
 <template>
-  <div class="bg-slate-50 min-h-screen py-12 relative overflow-hidden">
+  <div class="bg-slate-50 min-h-screen py-12 pb-28 lg:pb-12 relative overflow-x-clip">
     <!-- Decorative background blobs -->
     <div class="absolute top-0 left-0 w-[500px] h-[500px] bg-indigo-200/40 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob"></div>
     <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-purple-200/40 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000"></div>
@@ -234,7 +342,7 @@ const cancelPayment = () => {
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
       <h1 class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight mb-6 sm:mb-10 text-center lg:text-left">Secure Checkout</h1>
       
-      <div class="lg:grid lg:grid-cols-12 lg:gap-x-12">
+      <div class="lg:grid lg:grid-cols-12 lg:gap-x-12 lg:items-start">
         <!-- Main Form / Payment Area -->
         <div class="lg:col-span-7 xl:col-span-8 relative">
           
@@ -352,7 +460,7 @@ const cancelPayment = () => {
                 <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Shipping Details</h2>
               </div>
               
-              <form class="space-y-4 sm:space-y-7" @submit.prevent="proceedToPayment">
+              <form id="checkout-shipping-form" class="space-y-4 sm:space-y-7" @submit.prevent="proceedToPayment">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                   <div class="relative group">
                     <label class="block text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 sm:mb-2">Full Name <span class="text-red-500">*</span></label>
@@ -429,62 +537,82 @@ const cancelPayment = () => {
                   </div>
                 </div>
 
-                <div class="pt-6 sm:pt-8">
-                  <button type="submit" :disabled="placingOrder" class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-bold text-sm sm:text-lg py-3 sm:py-4 rounded-xl sm:rounded-2xl shadow-lg shadow-indigo-600/30 hover:shadow-indigo-600/50 hover:from-indigo-700 hover:to-indigo-800 hover:-translate-y-0.5 transition-all duration-300 disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none flex justify-center items-center gap-2">
-                    <svg v-if="placingOrder" class="animate-spin h-4 w-4 sm:h-5 sm:w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    {{ placingOrder ? 'Generating Payment...' : 'Proceed to Payment' }}
-                  </button>
-                  <p v-if="orderError" class="mt-3 sm:mt-4 text-xs sm:text-sm font-bold text-red-500 text-center bg-red-50 py-2 rounded-lg">{{ orderError }}</p>
-                </div>
+                <p v-if="orderError" class="mt-2 text-xs sm:text-sm font-bold text-red-500 text-center bg-red-50 py-2 rounded-lg">{{ orderError }}</p>
               </form>
             </div>
 
             <!-- Step 2: Bakong KHQR Payment -->
-            <div v-else class="bg-white/80 backdrop-blur-xl rounded-2xl sm:rounded-3xl shadow-xl shadow-indigo-100/50 border border-white p-6 sm:p-8 md:p-12 text-center">
-              <div class="inline-flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 bg-indigo-50 text-indigo-600 rounded-xl sm:rounded-2xl mb-4 sm:mb-6 shadow-sm">
-                <ShieldCheck class="w-5 h-5 sm:w-6 sm:h-6" />
+            <div v-else class="bg-white rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200/90 p-6 sm:p-8 md:p-10 text-center">
+              <div class="inline-flex items-center justify-center w-10 h-10 bg-blue-50 text-blue-600 rounded-xl mb-4">
+                <ShieldCheck class="w-5 h-5" />
               </div>
-              <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2 sm:mb-3 tracking-tight">Secure Payment</h2>
-              <p class="text-xs sm:text-sm text-slate-500 mb-6 sm:mb-10 max-w-sm mx-auto leading-relaxed">Scan the KHQR code below using your Bakong app or any supported mobile banking app.</p>
-              
-              <div class="inline-block p-4 sm:p-5 border border-slate-100 rounded-2xl sm:rounded-3xl bg-white relative shadow-2xl shadow-indigo-600/10 mb-8 sm:mb-10 animate-fade-in-up">
-                <div class="absolute inset-0 bg-gradient-to-tr from-red-600/20 to-transparent rounded-2xl sm:rounded-3xl animate-pulse pointer-events-none"></div>
-                <img :src="bakongQrImageUrl" alt="Bakong KHQR" class="w-48 h-48 sm:w-72 sm:h-72 rounded-xl sm:rounded-2xl relative z-10 shadow-sm" />
-                <!-- Mock Bakong Logo Badge -->
-                <div class="absolute -top-4 sm:-top-5 -right-4 sm:-right-5 bg-white p-2 sm:p-2.5 rounded-xl sm:rounded-2xl shadow-xl z-20 transform rotate-12 hover:rotate-0 transition-transform duration-300">
-                  <div class="w-10 h-10 sm:w-12 sm:h-12 bg-[#E12A27] rounded-lg sm:rounded-xl flex items-center justify-center text-white font-black text-xl sm:text-2xl tracking-tighter">B</div>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-1.5 tracking-tight">Secure Payment</h2>
+              <p class="text-xs sm:text-sm text-slate-500 mb-6 max-w-sm mx-auto leading-relaxed">
+                Scan the KHQR code below using Bakong or any supported mobile banking app.
+              </p>
+
+              <!-- Clean KHQR Card -->
+              <div class="max-w-[290px] sm:max-w-[310px] mx-auto rounded-2xl border border-slate-200 bg-white shadow-md overflow-hidden mb-5">
+                <div class="bg-[#E12A27] px-5 py-3 flex items-center justify-between text-white">
+                  <span class="text-sm font-black tracking-wider">KHQR</span>
+                  <span class="text-[11px] font-bold tracking-widest uppercase opacity-90">Next-Gen</span>
+                </div>
+
+                <div class="px-5 pt-4 pb-3 text-left border-b border-dashed border-slate-200">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Next-Gen Streetwear</p>
+                  <p class="text-2xl font-black text-slate-900 mt-0.5 tabular-nums">${{ orderTotal.toFixed(2) }}</p>
+                </div>
+
+                <div class="p-5 flex items-center justify-center bg-white">
+                  <div class="relative w-52 h-52 sm:w-56 sm:h-56">
+                    <img :src="bakongQrImageUrl" alt="Bakong KHQR" class="w-full h-full object-contain" />
+                    <!-- Center NEXT-GEN STREETWEAR Logo Badge -->
+                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-md flex flex-col items-center justify-center">
+                        <span class="text-[10px] font-black text-slate-900 tracking-tight leading-none uppercase" style="font-family: 'Montserrat', sans-serif;">
+                          NEXT-GEN
+                        </span>
+                        <span class="text-[5px] font-bold uppercase tracking-[0.22em] text-slate-400 mt-0.5 leading-none" style="font-family: 'Syncopate', sans-serif;">
+                          STREETWEAR
+                        </span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div class="max-w-xs mx-auto animate-fade-in-up" style="animation-delay: 100ms;">
-                <div class="flex items-center justify-between bg-slate-900 p-4 sm:p-5 rounded-xl sm:rounded-2xl mb-4 sm:mb-6 shadow-md shadow-slate-900/20">
-                  <span class="text-xs sm:text-sm text-slate-400 font-medium">Total Amount:</span>
-                  <span class="font-black text-white text-lg sm:text-xl">${{ orderTotal.toFixed(2) }}</span>
-                </div>
-                
-                <div class="inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-rose-50 rounded-full border border-rose-100">
-                  <div class="relative flex h-1.5 w-1.5 sm:h-2 sm:w-2">
-                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                    <span class="relative inline-flex rounded-full h-1.5 w-1.5 sm:h-2 sm:w-2 bg-rose-500"></span>
-                  </div>
-                  <p class="text-[10px] sm:text-xs font-bold text-rose-600">
-                    Awaiting payment • <span class="font-mono ml-1" :class="countdown < 60 ? 'animate-pulse text-red-600' : ''">{{ countdownFormatted }}</span>
+              <div class="max-w-[290px] sm:max-w-[310px] mx-auto space-y-3">
+                <button
+                  type="button"
+                  @click="downloadQrCode"
+                  :disabled="downloadingQr"
+                  class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer disabled:opacity-60"
+                >
+                  <Download class="w-4 h-4" />
+                  <span>{{ downloadingQr ? 'Downloading...' : 'Download QR Code' }}</span>
+                </button>
+
+                <div class="inline-flex items-center justify-center gap-2 px-3.5 py-1.5 bg-rose-50 rounded-full border border-rose-100">
+                  <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                  <p class="text-[11px] sm:text-xs font-semibold text-rose-600">
+                    Awaiting payment · <span class="font-mono font-bold" :class="countdown < 60 ? 'text-red-600' : ''">{{ countdownFormatted }}</span>
                   </p>
                 </div>
               </div>
-              
-              <button @click="cancelPayment" class="mt-8 sm:mt-12 text-[11px] sm:text-sm font-bold text-slate-400 hover:text-slate-800 transition-colors border-b border-transparent hover:border-slate-800 pb-0.5">Cancel & Edit Details</button>
+
+              <div class="mt-6">
+                <button @click="cancelPayment" class="text-xs font-semibold text-slate-400 hover:text-slate-800 transition-colors cursor-pointer">
+                  Cancel &amp; Edit Details
+                </button>
+              </div>
             </div>
           </transition>
 
         </div>
 
         <!-- Order Summary Sidebar -->
-        <div class="lg:col-span-5 xl:col-span-4 mt-6 sm:mt-10 lg:mt-0">
-          <div class="bg-slate-900 rounded-3xl shadow-2xl shadow-slate-900/40 p-5 md:p-8 sticky top-24 text-white overflow-hidden relative">
+        <div class="lg:col-span-5 xl:col-span-4 mt-6 sm:mt-10 lg:mt-0 lg:sticky lg:top-24">
+          <div class="bg-slate-900 rounded-3xl shadow-2xl shadow-slate-900/40 p-5 md:p-8 text-white overflow-hidden relative">
             
             <!-- Sidebar decorations -->
             <div class="absolute top-0 right-0 w-32 h-32 bg-indigo-500 rounded-full mix-blend-screen filter blur-3xl opacity-30 transform translate-x-10 -translate-y-10"></div>
@@ -548,10 +676,49 @@ const cancelPayment = () => {
                 <span class="text-sm sm:text-base font-medium text-slate-300">Total Due</span>
                 <span class="text-2xl sm:text-3xl font-black text-white">${{ orderTotal.toFixed(2) }}</span>
               </div>
+
+              <button
+                v-if="checkoutStep === 1 && !orderPlaced"
+                type="submit"
+                form="checkout-shipping-form"
+                :disabled="placingOrder"
+                class="hidden lg:flex w-full mt-2 py-3.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg shadow-blue-600/30 transition-all items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <svg v-if="placingOrder" class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>{{ placingOrder ? 'Generating Payment...' : 'Proceed to Payment' }}</span>
+              </button>
             </div>
             
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Fixed Mobile Bottom Checkout Bar -->
+    <div
+      v-if="checkoutStep === 1 && !orderPlaced"
+      class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)]"
+    >
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total Due</p>
+          <p class="text-lg font-black text-slate-900 leading-tight">${{ orderTotal.toFixed(2) }}</p>
+        </div>
+        <button
+          type="submit"
+          form="checkout-shipping-form"
+          :disabled="placingOrder"
+          class="flex-1 max-w-[240px] py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-600/25 transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+        >
+          <svg v-if="placingOrder" class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <span>{{ placingOrder ? 'Generating...' : 'Proceed to Payment' }}</span>
+        </button>
       </div>
     </div>
   </div>

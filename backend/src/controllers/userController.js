@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Product from '../models/Product.js';
 import jwt from 'jsonwebtoken';
@@ -5,6 +6,7 @@ import speakeasy from 'speakeasy';
 import qrcode from 'qrcode';
 import { OAuth2Client } from 'google-auth-library';
 import { systemEvents } from '../events/systemEvents.js';
+import { recordAdminLog } from './adminLogController.js';
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, {
@@ -58,7 +60,7 @@ export const loginUser = async (req, res) => {
         return res.status(403).json({ message: 'User is blocked' });
       }
 
-      if (user.twoFactorEnabled) {
+      if (user.twoFactorEnabled && user.twoFactorSecret) {
         return res.json({
           twoFactorRequired: true,
           userId: user._id,
@@ -70,6 +72,7 @@ export const loginUser = async (req, res) => {
         fullName: user.fullName,
         email: user.email,
         role: user.role,
+        image: user.image,
         token: generateToken(user._id),
       });
     } else {
@@ -86,10 +89,16 @@ export const verify2FALogin = async (req, res) => {
     const user = await User.findById(userId);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
+    const cleanToken = String(token || '').replace(/\s+/g, '');
+    if (!/^\d{6}$/.test(cleanToken)) {
+      return res.status(400).json({ message: 'Please enter a valid 6-digit code' });
+    }
+
     const verified = speakeasy.totp.verify({
       secret: user.twoFactorSecret,
       encoding: 'base32',
-      token,
+      token: cleanToken,
+      window: 1,
     });
 
     if (verified) {
@@ -98,13 +107,102 @@ export const verify2FALogin = async (req, res) => {
         fullName: user.fullName,
         email: user.email,
         role: user.role,
+        image: user.image,
         token: generateToken(user._id),
       });
     } else {
-      res.status(401).json({ message: 'Invalid 2FA token' });
+      res.status(401).json({ message: 'Invalid 6-digit verification code' });
     }
   } catch (error) {
     res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+export const setup2FA = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const secret = speakeasy.generateSecret({
+      name: `Next-Gen (${user.email})`,
+      issuer: 'Next-Gen Streetwear',
+    });
+
+    user.twoFactorSecret = secret.base32;
+    await user.save();
+
+    const qrCode = await qrcode.toDataURL(secret.otpauth_url);
+
+    res.json({
+      qrCode,
+      secret: secret.base32,
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to generate 2FA setup', error: error.message });
+  }
+};
+
+export const verify2FASetup = async (req, res) => {
+  try {
+    const cleanToken = String(req.body?.token || '').replace(/\s+/g, '');
+    if (!/^\d{6}$/.test(cleanToken)) {
+      return res.status(400).json({ message: 'Please enter a valid 6-digit code' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    if (!user.twoFactorSecret) {
+      return res.status(400).json({ message: 'Please generate a 2FA QR code first' });
+    }
+
+    const verified = speakeasy.totp.verify({
+      secret: user.twoFactorSecret,
+      encoding: 'base32',
+      token: cleanToken,
+      window: 1,
+    });
+
+    if (!verified) {
+      return res.status(400).json({ message: 'Invalid 6-digit code. Try again.' });
+    }
+
+    user.twoFactorEnabled = true;
+    await user.save();
+
+    res.json({ twoFactorEnabled: true, message: 'Two-factor authentication enabled' });
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error', error: error.message });
+  }
+};
+
+export const disable2FA = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    if (user.twoFactorSecret) {
+      const cleanToken = String(req.body?.token || '').replace(/\s+/g, '');
+      if (!/^\d{6}$/.test(cleanToken)) {
+        return res.status(400).json({ message: 'Enter your 6-digit authenticator code to disable 2FA' });
+      }
+      const verified = speakeasy.totp.verify({
+        secret: user.twoFactorSecret,
+        encoding: 'base32',
+        token: cleanToken,
+        window: 1,
+      });
+      if (!verified) {
+        return res.status(400).json({ message: 'Invalid 6-digit code' });
+      }
+    }
+
+    user.twoFactorEnabled = false;
+    user.twoFactorSecret = undefined;
+    await user.save();
+
+    res.json({ twoFactorEnabled: false, message: 'Two-factor authentication disabled' });
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error', error: error.message });
   }
 };
 
@@ -184,7 +282,17 @@ export const blockUser = async (req, res) => {
       await user.save();
       
       systemEvents.emit('user_blocked', { _id: user._id, isBlocked: user.isBlocked });
-      
+
+      await recordAdminLog({
+        req,
+        action: 'update',
+        resource: 'user',
+        targetId: user._id,
+        targetLabel: user.fullName || user.email,
+        summary: `${user.isBlocked ? 'Blocked' : 'Unblocked'} user "${user.fullName || user.email}"`,
+        details: { isBlocked: user.isBlocked, email: user.email },
+      });
+
       res.json(user);
     } else {
       res.status(404).json({ message: 'User not found' });
@@ -245,6 +353,45 @@ export const removeFromWishlist = async (req, res) => {
   }
 };
 
+export const clearWishlist = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('wishlist');
+    const ids = [
+      ...new Set(
+        (user?.wishlist || [])
+          .map((id) => id?.toString())
+          .filter((id) => id && mongoose.Types.ObjectId.isValid(id))
+      ),
+    ];
+
+    await User.findByIdAndUpdate(req.user._id, { $set: { wishlist: [] } });
+
+    if (ids.length > 0) {
+      await Promise.all(
+        ids.map(async (productId) => {
+          try {
+            const updatedProduct = await Product.findByIdAndUpdate(
+              productId,
+              { $inc: { wishlistCount: -1 } },
+              { returnDocument: 'after' }
+            );
+            if (updatedProduct) {
+              systemEvents.emit('product_updated', updatedProduct);
+            }
+          } catch (_) {
+            // Ignore missing/deleted product
+          }
+        })
+      );
+    }
+
+    res.json([]);
+  } catch (error) {
+    console.error('clearWishlist error:', error);
+    res.status(500).json({ message: 'Server Error', error: error.message });
+  }
+};
+
 // @desc    Google OAuth Sign-In / Sign-Up
 // @route   POST /api/users/google
 // @access  Public
@@ -301,6 +448,13 @@ export const googleAuth = async (req, res) => {
       return res.status(403).json({ message: 'Your account has been blocked.' });
     }
 
+    if (user.twoFactorEnabled && user.twoFactorSecret) {
+      return res.json({
+        twoFactorRequired: true,
+        userId: user._id,
+      });
+    }
+
     res.json({
       _id: user._id,
       fullName: user.fullName,
@@ -335,7 +489,17 @@ export const adminUpdateUser = async (req, res) => {
 
       const updatedUser = await user.save();
       systemEvents.emit('user_updated', updatedUser);
-      
+
+      await recordAdminLog({
+        req,
+        action: 'update',
+        resource: 'user',
+        targetId: updatedUser._id,
+        targetLabel: updatedUser.fullName || updatedUser.email,
+        summary: `Updated user "${updatedUser.fullName || updatedUser.email}" (${updatedUser.role})`,
+        details: { email: updatedUser.email, role: updatedUser.role },
+      });
+
       res.json(updatedUser);
     } else {
       res.status(404).json({ message: 'User not found' });
@@ -352,6 +516,15 @@ export const deleteUser = async (req, res) => {
       // Prevent deleting self or other safeguards could be here
       await user.deleteOne();
       systemEvents.emit('user_deleted', { _id: user._id });
+      await recordAdminLog({
+        req,
+        action: 'delete',
+        resource: 'user',
+        targetId: user._id,
+        targetLabel: user.fullName || user.email,
+        summary: `Deleted user "${user.fullName || user.email}"`,
+        details: { email: user.email },
+      });
       res.json({ message: 'User removed' });
     } else {
       res.status(404).json({ message: 'User not found' });

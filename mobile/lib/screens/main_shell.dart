@@ -23,6 +23,8 @@ class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
   String? _shopCategory;
   bool _wasAuthenticated = false;
+  final ValueNotifier<bool> _barsVisible = ValueNotifier<bool>(true);
+  double _scrollAccum = 0;
 
   @override
   void initState() {
@@ -63,15 +65,56 @@ class _MainShellState extends State<MainShell> {
 
   @override
   void dispose() {
+    _barsVisible.dispose();
     context.read<StoreProvider>().stopNotificationSSE();
     super.dispose();
   }
 
   void _openShop(String? category) {
+    _scrollAccum = 0;
+    _barsVisible.value = true;
     setState(() {
       _shopCategory = category;
       _currentIndex = 1;
     });
+  }
+
+  void _selectTab(int index) {
+    _scrollAccum = 0;
+    _barsVisible.value = true;
+    setState(() {
+      _currentIndex = index;
+    });
+  }
+
+  bool _handleScroll(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+    if (notification is ScrollUpdateNotification) {
+      final pixels = notification.metrics.pixels;
+      final delta = notification.scrollDelta ?? 0;
+      if (delta == 0) return false;
+
+      if (pixels <= 12) {
+        _scrollAccum = 0;
+        if (!_barsVisible.value) _barsVisible.value = true;
+        return false;
+      }
+
+      // Reset accumulator on direction change
+      if ((delta > 0 && _scrollAccum < 0) || (delta < 0 && _scrollAccum > 0)) {
+        _scrollAccum = 0;
+      }
+      _scrollAccum += delta;
+
+      if (_scrollAccum > 28 && pixels > 48) {
+        _scrollAccum = 0;
+        if (_barsVisible.value) _barsVisible.value = false;
+      } else if (_scrollAccum < -24) {
+        _scrollAccum = 0;
+        if (!_barsVisible.value) _barsVisible.value = true;
+      }
+    }
+    return false;
   }
 
   @override
@@ -105,84 +148,168 @@ class _MainShellState extends State<MainShell> {
       const AccountScreen(),
     ];
 
-    return Scaffold(
-      // Clean AppBar with Brand Logo (No Hamburger Menu)
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: GestureDetector(
-          onTap: () => setState(() => _currentIndex = 0),
-          child: const BrandLogo(titleSize: 18),
-        ),
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: AppColors.border),
-        ),
-        actions: [
-          if (auth.isAuthenticated)
-            IconButton(
-              tooltip: 'Notifications',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-                );
-              },
-              icon: Badge(
-                isLabelVisible: unreadCount > 0,
-                backgroundColor: AppColors.primary,
-                label: Text('$unreadCount', style: const TextStyle(fontSize: 10, color: Colors.white)),
-                child: const Icon(Icons.notifications_none, size: 22),
-              ),
-            ),
-          IconButton(
-            tooltip: 'Search in shop',
-            icon: const Icon(Icons.search, size: 22),
-            onPressed: () => _openShop(null),
-          ),
-        ],
-      ),
+    final topSafe = MediaQuery.of(context).padding.top;
+    final bottomSafe = MediaQuery.of(context).padding.bottom;
+    final headerHeight = topSafe + kToolbarHeight + 1;
+    final bottomNavHeight = bottomSafe + 62;
 
-      body: IndexedStack(
+    final contentChild = NotificationListener<ScrollNotification>(
+      onNotification: _handleScroll,
+      child: IndexedStack(
         index: _currentIndex,
         children: pages,
       ),
+    );
 
-      // Sleek Custom Bottom Navigation Bar (No Footer)
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: const Border(top: BorderSide(color: AppColors.border)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 12,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 62,
-            child: Row(
-              children: [
-                _NavTabItem(
-                  index: 0,
-                  currentIndex: _currentIndex,
-                  icon: Icons.home_outlined,
-                  activeIcon: Icons.home_rounded,
-                  label: 'Home',
-                  onTap: () => setState(() => _currentIndex = 0),
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: ValueListenableBuilder<bool>(
+        valueListenable: _barsVisible,
+        child: contentChild,
+        builder: (context, visible, child) {
+          return Stack(
+            children: [
+              // Content stays cached (no widget rebuilds on scroll)
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                top: visible ? headerHeight : topSafe,
+                left: 0,
+                right: 0,
+                bottom: visible ? bottomNavHeight : 0,
+                child: child!,
+              ),
+
+              // Sliding Header
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: Container(
+                  color: AppColors.surface,
+                  height: topSafe,
                 ),
-                _NavTabItem(
-                  index: 1,
-                  currentIndex: _currentIndex,
-                  icon: Icons.storefront_outlined,
-                  activeIcon: Icons.storefront_rounded,
-                  label: 'Shop',
-                  onTap: () => setState(() => _currentIndex = 1),
+              ),
+              Positioned(
+                top: topSafe,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  ignoring: !visible,
+                  child: AnimatedSlide(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    offset: visible ? Offset.zero : const Offset(0, -1.1),
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 180),
+                      opacity: visible ? 1.0 : 0.0,
+                      child: Container(
+                        color: AppColors.surface,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              height: kToolbarHeight,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                child: Row(
+                                  children: [
+                                    GestureDetector(
+                                      onTap: () => _selectTab(0),
+                                      child: const BrandLogo(titleSize: 18),
+                                    ),
+                                    const Spacer(),
+                                    if (auth.isAuthenticated)
+                                      IconButton(
+                                        tooltip: 'Notifications',
+                                        onPressed: () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) => const NotificationsScreen(),
+                                            ),
+                                          );
+                                        },
+                                        icon: Badge(
+                                          isLabelVisible: unreadCount > 0,
+                                          backgroundColor: AppColors.primary,
+                                          label: Text(
+                                            '$unreadCount',
+                                            style: const TextStyle(
+                                              fontSize: 10,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          child: const Icon(Icons.notifications_none, size: 22),
+                                        ),
+                                      ),
+                                    IconButton(
+                                      tooltip: 'Search in shop',
+                                      icon: const Icon(Icons.search, size: 22),
+                                      onPressed: () => _openShop(null),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const Divider(height: 1, color: AppColors.border),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-                _NavTabItem(
+              ),
+
+              // GPU-only Sliding Bottom Navigation Bar
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: IgnorePointer(
+                  ignoring: !visible,
+                  child: AnimatedSlide(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    offset: visible ? Offset.zero : const Offset(0, 1.1),
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 180),
+                      opacity: visible ? 1.0 : 0.0,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          border: const Border(top: BorderSide(color: AppColors.border)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.05),
+                              blurRadius: 14,
+                              offset: const Offset(0, -3),
+                            ),
+                          ],
+                        ),
+                        child: SafeArea(
+                          top: false,
+                          child: SizedBox(
+                            height: 62,
+                            child: Row(
+                              children: [
+                                _NavTabItem(
+                                  index: 0,
+                                  currentIndex: _currentIndex,
+                                  icon: Icons.home_outlined,
+                                  activeIcon: Icons.home_rounded,
+                                  label: 'Home',
+                                  onTap: () => _selectTab(0),
+                                ),
+                                _NavTabItem(
+                                  index: 1,
+                                  currentIndex: _currentIndex,
+                                  icon: Icons.storefront_outlined,
+                                  activeIcon: Icons.storefront_rounded,
+                                  label: 'Shop',
+                                  onTap: () => _selectTab(1),
+                                ),
+                               _NavTabItem(
                   index: 2,
                   currentIndex: _currentIndex,
                   icon: Icons.favorite_border_rounded,
@@ -190,27 +317,35 @@ class _MainShellState extends State<MainShell> {
                   label: 'Wishlist',
                   onTap: () => setState(() => _currentIndex = 2),
                 ),
-                _NavTabItem(
-                  index: 3,
-                  currentIndex: _currentIndex,
-                  icon: Icons.shopping_bag_outlined,
-                  activeIcon: Icons.shopping_bag_rounded,
-                  label: 'Cart',
-                  badgeCount: cartCount,
-                  onTap: () => setState(() => _currentIndex = 3),
+                                _NavTabItem(
+                                  index: 3,
+                                  currentIndex: _currentIndex,
+                                  icon: Icons.shopping_bag_outlined,
+                                  activeIcon: Icons.shopping_bag_rounded,
+                                  label: 'Cart',
+                                  badgeCount: cartCount,
+                                  onTap: () => _selectTab(3),
+                                ),
+                                _NavTabItem(
+                                  index: 4,
+                                  currentIndex: _currentIndex,
+                                  icon: Icons.person_outline_rounded,
+                                  activeIcon: Icons.person_rounded,
+                                  label: 'Account',
+                                  onTap: () => _selectTab(4),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-                _NavTabItem(
-                  index: 4,
-                  currentIndex: _currentIndex,
-                  icon: Icons.person_outline_rounded,
-                  activeIcon: Icons.person_rounded,
-                  label: 'Account',
-                  onTap: () => setState(() => _currentIndex = 4),
-                ),
-              ],
-            ),
-          ),
-        ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -23,7 +23,8 @@ import {
   ShieldCheck,
   Truck,
   LayoutTemplate,
-  MessageSquare
+  MessageSquare,
+  History
 } from 'lucide-vue-next'
 
 const route = useRoute()
@@ -42,6 +43,7 @@ const pageTitle = computed(() => {
   if (route.path.startsWith('/admin/shipping')) return 'Shipping Methods'
   if (route.path.startsWith('/admin/content')) return 'Content Manager'
   if (route.path.startsWith('/admin/messages')) return 'Customer Messages'
+  if (route.path.startsWith('/admin/logs')) return 'Activity Logs'
   return 'Admin Console'
 })
 
@@ -66,7 +68,8 @@ const navItems = [
   {
     section: 'System & Users',
     items: [
-      { name: 'Users', path: '/admin/users', icon: Users, exact: false }
+      { name: 'Users', path: '/admin/users', icon: Users, exact: false },
+      { name: 'Activity Logs', path: '/admin/logs', icon: History, exact: false }
     ]
   }
 ]

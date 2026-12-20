@@ -7,8 +7,12 @@ import {
   getUsers,
   blockUser,
   verify2FALogin,
+  setup2FA,
+  verify2FASetup,
+  disable2FA,
   addToWishlist,
   removeFromWishlist,
+  clearWishlist,
   getWishlist,
   googleAuth,
   adminUpdateUser,
@@ -22,9 +26,16 @@ router.post('/register', registerUser);
 router.post('/login', loginUser);
 router.post('/google', googleAuth);
 router.post('/verify-2fa', verify2FALogin);
+router.post('/2fa/setup', protect, setup2FA);
+router.post('/2fa/verify-setup', protect, verify2FASetup);
+router.post('/2fa/disable', protect, disable2FA);
 
 router.route('/profile').get(protect, getUserProfile).put(protect, updateUserProfile);
-router.route('/wishlist').get(protect, getWishlist).post(protect, addToWishlist);
+router
+  .route('/wishlist')
+  .get(protect, getWishlist)
+  .post(protect, addToWishlist)
+  .delete(protect, clearWishlist);
 router.route('/wishlist/:productId').delete(protect, removeFromWishlist);
 
 router.route('/').get(protect, admin, getUsers);

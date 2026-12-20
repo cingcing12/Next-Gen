@@ -3,7 +3,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useUIStore } from '../stores/ui'
-import { Eye, EyeOff, ArrowLeft } from 'lucide-vue-next'
+import { Eye, EyeOff, ArrowLeft, ShieldCheck } from 'lucide-vue-next'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -17,6 +17,10 @@ const rememberMe = ref(true)
 const showPassword = ref(false)
 const isSubmitting = ref(false)
 
+const requires2FA = ref(false)
+const pendingUserId = ref('')
+const twoFACode = ref('')
+
 const handleLogin = async () => {
   if (!email.value || !password.value) {
     ui.toast('Please enter your email and password.', 'error')
@@ -25,7 +29,14 @@ const handleLogin = async () => {
 
   isSubmitting.value = true
   try {
-    await authStore.login(email.value, password.value)
+    const res = await authStore.login(email.value, password.value)
+    if (res?.twoFactorRequired && res?.userId) {
+      pendingUserId.value = res.userId
+      twoFACode.value = ''
+      requires2FA.value = true
+      ui.toast('Enter your 6-digit Google Authenticator code.', 'info')
+      return
+    }
     ui.toast('Welcome back! Successfully logged in.', 'success')
     if (authStore.isAdmin) {
       router.push('/admin')
@@ -39,9 +50,39 @@ const handleLogin = async () => {
   }
 }
 
+const handleVerify2FA = async () => {
+  const code = twoFACode.value.replace(/\s+/g, '')
+  if (!/^\d{6}$/.test(code)) {
+    ui.toast('Please enter a valid 6-digit code.', 'error')
+    return
+  }
+
+  isSubmitting.value = true
+  try {
+    await authStore.verify2FA(pendingUserId.value, code)
+    ui.toast('Welcome back! Successfully logged in.', 'success')
+    if (authStore.isAdmin) {
+      router.push('/admin')
+    } else {
+      router.push('/')
+    }
+  } catch (err) {
+    ui.toast(err.response?.data?.message || 'Invalid 6-digit verification code', 'error')
+  } finally {
+    isSubmitting.value = false
+  }
+}
+
 const handleGoogleCredential = async (response) => {
   try {
-    await authStore.loginWithGoogle(response.credential)
+    const res = await authStore.loginWithGoogle(response.credential)
+    if (res?.twoFactorRequired && res?.userId) {
+      pendingUserId.value = res.userId
+      twoFACode.value = ''
+      requires2FA.value = true
+      ui.toast('Enter your 6-digit Google Authenticator code.', 'info')
+      return
+    }
     ui.toast('Welcome back! Signed in with Google.', 'success')
     if (authStore.isAdmin) {
       router.push('/admin')
@@ -109,14 +150,69 @@ onMounted(() => {
 
       <!-- Auth Card -->
       <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-8">
-        <div class="mb-6">
-          <h1 class="text-xl font-bold text-slate-900 tracking-tight">
-            Sign in
-          </h1>
-          <p class="text-sm text-slate-500 mt-1">
-            Enter your account details to view orders and saved items.
-          </p>
-        </div>
+        <template v-if="requires2FA">
+          <div class="mb-6 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+              <ShieldCheck class="w-6 h-6" />
+            </div>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight">
+              Two-Factor Verification
+            </h1>
+            <p class="text-sm text-slate-500 mt-1">
+              Enter the 6-digit code from your Google Authenticator app.
+            </p>
+          </div>
+
+          <form @submit.prevent="handleVerify2FA" class="space-y-4">
+            <div>
+              <label for="twofa-code" class="block text-xs font-medium text-slate-700 mb-1.5">
+                6-Digit Code
+              </label>
+              <input
+                id="twofa-code"
+                v-model="twoFACode"
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                required
+                placeholder="000000"
+                class="w-full px-4 py-3 text-center text-lg font-mono font-bold tracking-[0.35em] text-slate-900 placeholder:text-slate-300 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-all"
+              />
+            </div>
+
+            <button
+              type="submit"
+              :disabled="isSubmitting || twoFACode.replace(/\s+/g, '').length !== 6"
+              class="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow-sm shadow-blue-600/20 transition-colors active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <template v-if="isSubmitting">
+                <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                <span>Verifying...</span>
+              </template>
+              <template v-else>
+                <span>Verify & Sign in</span>
+              </template>
+            </button>
+
+            <button
+              type="button"
+              @click="requires2FA = false; twoFACode = ''"
+              class="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-900 transition cursor-pointer"
+            >
+              Back to Sign in
+            </button>
+          </form>
+        </template>
+
+        <template v-else>
+          <div class="mb-6">
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight">
+              Sign in
+            </h1>
+            <p class="text-sm text-slate-500 mt-1">
+              Enter your account details to view orders and saved items.
+            </p>
+          </div>
 
         <!-- Google Sign-In -->
         <div class="mb-5">
@@ -146,7 +242,7 @@ onMounted(() => {
               autocomplete="email"
               required
               placeholder="name@example.com"
-              class="w-full px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200 rounded-lg outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-all"
+              class="w-full px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200 rounded-lg outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-all"
             />
           </div>
 
@@ -167,7 +263,7 @@ onMounted(() => {
                 autocomplete="current-password"
                 required
                 placeholder="Enter your password"
-                class="w-full pl-3.5 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200 rounded-lg outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-all"
+                class="w-full pl-3.5 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200 rounded-lg outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition-all"
               />
               <button
                 type="button"
@@ -186,7 +282,7 @@ onMounted(() => {
               id="remember-me"
               v-model="rememberMe"
               type="checkbox"
-              class="w-4 h-4 accent-slate-900 border-slate-300 rounded cursor-pointer"
+              class="w-4 h-4 accent-blue-600 border-slate-300 rounded cursor-pointer"
             />
             <label for="remember-me" class="ml-2 block text-xs text-slate-600 cursor-pointer select-none">
               Keep me signed in on this device
@@ -196,7 +292,7 @@ onMounted(() => {
           <button
             type="submit"
             :disabled="isSubmitting"
-            class="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-colors active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            class="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow-sm shadow-blue-600/20 transition-colors active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             <template v-if="isSubmitting">
               <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
@@ -217,6 +313,7 @@ onMounted(() => {
             </router-link>
           </p>
         </div>
+        </template>
       </div>
 
     </div>

@@ -1,13 +1,14 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import {
   Package, Truck, CheckCircle2, XCircle, Clock, Search,
   ChevronRight, ChevronLeft, X, RefreshCw, DollarSign, MapPin, Phone,
   ShoppingBag, User, QrCode, CreditCard, Calendar, Hash,
-  ArrowUpRight, AlertCircle, Loader2
+  ArrowUpRight, AlertCircle, Loader2, Printer
 } from 'lucide-vue-next'
 import { useUIStore } from '../../stores/ui'
 import api from '../../api/axios'
+import logoImg from '../../assets/logo_Next-Gen.jpg'
 
 const ui = useUIStore()
 
@@ -16,6 +17,12 @@ const loading = ref(true)
 const error = ref(null)
 const searchQuery = ref('')
 const activeFilter = ref('all')   // all | paid | unpaid | delivered | pending
+const dateFilter = ref('all')     // all | today | month | year
+const now = new Date()
+const selectedMonth = ref(
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+)
+const selectedYear = ref(String(now.getFullYear()))
 const selectedOrder = ref(null)   // detail panel
 const updatingId = ref(null)      // which order is being updated
 
@@ -36,8 +43,6 @@ const fetchOrders = async () => {
   }
 }
 
-import { onUnmounted } from 'vue'
-
 onMounted(() => {
   fetchOrders()
   window.addEventListener('system:user_updated', fetchOrders)
@@ -49,9 +54,50 @@ onUnmounted(() => {
   window.removeEventListener('system:order_updated', fetchOrders)
 })
 
-// ── Filters ────────────────────────────────────────────────────────────────
-const filteredOrders = computed(() => {
+// ── Date Options & Filters ─────────────────────────────────────────────────
+const availableYears = computed(() => {
+  const years = new Set([String(new Date().getFullYear())])
+  for (const o of orders.value) {
+    if (o.createdAt) {
+      years.add(String(new Date(o.createdAt).getFullYear()))
+    }
+  }
+  return Array.from(years).sort((a, b) => Number(b) - Number(a))
+})
+
+const periodOrders = computed(() => {
   let list = [...orders.value]
+
+  if (dateFilter.value === 'today') {
+    const t = new Date()
+    const y = t.getFullYear()
+    const m = t.getMonth()
+    const d = t.getDate()
+    list = list.filter((o) => {
+      if (!o.createdAt) return false
+      const dt = new Date(o.createdAt)
+      return dt.getFullYear() === y && dt.getMonth() === m && dt.getDate() === d
+    })
+  } else if (dateFilter.value === 'month' && selectedMonth.value) {
+    const [y, m] = selectedMonth.value.split('-').map(Number)
+    list = list.filter((o) => {
+      if (!o.createdAt) return false
+      const dt = new Date(o.createdAt)
+      return dt.getFullYear() === y && dt.getMonth() + 1 === m
+    })
+  } else if (dateFilter.value === 'year' && selectedYear.value) {
+    const y = Number(selectedYear.value)
+    list = list.filter((o) => {
+      if (!o.createdAt) return false
+      return new Date(o.createdAt).getFullYear() === y
+    })
+  }
+
+  return list
+})
+
+const filteredOrders = computed(() => {
+  let list = [...periodOrders.value]
 
   // Status tab
   if (activeFilter.value === 'paid')       list = list.filter(o => o.isPaid)
@@ -72,7 +118,7 @@ const filteredOrders = computed(() => {
   return list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
 })
 
-watch([activeFilter, searchQuery], () => {
+watch([activeFilter, dateFilter, selectedMonth, selectedYear, searchQuery], () => {
   currentPage.value = 1
 })
 
@@ -93,12 +139,414 @@ const prevPage = () => {
 }
 
 const tabCounts = computed(() => ({
-  all: orders.value.length,
-  paid: orders.value.filter(o => o.isPaid).length,
-  unpaid: orders.value.filter(o => !o.isPaid).length,
-  delivered: orders.value.filter(o => o.isDelivered).length,
-  pending: orders.value.filter(o => !o.isDelivered).length,
+  all: periodOrders.value.length,
+  paid: periodOrders.value.filter(o => o.isPaid).length,
+  unpaid: periodOrders.value.filter(o => !o.isPaid).length,
+  delivered: periodOrders.value.filter(o => o.isDelivered).length,
+  pending: periodOrders.value.filter(o => !o.isDelivered).length,
 }))
+
+const periodLabel = computed(() => {
+  if (dateFilter.value === 'today') {
+    return `Today (${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })})`
+  }
+  if (dateFilter.value === 'month' && selectedMonth.value) {
+    const [y, m] = selectedMonth.value.split('-').map(Number)
+    return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  }
+  if (dateFilter.value === 'year') {
+    return `Year ${selectedYear.value}`
+  }
+  return 'All Time'
+})
+
+const escapeHtml = (str) =>
+  String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+
+const printOrdersPdf = () => {
+  const list = filteredOrders.value
+  if (list.length === 0) {
+    ui.toast('No orders to export for this filter.', 'error')
+    return
+  }
+
+  const win = window.open('', '_blank', 'width=980,height=760')
+  if (!win) {
+    ui.toast('Please allow pop-ups to print or save PDF.', 'error')
+    return
+  }
+
+  const totalRevenue = list.reduce((s, o) => s + Number(o.totalPrice || 0), 0)
+  const paidRevenue = list
+    .filter((o) => o.isPaid)
+    .reduce((s, o) => s + Number(o.totalPrice || 0), 0)
+  const unpaidRevenue = totalRevenue - paidRevenue
+  const paidCount = list.filter((o) => o.isPaid).length
+  const deliveredCount = list.filter((o) => o.isDelivered).length
+
+  const logoUrl = new URL(logoImg, window.location.href).href
+  const generatedAt = new Date().toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+
+  const statusText =
+    activeFilter.value === 'all'
+      ? 'All Statuses'
+      : activeFilter.value.charAt(0).toUpperCase() + activeFilter.value.slice(1)
+
+  const rowsHtml = list
+    .map((o, idx) => {
+      const id = (o._id || '').slice(-6).toUpperCase()
+      const customer = o.user?.fullName || o.shippingAddress?.fullName || 'Guest'
+      const phone = o.shippingAddress?.phone || '—'
+      const itemCount = (o.orderItems || []).reduce((s, it) => s + Number(it.qty || 1), 0)
+      const dateStr = o.createdAt
+        ? new Date(o.createdAt).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+          })
+        : '—'
+      const methodLabel = (o.paymentMethod || '').toLowerCase().includes('bakong') ||
+        (o.paymentMethod || '').toLowerCase().includes('khqr')
+        ? 'KHQR'
+        : (o.paymentMethod || 'COD').toUpperCase()
+      const payBadge = o.isPaid
+        ? '<span class="badge badge-paid"><span class="dot dot-paid"></span>Paid</span>'
+        : '<span class="badge badge-unpaid"><span class="dot dot-unpaid"></span>Unpaid</span>'
+      const delBadge = o.isDelivered
+        ? '<span class="badge badge-delivered">Delivered</span>'
+        : '<span class="badge badge-pending">Pending</span>'
+
+      return `
+        <tr>
+          <td class="muted">${idx + 1}</td>
+          <td class="mono">#${escapeHtml(id)}</td>
+          <td class="nowrap">${escapeHtml(dateStr)}</td>
+          <td>
+            <div class="cust-name">${escapeHtml(customer)}</div>
+            <div class="cust-phone">${escapeHtml(phone)}</div>
+          </td>
+          <td class="center">${itemCount}</td>
+          <td class="method">${escapeHtml(methodLabel)}</td>
+          <td>${payBadge}</td>
+          <td>${delBadge}</td>
+          <td class="right amount">${escapeHtml(formatCurrency(o.totalPrice))}</td>
+        </tr>
+      `
+    })
+    .join('')
+
+  win.document.write(`
+    <!doctype html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Next-Gen Statement - ${escapeHtml(periodLabel.value)}</title>
+        <style>
+          @page { size: A4; margin: 15mm 16mm; }
+          * { box-sizing: border-box; }
+          body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: #0f172a;
+            background: #ffffff;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding-bottom: 18px;
+            border-bottom: 1.5px solid #0f172a;
+            margin-bottom: 20px;
+          }
+          .brand {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+          }
+          .brand img {
+            height: 56px;
+            width: auto;
+            max-width: 230px;
+            object-fit: contain;
+            object-position: left center;
+            margin-left: -8px;
+            display: block;
+          }
+          .brand-addr {
+            font-size: 10px;
+            color: #64748b;
+            letter-spacing: 0.01em;
+          }
+          .doc-meta {
+            text-align: right;
+          }
+          .doc-title {
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #0f172a;
+          }
+          .doc-grid {
+            margin-top: 6px;
+            font-size: 10.5px;
+            color: #475569;
+            line-height: 1.5;
+          }
+          .doc-grid strong {
+            color: #0f172a;
+            font-weight: 600;
+          }
+
+          /* Unified clean metric strip */
+          .metrics {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            margin-bottom: 22px;
+            background: #fafafa;
+          }
+          .metric {
+            padding: 12px 14px;
+            border-right: 1px solid #e2e8f0;
+          }
+          .metric:last-child {
+            border-right: none;
+          }
+          .metric-label {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: #64748b;
+          }
+          .metric-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-top: 4px;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+          }
+          .metric-note {
+            font-size: 9.5px;
+            color: #64748b;
+            margin-top: 2px;
+          }
+
+          /* Minimalist Ledger Table */
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+          }
+          thead { display: table-header-group; }
+          tr { break-inside: avoid; }
+          th {
+            text-align: left;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: #475569;
+            padding: 9px 8px;
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1.5px solid #0f172a;
+            background: #f8fafc;
+          }
+          td {
+            padding: 9px 8px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+          }
+          tbody tr:last-child td {
+            border-bottom: 1.5px solid #cbd5e1;
+          }
+          .muted { color: #94a3b8; width: 24px; font-size: 10px; }
+          .nowrap { white-space: nowrap; color: #334155; }
+          .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; color: #0f172a; font-size: 10.5px; }
+          .cust-name { font-weight: 600; color: #0f172a; }
+          .cust-phone { font-size: 9.5px; color: #64748b; margin-top: 1px; }
+          .center { text-align: center; color: #334155; }
+          .right { text-align: right; }
+          .method { font-size: 10px; font-weight: 600; color: #475569; }
+          .amount { font-weight: 600; font-variant-numeric: tabular-nums; color: #0f172a; }
+
+          .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 10px;
+            font-weight: 600;
+          }
+          .dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            display: inline-block;
+          }
+          .dot-paid { background: #059669; }
+          .dot-unpaid { background: #d97706; }
+          .badge-paid { color: #047857; }
+          .badge-unpaid { color: #b45309; }
+          .badge-delivered { color: #0369a1; }
+          .badge-pending { color: #64748b; }
+
+          /* Summary & Sign-off */
+          .bottom-grid {
+            margin-top: 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 24px;
+            break-inside: avoid;
+          }
+          .signoff {
+            display: flex;
+            gap: 32px;
+            font-size: 10px;
+            color: #64748b;
+          }
+          .sig-line {
+            width: 145px;
+            border-top: 1px solid #cbd5e1;
+            padding-top: 5px;
+            margin-top: 26px;
+          }
+          .summary-box {
+            width: 240px;
+            font-size: 11px;
+          }
+          .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            color: #475569;
+            font-variant-numeric: tabular-nums;
+          }
+          .summary-row.total {
+            border-top: 1.5px solid #0f172a;
+            margin-top: 4px;
+            padding-top: 8px;
+            font-weight: 800;
+            font-size: 13.5px;
+            color: #0f172a;
+          }
+          .footer {
+            margin-top: 28px;
+            padding-top: 10px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            font-size: 9.5px;
+            color: #94a3b8;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div class="brand">
+            <img src="${logoUrl}" alt="Next-Gen Logo" />
+            <div class="brand-addr">Next-Gen Streetwear · Phnom Penh, Cambodia</div>
+          </div>
+          <div class="doc-meta">
+            <div class="doc-title">Sales Statement</div>
+            <div class="doc-grid">
+              <div>Period: <strong>${escapeHtml(periodLabel.value)}</strong> · Status: <strong>${escapeHtml(statusText)}</strong></div>
+              <div>Issued: ${escapeHtml(generatedAt)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label">Orders</div>
+            <div class="metric-value">${list.length}</div>
+            <div class="metric-note">${deliveredCount} delivered, ${list.length - deliveredCount} pending</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Gross Sales</div>
+            <div class="metric-value">${escapeHtml(formatCurrency(totalRevenue))}</div>
+            <div class="metric-note">Total order value</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Collected</div>
+            <div class="metric-value">${escapeHtml(formatCurrency(paidRevenue))}</div>
+            <div class="metric-note">${paidCount} paid orders</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Unpaid</div>
+            <div class="metric-value">${escapeHtml(formatCurrency(unpaidRevenue))}</div>
+            <div class="metric-note">${list.length - paidCount} unpaid orders</div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Order ID</th>
+              <th>Date</th>
+              <th>Customer</th>
+              <th class="center">Qty</th>
+              <th>Method</th>
+              <th>Payment</th>
+              <th>Delivery</th>
+              <th class="right">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+
+        <div class="bottom-grid">
+          <div class="signoff">
+            <div>
+              <div class="sig-line">Prepared by (Admin)</div>
+            </div>
+            <div>
+              <div class="sig-line">Verified by</div>
+            </div>
+          </div>
+          <div class="summary-box">
+            <div class="summary-row"><span>Collected (Paid)</span><span>${escapeHtml(formatCurrency(paidRevenue))}</span></div>
+            <div class="summary-row"><span>Unpaid Balance</span><span>${escapeHtml(formatCurrency(unpaidRevenue))}</span></div>
+            <div class="summary-row total"><span>Total Amount</span><span>${escapeHtml(formatCurrency(totalRevenue))}</span></div>
+          </div>
+        </div>
+
+        <div class="footer">
+          <span>Next-Gen Streetwear · Admin Console</span>
+          <span>Statement Period: ${escapeHtml(periodLabel.value)}</span>
+        </div>
+
+        <script>
+          window.addEventListener('load', function () {
+            setTimeout(function () {
+              window.focus();
+              window.print();
+            }, 200);
+          });
+        <\/script>
+      </body>
+    </html>
+  `)
+  win.document.close()
+}
 
 // ── Actions ────────────────────────────────────────────────────────────────
 const markAsDelivered = async (order) => {
@@ -180,17 +628,27 @@ const TABS = [
           <span>Order Management</span>
         </h1>
         <p class="text-sm text-slate-500 mt-1">
-          {{ orders.length }} total orders · click any row to view details
+          {{ periodOrders.length }} orders ({{ periodLabel }}) · click any row to view details
         </p>
       </div>
-      <button
-        @click="fetchOrders"
-        :disabled="loading"
-        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-sm font-semibold shadow-sm transition disabled:opacity-50"
-      >
-        <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': loading }" />
-        Refresh
-      </button>
+      <div class="flex items-center gap-2.5">
+        <button
+          @click="printOrdersPdf"
+          :disabled="loading || filteredOrders.length === 0"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition disabled:opacity-50 cursor-pointer"
+        >
+          <Printer class="w-4 h-4" />
+          Print / PDF
+        </button>
+        <button
+          @click="fetchOrders"
+          :disabled="loading"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold shadow-sm transition disabled:opacity-50 cursor-pointer"
+        >
+          <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': loading }" />
+          Refresh
+        </button>
+      </div>
     </div>
 
     <!-- ── Stat Pills ──────────────────────────────────────────────────────── -->
@@ -201,7 +659,7 @@ const TABS = [
         </div>
         <div>
           <p class="text-[11px] font-bold uppercase text-slate-400">Total</p>
-          <p class="text-xl font-black text-slate-900">{{ orders.length }}</p>
+          <p class="text-xl font-black text-slate-900">{{ periodOrders.length }}</p>
         </div>
       </div>
       <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 flex items-center gap-3">
@@ -237,40 +695,83 @@ const TABS = [
     <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
 
       <!-- Filter bar -->
-      <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center gap-4 bg-slate-50/50">
-        <!-- Search -->
-        <div class="relative w-full md:w-72">
-          <Search class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+      <div class="p-5 border-b border-slate-100 space-y-3 bg-slate-50/50">
+        <div class="flex flex-col lg:flex-row lg:items-center gap-3">
+          <!-- Search -->
+          <div class="relative w-full lg:w-72">
+            <Search class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              v-model="searchQuery"
+              type="text"
+              placeholder="Search order ID, customer, phone..."
+              class="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition"
+            />
+          </div>
+
+          <!-- Status Tabs -->
+          <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-1 overflow-x-auto flex-shrink-0">
+            <button
+              v-for="tab in TABS"
+              :key="tab.key"
+              @click="activeFilter = tab.key"
+              :class="activeFilter === tab.key
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer"
+            >
+              {{ tab.label }}
+              <span
+                :class="activeFilter === tab.key ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'"
+                class="text-[10px] font-black px-1.5 py-0.5 rounded-full"
+              >{{ tabCounts[tab.key] }}</span>
+            </button>
+          </div>
+
+          <span class="text-xs text-slate-400 font-medium lg:ml-auto whitespace-nowrap">
+            {{ filteredOrders.length }} results
+          </span>
+        </div>
+
+        <!-- Date Period Filter -->
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 mr-1">
+            <Calendar class="w-3.5 h-3.5" />
+            Period:
+          </span>
+          <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-1">
+            <button
+              v-for="d in [
+                { key: 'all', label: 'All Time' },
+                { key: 'today', label: 'Today' },
+                { key: 'month', label: 'Monthly' },
+                { key: 'year', label: 'Yearly' }
+              ]"
+              :key="d.key"
+              @click="dateFilter = d.key"
+              :class="dateFilter === d.key
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'"
+              class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer"
+            >
+              {{ d.label }}
+            </button>
+          </div>
+
           <input
-            v-model="searchQuery"
-            type="text"
-            placeholder="Search order ID, customer, phone..."
-            class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition"
+            v-if="dateFilter === 'month'"
+            v-model="selectedMonth"
+            type="month"
+            class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
           />
-        </div>
 
-        <!-- Tabs -->
-        <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-1 overflow-x-auto flex-shrink-0">
-          <button
-            v-for="tab in TABS"
-            :key="tab.key"
-            @click="activeFilter = tab.key"
-            :class="activeFilter === tab.key
-              ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'"
-            class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5"
+          <select
+            v-if="dateFilter === 'year'"
+            v-model="selectedYear"
+            class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none cursor-pointer"
           >
-            {{ tab.label }}
-            <span
-              :class="activeFilter === tab.key ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'"
-              class="text-[10px] font-black px-1.5 py-0.5 rounded-full"
-            >{{ tabCounts[tab.key] }}</span>
-          </button>
+            <option v-for="yr in availableYears" :key="yr" :value="yr">{{ yr }}</option>
+          </select>
         </div>
-
-        <span class="text-xs text-slate-400 font-medium ml-auto whitespace-nowrap">
-          {{ filteredOrders.length }} results
-        </span>
       </div>
 
       <!-- Loading skeleton -->
@@ -316,6 +817,7 @@ const TABS = [
               <th class="py-3.5 px-6">Customer</th>
               <th class="py-3.5 px-6 hidden md:table-cell">Date</th>
               <th class="py-3.5 px-6">Amount</th>
+              <th class="py-3.5 px-6 hidden lg:table-cell">Shipping</th>
               <th class="py-3.5 px-6">Status</th>
               <th class="py-3.5 px-6">Delivery</th>
               <th class="py-3.5 px-6 text-right">Actions</th>
@@ -363,6 +865,14 @@ const TABS = [
               <!-- Amount -->
               <td class="py-4 px-6 font-bold text-slate-900 text-sm">
                 {{ formatCurrency(order.totalPrice) }}
+              </td>
+
+              <!-- Shipping method -->
+              <td class="py-4 px-6 hidden lg:table-cell">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold">
+                  <Truck class="w-3 h-3 text-slate-500" />
+                  {{ order.deliveryCompany || order.shippingAddress?.deliveryCompany || 'Standard' }}
+                </span>
               </td>
 
               <!-- Paid status -->
@@ -595,6 +1105,13 @@ const TABS = [
               <div class="flex items-center justify-between">
                 <span class="text-slate-500 flex items-center gap-1.5"><Calendar class="w-3.5 h-3.5" /> Placed</span>
                 <span class="font-semibold text-slate-800">{{ formatDate(selectedOrder.createdAt) }}</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-500 flex items-center gap-1.5">
+                  <Truck class="w-3.5 h-3.5" />
+                  Shipping
+                </span>
+                <span class="font-semibold text-slate-800">{{ selectedOrder.deliveryCompany || selectedOrder.shippingAddress?.deliveryCompany || 'Standard' }}</span>
               </div>
               <div class="flex items-center justify-between">
                 <span class="text-slate-500 flex items-center gap-1.5">

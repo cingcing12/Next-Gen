@@ -1,6 +1,7 @@
 import Product from '../models/Product.js';
 import { EventEmitter } from 'events';
 import { systemEvents } from '../events/systemEvents.js';
+import { recordAdminLog } from './adminLogController.js';
 
 export const productEvents = new EventEmitter();
 
@@ -222,6 +223,15 @@ export const createProduct = async (req, res) => {
     const createdProduct = await product.save();
     productEvents.emit('product_created', createdProduct);
     systemEvents.emit('product_updated', createdProduct);
+    await recordAdminLog({
+      req,
+      action: 'create',
+      resource: 'product',
+      targetId: createdProduct._id,
+      targetLabel: createdProduct.name,
+      summary: `Created product "${createdProduct.name}" ($${Number(createdProduct.price || 0).toFixed(2)}, stock: ${createdProduct.stock})`,
+      details: { category: createdProduct.category, price: createdProduct.price, stock: createdProduct.stock },
+    });
     res.status(201).json(createdProduct);
   } catch (error) {
     res.status(500).json({ message: 'Server Error', error: error.message });
@@ -286,6 +296,15 @@ export const updateProduct = async (req, res) => {
       const updatedProduct = await product.save();
       productEvents.emit('product_updated', updatedProduct);
       systemEvents.emit('product_updated', updatedProduct);
+      await recordAdminLog({
+        req,
+        action: 'update',
+        resource: 'product',
+        targetId: updatedProduct._id,
+        targetLabel: updatedProduct.name,
+        summary: `Updated product "${updatedProduct.name}" ($${Number(updatedProduct.price || 0).toFixed(2)}, stock: ${updatedProduct.stock})`,
+        details: { category: updatedProduct.category, price: updatedProduct.price, stock: updatedProduct.stock, isPublished: updatedProduct.isPublished },
+      });
       res.json(updatedProduct);
     } else {
       res.status(404).json({ message: 'Product not found' });
@@ -306,6 +325,14 @@ export const deleteProduct = async (req, res) => {
       await Product.deleteOne({ _id: product._id });
       productEvents.emit('product_deleted', product._id);
       systemEvents.emit('product_updated', { _id: product._id, deleted: true });
+      await recordAdminLog({
+        req,
+        action: 'delete',
+        resource: 'product',
+        targetId: product._id,
+        targetLabel: product.name,
+        summary: `Deleted product "${product.name}"`,
+      });
       res.json({ message: 'Product removed' });
     } else {
       res.status(404).json({ message: 'Product not found' });

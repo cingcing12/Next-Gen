@@ -70,7 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // Hero Slider (matches web Home.vue)
           if (store.homeSlides.isEmpty)
             Container(
-              height: 290,
+              height: 420,
               color: AppColors.primary,
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -108,7 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
             )
           else
             SizedBox(
-              height: 290,
+              height: 420,
               child: Stack(
                 children: [
                   PageView.builder(

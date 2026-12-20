@@ -258,35 +258,40 @@ const formatDate = (dateStr) => {
     <!-- ══ REAL CONTENT ══════════════════════════════════════════════════════ -->
     <template v-else>
 
-      <!-- Header Greeting & Quick Refresh -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-6 sm:p-8 rounded-3xl text-white shadow-xl shadow-slate-900/10 relative overflow-hidden">
-        <div class="absolute -right-10 -top-10 w-60 h-60 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="absolute -left-10 -bottom-10 w-60 h-60 bg-purple-500/20 rounded-full blur-3xl pointer-events-none"></div>
-
-        <div class="relative z-10">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 mb-2">
-            <Sparkles class="w-3.5 h-3.5 text-indigo-400" />
-            <span>Store Analytics & Operations</span>
-          </div>
-          <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white">Welcome back, Admin 👋</h2>
-          <p class="text-sm text-slate-300 mt-1 max-w-xl">
-            Here is your store summary today. You have
-            <span class="text-amber-400 font-bold">{{ pendingOrdersCount }} pending orders</span>
-            waiting for fulfillment.
+      <!-- Dark Matte Overview Banner -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 px-6 py-5 sm:px-7 sm:py-6 rounded-2xl text-white shadow-sm">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-400 mb-1">
+            Store Overview
+          </p>
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            Welcome back, Admin
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            <template v-if="pendingOrdersCount > 0">
+              You have
+              <router-link to="/admin/orders" class="text-amber-400 hover:text-amber-300 font-semibold underline decoration-amber-400/40 underline-offset-2">
+                {{ pendingOrdersCount }} pending {{ pendingOrdersCount === 1 ? 'order' : 'orders' }}
+              </router-link>
+              waiting for fulfillment.
+            </template>
+            <template v-else>
+              All customer orders are currently up to date.
+            </template>
           </p>
         </div>
 
-        <div class="relative z-10 flex items-center gap-3">
+        <div class="flex items-center gap-2.5 shrink-0">
           <button
             @click="fetchDashboardData"
-            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-bold text-white transition backdrop-blur-md cursor-pointer"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition cursor-pointer"
           >
-            <RefreshCw class="w-3.5 h-3.5" />
+            <RefreshCw class="w-3.5 h-3.5 text-slate-400" />
             <span>Refresh Data</span>
           </button>
           <router-link
             to="/admin/products"
-            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition shadow-lg shadow-indigo-600/40 cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white transition cursor-pointer"
           >
             <Plus class="w-3.5 h-3.5" />
             <span>Add Product</span>
@@ -363,11 +368,19 @@ const formatDate = (dateStr) => {
             <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition-transform">
               <ShoppingBag class="w-6 h-6" />
             </div>
-            <span
-              class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full border"
-              :class="lowStockProducts.length > 0 ? 'bg-red-50 text-red-700 border-red-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'"
+            <router-link
+              v-if="lowStockProducts.length > 0"
+              to="/admin/products?stock=low"
+              class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full border bg-red-50 text-red-700 border-red-200 hover:bg-red-100 hover:border-red-300 transition cursor-pointer"
+              title="View low stock products"
             >
-              {{ lowStockProducts.length > 0 ? `${lowStockProducts.length} Low Stock` : 'Stock Healthy' }}
+              {{ lowStockProducts.length }} Low Stock
+            </router-link>
+            <span
+              v-else
+              class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200"
+            >
+              Stock Healthy
             </span>
           </div>
           <div class="mt-4">

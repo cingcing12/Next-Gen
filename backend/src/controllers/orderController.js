@@ -2,6 +2,7 @@ import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import Notification from '../models/Notification.js';
 import { notifyAdmins } from './notificationController.js';
+import { recordAdminLog } from './adminLogController.js';
 import { systemEvents } from '../events/systemEvents.js';
 
 // @desc    Create new order
@@ -151,6 +152,17 @@ export const updateOrderToDelivered = async (req, res) => {
         link: '/profile'
       });
 
+      const shortId = updatedOrder._id.toString().slice(-6).toUpperCase();
+      await recordAdminLog({
+        req,
+        action: 'update',
+        resource: 'order',
+        targetId: updatedOrder._id,
+        targetLabel: `#${shortId}`,
+        summary: `Marked order #${shortId} as delivered`,
+        details: { totalPrice: updatedOrder.totalPrice },
+      });
+
       res.json(updatedOrder);
     } else {
       res.status(404).json({ message: 'Order not found' });
@@ -243,6 +255,19 @@ export const updateOrderToPaid = async (req, res) => {
         type: 'success',
         link: '/profile'
       });
+
+      if (req.user?.role === 'admin') {
+        const shortId = updatedOrder._id.toString().slice(-6).toUpperCase();
+        await recordAdminLog({
+          req,
+          action: 'update',
+          resource: 'order',
+          targetId: updatedOrder._id,
+          targetLabel: `#${shortId}`,
+          summary: `Marked order #${shortId} as paid ($${Number(updatedOrder.totalPrice || 0).toFixed(2)})`,
+          details: { totalPrice: updatedOrder.totalPrice },
+        });
+      }
 
       res.json(updatedOrder);
     } else {

@@ -16,13 +16,17 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+  final _twoFACtrl = TextEditingController();
   bool _rememberMe = true;
   bool _obscurePassword = true;
+  bool _requires2FA = false;
+  String _pendingUserId = '';
 
   @override
   void dispose() {
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
+    _twoFACtrl.dispose();
     super.dispose();
   }
 
@@ -52,6 +56,38 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       _showSnack('Welcome back! Successfully logged in.');
       Navigator.pop(context, true);
+    } on TwoFactorRequiredException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _requires2FA = true;
+        _pendingUserId = e.userId;
+        _twoFACtrl.clear();
+      });
+      AppToast.info(context, 'Enter your 6-digit Google Authenticator code.');
+    } catch (e) {
+      if (mounted) _showSnack(e.toString(), isError: true);
+    }
+  }
+
+  Future<void> _handleVerify2FA() async {
+    final code = _twoFACtrl.text.replaceAll(RegExp(r'\s+'), '');
+    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+      _showSnack('Please enter a valid 6-digit code.', isError: true);
+      return;
+    }
+
+    final auth = context.read<AuthProvider>();
+    final store = context.read<StoreProvider>();
+    try {
+      await auth.verify2FA(_pendingUserId, code);
+      await Future.wait([
+        store.fetchWishlist(),
+        store.fetchMyOrders(),
+        store.fetchNotifications(),
+      ]);
+      if (!mounted) return;
+      _showSnack('Welcome back! Successfully logged in.');
+      Navigator.pop(context, true);
     } catch (e) {
       if (mounted) _showSnack(e.toString(), isError: true);
     }
@@ -71,6 +107,14 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       _showSnack('Welcome back! Signed in with Google.');
       Navigator.pop(context, true);
+    } on TwoFactorRequiredException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _requires2FA = true;
+        _pendingUserId = e.userId;
+        _twoFACtrl.clear();
+      });
+      AppToast.info(context, 'Enter your 6-digit Google Authenticator code.');
     } catch (e) {
       if (mounted) _showSnack(e.toString(), isError: true);
     }
@@ -119,9 +163,100 @@ class _LoginScreenState extends State<LoginScreen> {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AppColors.border),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                    child: _requires2FA
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Center(
+                                child: Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEFF6FF),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: const Icon(
+                                    Icons.verified_user_outlined,
+                                    color: Color(0xFF2563EB),
+                                    size: 24,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              const Text(
+                                'Two-Factor Verification',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'Enter the 6-digit code from your Google Authenticator app.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                              ),
+                              const SizedBox(height: 20),
+                              const Text(
+                                '6-Digit Code',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 6),
+                              TextField(
+                                controller: _twoFACtrl,
+                                keyboardType: TextInputType.number,
+                                maxLength: 6,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 8,
+                                ),
+                                decoration: const InputDecoration(
+                                  hintText: '000000',
+                                  counterText: '',
+                                ),
+                                onSubmitted: (_) => _handleVerify2FA(),
+                              ),
+                              const SizedBox(height: 16),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 44,
+                                child: ElevatedButton(
+                                  onPressed: auth.loading ? null : _handleVerify2FA,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF2563EB),
+                                  ),
+                                  child: auth.loading
+                                      ? const SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : const Text('Verify & Sign in'),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              TextButton(
+                                onPressed: () => setState(() {
+                                  _requires2FA = false;
+                                  _twoFACtrl.clear();
+                                }),
+                                child: const Text(
+                                  'Back to Sign in',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: AppColors.textSecondary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
                         const Text(
                           'Sign in',
                           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),

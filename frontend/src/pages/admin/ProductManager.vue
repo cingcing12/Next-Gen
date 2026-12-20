@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { 
   Plus, Edit2, Trash2, Search, X, ImagePlus, Loader2, 
   Package, Tag, DollarSign, Layers, Palette, Check, AlertCircle, Sparkles, UploadCloud,
@@ -14,6 +15,8 @@ import api from '../../api/axios'
 const productStore = useProductStore()
 const categoryStore = useCategoryStore()
 const ui = useUIStore()
+const route = useRoute()
+const router = useRouter()
 
 const showModal = ref(false)
 const showStatsModal = ref(false)
@@ -25,6 +28,7 @@ const expandedStat = ref(null)
 const editingId = ref(null)
 const searchQuery = ref('')
 const selectedCategoryFilter = ref('all')
+const stockFilter = ref(route.query.stock === 'low' ? 'low' : 'all')
 const isSaving = ref(false)
 
 const viewMode = ref('list')
@@ -86,13 +90,33 @@ const filteredProducts = computed(() => {
     const matchesCategory = selectedCategoryFilter.value === 'all' || 
       p.category?.toLowerCase() === selectedCategoryFilter.value.toLowerCase()
 
-    return matchesSearch && matchesCategory
+    const matchesStock =
+      stockFilter.value === 'all' ||
+      (stockFilter.value === 'low' && (p.stock ?? 0) <= 5) ||
+      (stockFilter.value === 'in_stock' && (p.stock ?? 0) > 0)
+
+    return matchesSearch && matchesCategory && matchesStock
   })
 })
 
-watch([selectedCategoryFilter, searchQuery], () => {
+watch([selectedCategoryFilter, stockFilter, searchQuery], () => {
   currentPage.value = 1
 })
+
+watch(
+  () => route.query.stock,
+  (val) => {
+    stockFilter.value = val === 'low' ? 'low' : 'all'
+  }
+)
+
+const setStockFilter = (val) => {
+  stockFilter.value = val
+  const nextQuery = { ...route.query }
+  if (val === 'low') nextQuery.stock = 'low'
+  else delete nextQuery.stock
+  router.replace({ query: nextQuery })
+}
 
 const totalPages = computed(() => Math.ceil(filteredProducts.value.length / itemsPerPage.value) || 1)
 
@@ -537,7 +561,12 @@ const togglePublish = async (product) => {
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center gap-4">
+      <div
+        @click="setStockFilter(stockFilter === 'low' ? 'all' : 'low')"
+        :class="stockFilter === 'low' ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-slate-100 hover:border-amber-200'"
+        class="bg-white rounded-2xl p-5 border shadow-sm flex items-center gap-4 cursor-pointer transition"
+        title="Click to filter low / out of stock products"
+      >
         <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
           <AlertCircle class="w-6 h-6" />
         </div>
@@ -563,13 +592,23 @@ const togglePublish = async (product) => {
           />
         </div>
 
-        <div class="flex items-center gap-3 w-full md:w-auto">
+        <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
           <select
             v-model="selectedCategoryFilter"
             class="py-2.5 px-3.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 outline-none focus:border-indigo-500 font-medium"
           >
             <option value="all">All Categories</option>
             <option v-for="cat in categoryStore.categories" :key="cat._id" :value="cat.name">{{ cat.name }}</option>
+          </select>
+          <select
+            :value="stockFilter"
+            @change="setStockFilter($event.target.value)"
+            :class="stockFilter === 'low' ? 'border-amber-400 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-700'"
+            class="py-2.5 px-3.5 border rounded-xl text-sm outline-none focus:border-indigo-500 font-medium cursor-pointer"
+          >
+            <option value="all">All Stock</option>
+            <option value="low">Low Stock (≤ 5)</option>
+            <option value="in_stock">In Stock</option>
           </select>
           <span class="text-xs text-slate-400 font-medium whitespace-nowrap">
             Showing {{ filteredProducts.length }} items

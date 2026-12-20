@@ -8,6 +8,14 @@ import '../services/api_service.dart';
 const String _googleClientId =
     '461901972919-ksel87duptinf6ojk8g1sdmtfm75ggdl.apps.googleusercontent.com';
 
+class TwoFactorRequiredException implements Exception {
+  final String userId;
+  const TwoFactorRequiredException(this.userId);
+
+  @override
+  String toString() => 'Two-factor authentication required';
+}
+
 class AuthProvider extends ChangeNotifier {
   UserModel? _user;
   String? _token;
@@ -35,6 +43,10 @@ class AuthProvider extends ChangeNotifier {
         'email': email.trim(),
         'password': password,
       }, auth: false);
+
+      if (data['twoFactorRequired'] == true && data['userId'] != null) {
+        throw TwoFactorRequiredException(data['userId'].toString());
+      }
 
       _token = data['token']?.toString();
       if (_token != null) {
@@ -95,6 +107,10 @@ class AuthProvider extends ChangeNotifier {
         if (accessToken != null && accessToken.isNotEmpty) 'accessToken': accessToken,
       }, auth: false);
 
+      if (data['twoFactorRequired'] == true && data['userId'] != null) {
+        throw TwoFactorRequiredException(data['userId'].toString());
+      }
+
       _token = data['token']?.toString();
       if (_token != null) {
         final prefs = await SharedPreferences.getInstance();
@@ -102,6 +118,27 @@ class AuthProvider extends ChangeNotifier {
       }
       _user = UserModel.fromJson(data);
       return true;
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> verify2FA(String userId, String code) async {
+    _loading = true;
+    notifyListeners();
+    try {
+      final data = await ApiService.post('/users/verify-2fa', {
+        'userId': userId,
+        'token': code.trim(),
+      }, auth: false);
+
+      _token = data['token']?.toString();
+      if (_token != null) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('auth_token', _token!);
+      }
+      _user = UserModel.fromJson(data);
     } finally {
       _loading = false;
       notifyListeners();

@@ -54,7 +54,7 @@ const isDanger = () => ui.confirmDialog.type === 'danger'
             <div
               :class="[
                 'w-10 h-10 rounded-lg flex items-center justify-center shrink-0',
-                isDanger() ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-700'
+                isDanger() ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-blue-600'
               ]"
             >
               <component :is="isDanger() ? AlertTriangle : HelpCircle" class="w-5 h-5" />
@@ -85,7 +85,7 @@ const isDanger = () => ui.confirmDialog.type === 'danger'
                 'px-4 py-2 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer',
                 isDanger()
                   ? 'bg-rose-600 hover:bg-rose-700'
-                  : 'bg-slate-900 hover:bg-slate-800'
+                  : 'bg-blue-600 hover:bg-blue-700'
               ]"
             >
               {{ isDanger() ? 'Delete' : 'Confirm' }}

@@ -28,20 +28,25 @@ const selectedSize = ref(props.product.sizes?.[0] || '')
 const isAdding = ref(false)
 
 const currentStock = computed(() => {
-  const cColor = selectedColor.value || props.product.colors?.[0]
+  const cColor = selectedColor.value || props.product.colorVariants?.[0]?.color || props.product.colors?.[0]
   const cSize = selectedSize.value || props.product.sizes?.[0]
 
-  if (cColor && props.product.colorVariants) {
-    const variant = props.product.colorVariants.find(v => v.color.toLowerCase() === cColor.toLowerCase())
+  if (cColor && props.product.colorVariants?.length) {
+    const variant = props.product.colorVariants.find(
+      v => v.color.toLowerCase() === cColor.toLowerCase()
+    )
     if (variant) {
-      if (variant.sizeVariants && cSize) {
-        const sv = variant.sizeVariants.find(s => s.size === cSize)
-        if (sv) return sv.stock
+      if (variant.sizeVariants && variant.sizeVariants.length > 0) {
+        if (cSize) {
+          const sv = variant.sizeVariants.find(s => s.size === cSize)
+          return sv ? (Number(sv.stock) || 0) : 0
+        }
+        return variant.sizeVariants.reduce((sum, s) => sum + (Number(s.stock) || 0), 0)
       }
-      if (variant.stock !== undefined) return variant.stock
+      if (variant.stock !== undefined) return Number(variant.stock) || 0
     }
   }
-  return props.product.stock ?? 0
+  return Number(props.product.stock) || 0
 })
 
 const currentPrice = computed(() => {
@@ -158,11 +163,19 @@ const handleQuickAddToCart = (e) => {
 
   isAdding.value = true
   const sizeToUse = selectedSize.value || props.product.sizes?.[0] || null
-  const colorToUse = selectedColor.value || props.product.colors?.[0] || null
+  const colorToUse =
+    selectedColor.value ||
+    props.product.colorVariants?.[0]?.color ||
+    props.product.colors?.[0] ||
+    null
 
   try {
-    cartStore.addToCart(props.product, 1, sizeToUse, colorToUse)
-    ui.toast(`Added "${props.product.name}" to cart!`, 'success')
+    const res = cartStore.addToCart(props.product, 1, sizeToUse, colorToUse)
+    if (res?.capped) {
+      ui.toast(`Added ${res.addedQty} more (max stock of ${res.maxStock} reached)`, 'info')
+    } else {
+      ui.toast(`Added "${props.product.name}" to cart!`, 'success')
+    }
   } catch (err) {
     ui.toast(err.message || 'Failed to add to cart', 'error')
   }
@@ -186,10 +199,14 @@ const handleBuyNow = (e) => {
   }
 
   const sizeToUse = selectedSize.value || props.product.sizes?.[0] || null
-  const colorToUse = selectedColor.value || props.product.colors?.[0] || null
+  const colorToUse =
+    selectedColor.value ||
+    props.product.colorVariants?.[0]?.color ||
+    props.product.colors?.[0] ||
+    null
 
   try {
-    cartStore.addToCart(props.product, 1, sizeToUse, colorToUse)
+    cartStore.addToCart(props.product, 1, sizeToUse, colorToUse, { throwIfMaxed: false })
     router.push('/checkout')
   } catch (err) {
     ui.toast(err.message || 'Failed to process order', 'error')
@@ -424,7 +441,7 @@ const getColorStyle = (colorName) => {
           <button
             type="button"
             @click="handleBuyNow"
-            class="py-2 px-2.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold text-[11px] sm:text-xs rounded-lg flex items-center justify-center transition-all cursor-pointer"
+            class="py-2 px-2.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold text-[11px] sm:text-xs rounded-lg flex items-center justify-center transition-all shadow-sm shadow-blue-600/20 cursor-pointer"
           >
             <span>Buy Now</span>
           </button>

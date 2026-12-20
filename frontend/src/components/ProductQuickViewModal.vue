@@ -563,7 +563,7 @@ const getColorStyle = (colorName) => {
                   v-if="maxStockForSelection > 0"
                   type="button"
                   @click="handleBuyNow"
-                  class="w-full py-2.5 sm:py-3.5 px-4 rounded-lg sm:rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm flex items-center justify-center transition-all cursor-pointer mb-3 sm:mb-4"
+                  class="w-full py-2.5 sm:py-3.5 px-4 rounded-lg sm:rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm flex items-center justify-center shadow-lg shadow-blue-600/25 transition-all cursor-pointer mb-3 sm:mb-4"
                 >
                   Buy Now
                 </button>

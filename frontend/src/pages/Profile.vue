@@ -200,6 +200,90 @@ const saveProfile = async () => {
   }
 }
 
+// 2FA Setup / Disable Flow
+const show2FAModal = ref(false)
+const twoFAMode = ref('setup') // 'setup' | 'disable'
+const twoFAQr = ref('')
+const twoFASecret = ref('')
+const twoFACode = ref('')
+const twoFALoading = ref(false)
+
+const handleToggle2FA = async () => {
+  twoFACode.value = ''
+  if (!is2FAEnabled.value) {
+    twoFAMode.value = 'setup'
+    twoFAQr.value = ''
+    twoFASecret.value = ''
+    show2FAModal.value = true
+    twoFALoading.value = true
+    try {
+      const { data } = await api.post('/users/2fa/setup')
+      twoFAQr.value = data.qrCode
+      twoFASecret.value = data.secret
+    } catch (err) {
+      show2FAModal.value = false
+      ui.toast(err.response?.data?.message || 'Failed to generate 2FA QR code', 'error')
+    } finally {
+      twoFALoading.value = false
+    }
+  } else {
+    twoFAMode.value = 'disable'
+    show2FAModal.value = true
+  }
+}
+
+const verify2FASetup = async () => {
+  const code = twoFACode.value.replace(/\s+/g, '')
+  if (!/^\d{6}$/.test(code)) {
+    ui.toast('Please enter a valid 6-digit code.', 'error')
+    return
+  }
+  twoFALoading.value = true
+  try {
+    await api.post('/users/2fa/verify-setup', { token: code })
+    is2FAEnabled.value = true
+    show2FAModal.value = false
+    twoFACode.value = ''
+    if (authStore.user) {
+      authStore.setCredentials({ ...authStore.user, twoFactorEnabled: true })
+    }
+    ui.toast('Google Authenticator 2FA enabled!', 'success')
+  } catch (err) {
+    ui.toast(err.response?.data?.message || 'Invalid 6-digit code', 'error')
+  } finally {
+    twoFALoading.value = false
+  }
+}
+
+const confirmDisable2FA = async () => {
+  const code = twoFACode.value.replace(/\s+/g, '')
+  if (!/^\d{6}$/.test(code)) {
+    ui.toast('Please enter your 6-digit authenticator code.', 'error')
+    return
+  }
+  twoFALoading.value = true
+  try {
+    await api.post('/users/2fa/disable', { token: code })
+    is2FAEnabled.value = false
+    show2FAModal.value = false
+    twoFACode.value = ''
+    if (authStore.user) {
+      authStore.setCredentials({ ...authStore.user, twoFactorEnabled: false })
+    }
+    ui.toast('Two-factor authentication disabled.', 'info')
+  } catch (err) {
+    ui.toast(err.response?.data?.message || 'Invalid 6-digit code', 'error')
+  } finally {
+    twoFALoading.value = false
+  }
+}
+
+const copy2FASecret = () => {
+  if (!twoFASecret.value) return
+  navigator.clipboard.writeText(twoFASecret.value)
+  ui.toast('Setup key copied!', 'info')
+}
+
 // Quick copy order ID
 const copyOrderId = (id) => {
   navigator.clipboard.writeText(id)
@@ -1086,11 +1170,24 @@ const formatDate = (dateString) => {
               </div>
             </div>
 
-            <!-- Toggle switch (Vibrant styling) -->
-            <label class="relative inline-flex items-center cursor-pointer shrink-0 self-end sm:self-auto mt-2 sm:mt-0">
-              <input type="checkbox" v-model="is2FAEnabled" @change="saveProfile" class="sr-only peer">
-              <div class="w-11 sm:w-14 h-6 sm:h-7 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] sm:after:top-[3px] after:left-[2px] sm:after:left-[3px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 sm:after:h-[22px] after:w-5 sm:after:w-[22px] after:transition-all peer-checked:bg-indigo-600 peer-checked:shadow-lg peer-checked:shadow-indigo-600/30"></div>
-            </label>
+            <!-- Toggle switch -->
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="is2FAEnabled"
+              @click="handleToggle2FA"
+              :class="[
+                'relative inline-flex items-center shrink-0 self-end sm:self-auto mt-2 sm:mt-0 w-12 sm:w-14 h-6 sm:h-7 rounded-full transition-colors cursor-pointer focus:outline-none',
+                is2FAEnabled ? 'bg-blue-600 shadow-lg shadow-blue-600/25' : 'bg-slate-200'
+              ]"
+            >
+              <span
+                :class="[
+                  'inline-block w-5 sm:w-[22px] h-5 sm:h-[22px] bg-white rounded-full shadow-sm transform transition-transform',
+                  is2FAEnabled ? 'translate-x-6 sm:translate-x-7' : 'translate-x-0.5 sm:translate-x-1'
+                ]"
+              ></span>
+            </button>
           </div>
 
           <!-- Password Info -->
@@ -1118,77 +1215,73 @@ const formatDate = (dateString) => {
       <!-- TAB 4: SHIPPING ADDRESS -->
       <transition name="fade" mode="out-in">
       <div v-if="activeTab === 'address'" class="space-y-6" key="address">
-        <div class="bg-white/90 backdrop-blur-xl rounded-3xl p-5 sm:p-10 border border-indigo-100/50 shadow-2xl shadow-indigo-100/40 relative overflow-hidden">
-          
-          <!-- Decorative Background Blobs -->
-          <div class="absolute -top-40 -right-40 w-80 h-80 bg-indigo-400/10 rounded-full blur-3xl"></div>
-          <div class="absolute -bottom-40 -left-40 w-80 h-80 bg-violet-400/10 rounded-full blur-3xl"></div>
-
-          <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between pb-4 sm:pb-6 mb-5 sm:mb-8 border-b border-indigo-100/60 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-5 sm:p-8 border border-slate-200/90 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 sm:pb-5 mb-5 sm:mb-6 border-b border-slate-100 gap-3 sm:gap-4">
             <div>
-              <h2 class="text-lg sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-                <MapPin class="w-6 h-6 text-indigo-600" />
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                <MapPin class="w-5 h-5 text-blue-600" />
                 Default Shipping Address
               </h2>
-              <p class="text-xs sm:text-sm text-slate-500 mt-1.5">Used as your default destination for fast deliveries.</p>
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">Used as your default destination at checkout.</p>
             </div>
             <button
               @click="activeTab = 'profile'"
-              class="inline-flex items-center gap-1.5 sm:gap-2 bg-white border border-indigo-100 hover:border-indigo-300 hover:bg-indigo-50 text-indigo-600 text-xs sm:text-sm font-bold px-4 py-2 rounded-xl transition-colors shadow-sm w-max"
+              class="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:border-blue-300 hover:bg-blue-50/60 text-slate-700 hover:text-blue-700 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition-colors w-max cursor-pointer"
             >
-              <Edit3 class="w-4 h-4" />
+              <Edit3 class="w-3.5 h-3.5" />
               <span>Edit Address</span>
             </button>
           </div>
 
-          <div class="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
             <!-- Address Card -->
-            <div class="p-5 sm:p-8 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 border-2 border-indigo-400 shadow-xl shadow-indigo-600/30 relative overflow-hidden group">
-              <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay"></div>
-              <div class="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
-              
-              <div class="relative z-10">
-                <span class="absolute top-0 right-0 sm:top-2 sm:right-2 px-2 py-1 bg-white/20 backdrop-blur-md text-white border border-white/20 rounded-md text-[9px] sm:text-[10px] font-bold uppercase tracking-widest shadow-sm">
-                  Primary
-                </span>
-                <div class="flex items-center gap-2 sm:gap-3 text-white font-black text-base sm:text-xl mb-3 sm:mb-4">
-                  <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-md">
-                    <MapPin class="w-4 h-4 text-white" />
+            <div class="p-5 sm:p-6 rounded-xl bg-slate-50/70 border border-slate-200/90 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <div class="flex items-center gap-2.5 text-slate-900 font-bold text-base">
+                    <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
+                      <MapPin class="w-4 h-4" />
+                    </div>
+                    <span>{{ profile.fullName || 'Default Contact' }}</span>
                   </div>
-                  <span>{{ profile.fullName || 'Default Contact' }}</span>
+                  <span class="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-md text-[10px] font-bold uppercase tracking-wider">
+                    Primary
+                  </span>
                 </div>
-                <p class="text-xs sm:text-sm text-indigo-100 mb-6 sm:mb-8 whitespace-pre-line leading-relaxed min-h-[3rem] font-medium">
+
+                <p class="text-xs sm:text-sm text-slate-600 mb-5 whitespace-pre-line leading-relaxed min-h-[2.75rem]">
                   {{ profile.address || 'No full address specified yet. Click Edit Address to set your location.' }}
                 </p>
-                <div class="pt-5 border-t border-indigo-400/50 flex flex-wrap items-center gap-4 sm:gap-6 text-xs sm:text-sm font-bold text-white">
-                  <span class="flex items-center gap-2 bg-black/20 px-3 py-1.5 rounded-lg backdrop-blur-md">
-                    <Phone class="w-4 h-4 text-indigo-200" />
-                    {{ profile.phone || 'No phone set' }}
-                  </span>
-                  <span v-if="profile.telegram" class="flex items-center gap-2 bg-black/20 px-3 py-1.5 rounded-lg backdrop-blur-md">
-                    <Send class="w-4 h-4 text-indigo-200" />
-                    @{{ profile.telegram.replace('@', '') }}
-                  </span>
-                </div>
+              </div>
+
+              <div class="pt-4 border-t border-slate-200/80 flex flex-wrap items-center gap-2.5 text-xs font-medium text-slate-700">
+                <span class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg">
+                  <Phone class="w-3.5 h-3.5 text-slate-400" />
+                  {{ profile.phone || 'No phone set' }}
+                </span>
+                <span v-if="profile.telegram" class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg">
+                  <Send class="w-3.5 h-3.5 text-slate-400" />
+                  @{{ profile.telegram.replace('@', '') }}
+                </span>
               </div>
             </div>
 
             <!-- Courier Info Box -->
-            <div class="p-5 sm:p-8 rounded-2xl border border-indigo-100/60 bg-white/60 shadow-lg shadow-indigo-100/20 backdrop-blur-md flex flex-col justify-between hover:shadow-xl hover:shadow-indigo-100/40 transition-all duration-300">
+            <div class="p-5 sm:p-6 rounded-xl border border-slate-200/90 bg-white flex flex-col justify-between">
               <div>
-                <div class="flex items-center gap-3 text-slate-900 font-black text-base sm:text-lg mb-3">
-                  <div class="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
-                    <Truck class="w-5 h-5" />
+                <div class="flex items-center gap-2.5 text-slate-900 font-bold text-base mb-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                    <Truck class="w-4 h-4" />
                   </div>
-                  <span>Express Dispatch Ready</span>
+                  <span>Delivery Coverage</span>
                 </div>
-                <p class="text-xs sm:text-sm text-slate-500 leading-relaxed font-medium">
-                  Orders are packaged and dispatched within 24 hours across all 25 provinces via Vireak Buntham & J&T Express.
+                <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                  Orders are packed and dispatched within 24 hours across all 25 provinces via Vireak Buntham &amp; J&amp;T Express.
                 </p>
               </div>
-              <div class="mt-6 pt-5 border-t border-indigo-100/60 flex items-center justify-between">
-                <span class="text-[9px] sm:text-xs font-bold uppercase tracking-widest text-slate-400">Standard Delivery Rate</span>
-                <span class="font-black text-indigo-600 text-xs sm:text-sm bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-100">
+              <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Standard Rate</span>
+                <span class="font-bold text-slate-900 text-xs sm:text-sm bg-slate-100 px-2.5 py-1 rounded-lg">
                   $1.50 (PP) / $2.00 (Prov)
                 </span>
               </div>
@@ -1490,6 +1583,103 @@ const formatDate = (dateString) => {
           Got It
         </button>
 
+      </div>
+    </div>
+
+    <!-- Google Authenticator 2FA Setup / Disable Modal -->
+    <div
+      v-if="show2FAModal"
+      class="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+      @click.self="show2FAModal = false"
+    >
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md p-6 space-y-5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <QrCode class="w-5 h-5" />
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">
+                {{ twoFAMode === 'setup' ? 'Set up Google Authenticator' : 'Disable Two-Factor Auth' }}
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">
+                {{ twoFAMode === 'setup' ? 'Scan the QR code with Google Authenticator, then enter the 6-digit code.' : 'Enter your current 6-digit authenticator code to turn off 2FA.' }}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            @click="show2FAModal = false"
+            class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <template v-if="twoFAMode === 'setup'">
+          <div v-if="twoFALoading && !twoFAQr" class="py-10 flex flex-col items-center justify-center gap-2 text-slate-400">
+            <Loader2 class="w-6 h-6 animate-spin text-blue-600" />
+            <span class="text-xs font-medium">Generating QR code...</span>
+          </div>
+
+          <div v-else class="space-y-4">
+            <div class="flex justify-center">
+              <div class="p-3 bg-white rounded-2xl border border-slate-200 shadow-xs">
+                <img v-if="twoFAQr" :src="twoFAQr" alt="2FA QR Code" class="w-44 h-44 object-contain" />
+              </div>
+            </div>
+
+            <div v-if="twoFASecret" class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Manual Setup Key</p>
+                <p class="text-xs font-mono font-bold text-slate-800 truncate mt-0.5">{{ twoFASecret }}</p>
+              </div>
+              <button
+                type="button"
+                @click="copy2FASecret"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 shrink-0 cursor-pointer"
+              >
+                <Copy class="w-3.5 h-3.5" />
+                Copy
+              </button>
+            </div>
+          </div>
+        </template>
+
+        <form @submit.prevent="twoFAMode === 'setup' ? verify2FASetup() : confirmDisable2FA()" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+              6-Digit Verification Code
+            </label>
+            <input
+              v-model="twoFACode"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="000000"
+              class="w-full px-4 py-3 text-center text-lg font-mono font-bold tracking-[0.35em] text-slate-900 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+            />
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <button
+              type="button"
+              @click="show2FAModal = false"
+              class="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              :disabled="twoFALoading || twoFACode.replace(/\s+/g, '').length !== 6"
+              :class="twoFAMode === 'setup' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-rose-600 hover:bg-rose-700'"
+              class="flex-1 py-2.5 rounded-xl text-xs font-semibold text-white transition disabled:opacity-50 cursor-pointer inline-flex items-center justify-center gap-1.5"
+            >
+              <Loader2 v-if="twoFALoading" class="w-3.5 h-3.5 animate-spin" />
+              <span>{{ twoFAMode === 'setup' ? 'Verify & Enable' : 'Verify & Disable' }}</span>
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 

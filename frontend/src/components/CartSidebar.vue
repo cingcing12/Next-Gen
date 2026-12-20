@@ -33,6 +33,13 @@ const handleRemove = async (index) => {
     cartStore.removeFromCart(index)
   }
 }
+
+const handleClearCart = async () => {
+  if (await ui.confirm('Clear Cart', 'Remove all items from your cart?', 'danger')) {
+    cartStore.clearCart()
+    ui.toast('Cart cleared', 'info')
+  }
+}
 </script>
 
 <template>
@@ -56,9 +63,19 @@ const handleRemove = async (index) => {
       <!-- Header -->
       <div class="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-100 flex items-center justify-between bg-white">
         <h2 class="text-base sm:text-lg font-bold text-slate-900">Your Cart ({{ cartStore.totalItems }})</h2>
-        <button @click="cartStore.toggleCart()" class="p-1.5 sm:p-2 -mr-1.5 sm:-mr-2 text-slate-400 hover:text-slate-900 transition-colors rounded-full hover:bg-slate-100">
-          <X class="w-4 h-4 sm:w-5 sm:h-5" />
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button
+            v-if="cartStore.items.length > 0"
+            @click="handleClearCart"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+          >
+            <Trash2 class="w-3.5 h-3.5" />
+            <span>Clear</span>
+          </button>
+          <button @click="cartStore.toggleCart()" class="p-1.5 sm:p-2 -mr-1.5 sm:-mr-2 text-slate-400 hover:text-slate-900 transition-colors rounded-full hover:bg-slate-100 cursor-pointer">
+            <X class="w-4 h-4 sm:w-5 sm:h-5" />
+          </button>
+        </div>
       </div>
 
       <!-- Content -->

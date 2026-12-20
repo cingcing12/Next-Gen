@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted } from 'vue'
-import { Heart, ChevronRight } from 'lucide-vue-next'
+import { Heart, ChevronRight, Trash2 } from 'lucide-vue-next'
 import { useCartStore } from '../stores/cart'
 import { useWishlistStore } from '../stores/wishlist'
 import { useUIStore } from '../stores/ui'
@@ -21,9 +21,20 @@ const removeFromWishlist = async (id) => {
   }
 }
 
+const clearWishlist = async () => {
+  if (await uiStore.confirm('Clear Wishlist', 'Remove all saved items from your wishlist?', 'danger')) {
+    await wishlistStore.clearWishlist()
+    uiStore.toast('Wishlist cleared', 'info')
+  }
+}
+
 const moveToCart = (item) => {
-  cartStore.addToCart(item, 1, item.sizes?.[0] || 'M', item.colors?.[0] || 'Black')
-  removeFromWishlist(item._id)
+  try {
+    cartStore.addToCart(item, 1, item.sizes?.[0] || 'M', item.colors?.[0] || 'Black')
+    removeFromWishlist(item._id)
+  } catch (err) {
+    uiStore.toast(err.message || 'Cannot move to cart', 'error')
+  }
 }
 </script>
 
@@ -32,20 +43,30 @@ const moveToCart = (item) => {
 
     <!-- Clean Page Header -->
     <div class="bg-white border-b border-slate-200/80">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-5 sm:pb-8">
-        <nav class="flex items-center gap-1.5 text-xs text-slate-400 mb-3">
-          <router-link to="/" class="hover:text-slate-900 transition-colors">Home</router-link>
-          <ChevronRight class="w-3.5 h-3.5 text-slate-300" />
-          <span class="text-slate-900 font-medium">Wishlist</span>
-        </nav>
+      <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4 border-b border-slate-100 flex items-center text-[10px] sm:text-sm text-slate-500">
+        <router-link to="/" class="hover:text-indigo-600 transition-colors">Home</router-link>
+        <ChevronRight class="w-3 h-3 sm:w-4 sm:h-4 mx-1 sm:mx-2 text-slate-400" />
+        <span class="text-slate-900 font-medium truncate">Wishlist</span>
+      </nav>
 
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
         <div class="flex items-baseline justify-between gap-4">
           <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             Wishlist
           </h1>
-          <span class="text-xs sm:text-sm font-medium text-slate-500 tabular-nums">
-            {{ wishlistStore.items.length }} {{ wishlistStore.items.length === 1 ? 'item' : 'items' }}
-          </span>
+          <div class="flex items-center gap-3">
+            <span class="text-xs sm:text-sm font-medium text-slate-500 tabular-nums">
+              {{ wishlistStore.items.length }} {{ wishlistStore.items.length === 1 ? 'item' : 'items' }}
+            </span>
+            <button
+              v-if="wishlistStore.items.length > 0"
+              @click="clearWishlist"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/70 transition-colors cursor-pointer"
+            >
+              <Trash2 class="w-3.5 h-3.5" />
+              <span>Clear Wishlist</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -72,7 +93,7 @@ const moveToCart = (item) => {
         </p>
         <router-link
           to="/shop"
-          class="inline-flex items-center justify-center px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-colors"
+          class="inline-flex items-center justify-center px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition-colors"
         >
           Browse shop
         </router-link>

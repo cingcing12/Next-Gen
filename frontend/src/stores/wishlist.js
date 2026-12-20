@@ -34,6 +34,16 @@ export const useWishlistStore = defineStore('wishlist', {
       } catch (error) {
         console.error(error);
       }
+    },
+    async clearWishlist() {
+      if (this.items.length === 0) return;
+      try {
+        const { data } = await api.delete('/users/wishlist');
+        this.items = Array.isArray(data) ? data : [];
+      } catch (error) {
+        console.error(error);
+        await this.fetchWishlist();
+      }
     }
   }
 });

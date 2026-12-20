@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import {
   Mail,
   Phone,
@@ -11,9 +11,11 @@ import {
   ChevronUp,
   ArrowUpRight
 } from 'lucide-vue-next'
+import { useAuthStore } from '../stores/auth'
 import { useUIStore } from '../stores/ui'
 import api from '../api/axios'
 
+const authStore = useAuthStore()
 const ui = useUIStore()
 
 const fullName = ref('')
@@ -22,6 +24,16 @@ const phone = ref('')
 const subject = ref('Order Status')
 const message = ref('')
 const isSubmitting = ref(false)
+
+onMounted(() => {
+  const u = authStore.user
+  if (u) {
+    if (!fullName.value && u.fullName) fullName.value = u.fullName
+    if (!email.value && u.email) email.value = u.email
+    const contact = u.phone || u.telegramUsername || ''
+    if (!phone.value && contact) phone.value = contact
+  }
+})
 
 const subjects = [
   'Order Status',
