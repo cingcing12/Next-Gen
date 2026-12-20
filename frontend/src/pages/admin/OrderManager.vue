@@ -43,15 +43,42 @@ const fetchOrders = async () => {
   }
 }
 
+const handleOrderUpdated = (e) => {
+  const updated = e?.detail
+  if (!updated || !updated._id) {
+    fetchOrders()
+    return
+  }
+
+  const idx = orders.value.findIndex(o => String(o._id) === String(updated._id))
+  if (idx !== -1) {
+    const existing = orders.value[idx]
+    orders.value[idx] = {
+      ...existing,
+      ...updated,
+      user: typeof updated.user === 'object' ? updated.user : existing.user,
+    }
+    if (selectedOrder.value && String(selectedOrder.value._id) === String(updated._id)) {
+      selectedOrder.value = {
+        ...selectedOrder.value,
+        ...updated,
+        user: typeof updated.user === 'object' ? updated.user : selectedOrder.value.user,
+      }
+    }
+  } else {
+    fetchOrders()
+  }
+}
+
 onMounted(() => {
   fetchOrders()
   window.addEventListener('system:user_updated', fetchOrders)
-  window.addEventListener('system:order_updated', fetchOrders)
+  window.addEventListener('system:order_updated', handleOrderUpdated)
 })
 
 onUnmounted(() => {
   window.removeEventListener('system:user_updated', fetchOrders)
-  window.removeEventListener('system:order_updated', fetchOrders)
+  window.removeEventListener('system:order_updated', handleOrderUpdated)
 })
 
 // ── Date Options & Filters ─────────────────────────────────────────────────

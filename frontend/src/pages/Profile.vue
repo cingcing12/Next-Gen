@@ -251,6 +251,34 @@ const confirmOrderDelivered = async (order) => {
   }
 }
 
+const handleOrderUpdated = (e) => {
+  const updated = e?.detail
+  if (!updated || !updated._id) {
+    fetchOrders()
+    return
+  }
+
+  const currentUserId = authStore.user?._id || authStore.user?.id
+  const orderUserId = typeof updated.user === 'object' ? updated.user?._id : updated.user
+  if (currentUserId && orderUserId && String(orderUserId) !== String(currentUserId)) {
+    return
+  }
+
+  const idx = orders.value.findIndex(o => String(o._id) === String(updated._id))
+  if (idx !== -1) {
+    orders.value[idx] = { ...orders.value[idx], ...updated }
+  } else {
+    fetchOrders()
+  }
+
+  if (selectedOrder.value && String(selectedOrder.value._id) === String(updated._id)) {
+    selectedOrder.value = { ...selectedOrder.value, ...updated }
+  }
+  if (postDeliveryOrder.value && String(postDeliveryOrder.value._id) === String(updated._id)) {
+    postDeliveryOrder.value = { ...postDeliveryOrder.value, ...updated }
+  }
+}
+
 const handleUserUpdate = (e) => {
   const updatedUser = e.detail;
   if (authStore.user && updatedUser._id === authStore.user._id) {
@@ -266,12 +294,12 @@ onMounted(() => {
   fetchOrders()
 
   // Listen for real-time order updates from Admin
-  window.addEventListener('system:order_updated', fetchOrders)
+  window.addEventListener('system:order_updated', handleOrderUpdated)
   window.addEventListener('system:user_updated', handleUserUpdate)
 })
 
 onUnmounted(() => {
-  window.removeEventListener('system:order_updated', fetchOrders)
+  window.removeEventListener('system:order_updated', handleOrderUpdated)
   window.removeEventListener('system:user_updated', handleUserUpdate)
 })
 
