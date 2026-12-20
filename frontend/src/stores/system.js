@@ -78,8 +78,9 @@ export const useSystemStore = defineStore('system', {
         try {
           const data = JSON.parse(event.data);
           const authStore = useAuthStore()
+          const currentUserId = authStore.user?._id || authStore.user?.id;
 
-          if (authStore.user && String(authStore.user._id) === String(data._id) && data.isBlocked) {
+          if (currentUserId && String(currentUserId) === String(data._id) && data.isBlocked) {
             authStore.logout()
             useNotificationStore().closeSSE()
             useUIStore().toast('Your account has been blocked by an administrator.', 'error')
@@ -95,7 +96,8 @@ export const useSystemStore = defineStore('system', {
         try {
           const data = JSON.parse(event.data);
           const authStore = useAuthStore();
-          if (authStore.user && String(authStore.user._id) === String(data._id)) {
+          const currentUserId = authStore.user?._id || authStore.user?.id;
+          if (currentUserId && String(currentUserId) === String(data._id)) {
             authStore.logout();
             useNotificationStore().closeSSE();
             useUIStore().toast('Your account has been removed.', 'error');

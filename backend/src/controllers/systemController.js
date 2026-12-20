@@ -8,6 +8,8 @@ export const streamSystem = (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
 
   const sendEvent = (event, data) => {
     res.write(`event: ${event}\n`);
@@ -20,6 +22,7 @@ export const streamSystem = (req, res) => {
   const handleOrderUpdated = (data) => sendEvent('order_updated', data);
   const handleShippingUpdated = (data) => sendEvent('shipping_updated', data);
   const handleUserBlocked = (data) => sendEvent('user_blocked', data);
+  const handleUserDeleted = (data) => sendEvent('user_deleted', data);
   const handleUserUpdated = (data) => sendEvent('user_updated', data);
   const handleConfigUpdated = (data) => sendEvent('config_updated', data);
 
@@ -28,15 +31,22 @@ export const streamSystem = (req, res) => {
   systemEvents.on('order_updated', handleOrderUpdated);
   systemEvents.on('shipping_updated', handleShippingUpdated);
   systemEvents.on('user_blocked', handleUserBlocked);
+  systemEvents.on('user_deleted', handleUserDeleted);
   systemEvents.on('user_updated', handleUserUpdated);
   systemEvents.on('config_updated', handleConfigUpdated);
 
+  const heartbeat = setInterval(() => {
+    res.write(': keep-alive\n\n');
+  }, 25000);
+
   req.on('close', () => {
+    clearInterval(heartbeat);
     systemEvents.off('category_updated', handleCategoryUpdated);
     systemEvents.off('product_updated', handleProductUpdated);
     systemEvents.off('order_updated', handleOrderUpdated);
     systemEvents.off('shipping_updated', handleShippingUpdated);
     systemEvents.off('user_blocked', handleUserBlocked);
+    systemEvents.off('user_deleted', handleUserDeleted);
     systemEvents.off('user_updated', handleUserUpdated);
     systemEvents.off('config_updated', handleConfigUpdated);
   });

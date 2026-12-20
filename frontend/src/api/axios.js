@@ -20,4 +20,50 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+let isForcingLogout = false;
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const status = error.response?.status;
+    const message = error.response?.data?.message;
+    const authStore = useAuthStore();
+
+    if (
+      status === 401 &&
+      authStore.token &&
+      (message === 'User is blocked' || message === 'Not authorized, user not found') &&
+      !isForcingLogout
+    ) {
+      isForcingLogout = true;
+      try {
+        authStore.logout();
+        const [{ default: router }, { useNotificationStore }, { useUIStore }] = await Promise.all([
+          import('../router'),
+          import('../stores/notification'),
+          import('../stores/ui'),
+        ]);
+        useNotificationStore().closeSSE();
+        const isBlocked = message === 'User is blocked';
+        useUIStore().toast(
+          isBlocked
+            ? 'Your account has been blocked by an administrator.'
+            : 'Your account is no longer active.',
+          'error'
+        );
+        await router.push({
+          path: '/login',
+          query: isBlocked ? { blocked: 'true' } : { deleted: 'true' },
+        });
+      } finally {
+        setTimeout(() => {
+          isForcingLogout = false;
+        }, 1000);
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
 export default api;
