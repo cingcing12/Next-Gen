@@ -29,6 +29,7 @@ class StoreProvider extends ChangeNotifier {
   StreamSubscription<String>? _sseSub;
   bool _sseActive = false;
   void Function(Map<String, dynamic> notification)? onNotificationReceived;
+  void Function(String reason)? onForceLogout;
 
   int get unreadNotificationCount =>
       notifications.where((n) => n['isRead'] != true).length;
@@ -221,17 +222,23 @@ class StoreProvider extends ChangeNotifier {
           .listen(
         (line) {
           if (line.isEmpty) {
-            if (currentEvent == 'notification_created' && dataLines.isNotEmpty) {
+            if (dataLines.isNotEmpty) {
               try {
                 final decoded = jsonDecode(dataLines.join('\n'));
                 if (decoded is Map<String, dynamic>) {
-                  final id = (decoded['_id'] ?? '').toString();
-                  final exists = id.isNotEmpty &&
-                      notifications.any((n) => (n['_id'] ?? '').toString() == id);
-                  if (!exists) {
-                    notifications.insert(0, decoded);
-                    notifyListeners();
-                    onNotificationReceived?.call(decoded);
+                  if (currentEvent == 'notification_created') {
+                    final id = (decoded['_id'] ?? '').toString();
+                    final exists = id.isNotEmpty &&
+                        notifications.any((n) => (n['_id'] ?? '').toString() == id);
+                    if (!exists) {
+                      notifications.insert(0, decoded);
+                      notifyListeners();
+                      onNotificationReceived?.call(decoded);
+                    }
+                  } else if (currentEvent == 'user_blocked') {
+                    onForceLogout?.call('Your account has been blocked by an administrator.');
+                  } else if (currentEvent == 'user_deleted') {
+                    onForceLogout?.call('Your account has been removed.');
                   }
                 }
               } catch (_) {}

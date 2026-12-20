@@ -1,8 +1,10 @@
 import { defineStore } from 'pinia'
 import api from '../api/axios'
+import router from '../router'
 import { useAuthStore } from './auth'
 import { useCategoryStore } from './category'
-import { useRouter } from 'vue-router'
+import { useNotificationStore } from './notification'
+import { useUIStore } from './ui'
 
 export const useSystemStore = defineStore('system', {
   state: () => ({
@@ -76,12 +78,14 @@ export const useSystemStore = defineStore('system', {
         try {
           const data = JSON.parse(event.data);
           const authStore = useAuthStore()
-          
-          if (authStore.user && authStore.user._id === data._id && data.isBlocked) {
+
+          if (authStore.user && String(authStore.user._id) === String(data._id) && data.isBlocked) {
             authStore.logout()
-            // Try to use vue-router to redirect if possible, otherwise use window
-            window.location.href = '/login?blocked=true'
+            useNotificationStore().closeSSE()
+            useUIStore().toast('Your account has been blocked by an administrator.', 'error')
+            router.push({ path: '/login', query: { blocked: 'true' } })
           }
+          window.dispatchEvent(new CustomEvent('system:user_updated', { detail: data }));
         } catch (e) {
           console.error('Error parsing user_blocked event', e);
         }
@@ -91,9 +95,11 @@ export const useSystemStore = defineStore('system', {
         try {
           const data = JSON.parse(event.data);
           const authStore = useAuthStore();
-          if (authStore.user && authStore.user._id === data._id) {
+          if (authStore.user && String(authStore.user._id) === String(data._id)) {
             authStore.logout();
-            window.location.href = '/login?deleted=true';
+            useNotificationStore().closeSSE();
+            useUIStore().toast('Your account has been removed.', 'error');
+            router.push({ path: '/login', query: { deleted: 'true' } });
           }
           window.dispatchEvent(new CustomEvent('system:user_deleted', { detail: data }));
         } catch(e) {}

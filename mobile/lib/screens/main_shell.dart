@@ -53,6 +53,18 @@ class _MainShellState extends State<MainShell> {
         );
       };
 
+      store.onForceLogout = (reason) async {
+        await auth.logout();
+        store.stopNotificationSSE();
+        store.clearUserData();
+        if (!mounted) return;
+        setState(() {
+          _currentIndex = 0;
+          _barsVisible.value = true;
+        });
+        AppToast.error(context, reason);
+      };
+
       await auth.init();
       await cart.init();
       await store.bootstrap(isAuthenticated: auth.isAuthenticated);

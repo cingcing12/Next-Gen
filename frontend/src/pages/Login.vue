@@ -1,11 +1,12 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useUIStore } from '../stores/ui'
 import { Eye, EyeOff, ArrowLeft, ShieldCheck } from 'lucide-vue-next'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
 const ui = useUIStore()
 
@@ -95,6 +96,11 @@ const handleGoogleCredential = async (response) => {
 }
 
 onMounted(() => {
+  if (route.query.blocked === 'true') {
+    ui.toast('Your account has been blocked by an administrator.', 'error')
+  } else if (route.query.deleted === 'true') {
+    ui.toast('Your account has been removed.', 'error')
+  }
   const script = document.createElement('script')
   script.src = 'https://accounts.google.com/gsi/client'
   script.async = true

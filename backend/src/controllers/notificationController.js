@@ -89,7 +89,23 @@ export const streamNotifications = async (req, res) => {
     }
   };
 
+  const onUserBlocked = (data) => {
+    if (data?._id?.toString() === userId && data?.isBlocked) {
+      res.write('event: user_blocked\n');
+      res.write(`data: ${JSON.stringify(data)}\n\n`);
+    }
+  };
+
+  const onUserDeleted = (data) => {
+    if (data?._id?.toString() === userId) {
+      res.write('event: user_deleted\n');
+      res.write(`data: ${JSON.stringify(data)}\n\n`);
+    }
+  };
+
   systemEvents.on('notification_created', onNotification);
+  systemEvents.on('user_blocked', onUserBlocked);
+  systemEvents.on('user_deleted', onUserDeleted);
 
   const heartbeat = setInterval(() => {
     res.write(': keep-alive\n\n');
@@ -98,6 +114,8 @@ export const streamNotifications = async (req, res) => {
   req.on('close', () => {
     clearInterval(heartbeat);
     systemEvents.off('notification_created', onNotification);
+    systemEvents.off('user_blocked', onUserBlocked);
+    systemEvents.off('user_deleted', onUserDeleted);
   });
 };
 
