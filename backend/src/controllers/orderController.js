@@ -88,12 +88,12 @@ export const addOrderItems = async (req, res) => {
       }
     }
     
-    await Notification.create({
-      user: req.user._id,
+    await notifyUser({
+      userId: req.user._id,
       title: 'Order Placed Successfully',
       message: 'Your order has been placed and is waiting for processing.',
       type: 'order',
-      link: '/profile'
+      link: '/profile',
     });
 
     const shortId = createdOrder._id.toString().slice(-6).toUpperCase();
