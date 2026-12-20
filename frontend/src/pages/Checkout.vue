@@ -80,6 +80,7 @@ const bakongMd5 = ref(null)
 const currentOrderId = ref(null)
 const finalPaidAmount = ref(0)
 const orderPlaced = ref(false)
+const confirmedSummary = ref(null)
 const placingOrder = ref(false)
 const orderError = ref('')
 
@@ -101,6 +102,19 @@ const shippingCost = computed(() => {
   return selectedMethod.value?.price ?? 0
 })
 const orderTotal = computed(() => cartStore.totalPrice + shippingCost.value)
+
+const displayItems = computed(() =>
+  orderPlaced.value && confirmedSummary.value ? confirmedSummary.value.items : cartStore.items
+)
+const displaySubtotal = computed(() =>
+  orderPlaced.value && confirmedSummary.value ? confirmedSummary.value.subtotal : cartStore.totalPrice
+)
+const displayShipping = computed(() =>
+  orderPlaced.value && confirmedSummary.value ? confirmedSummary.value.shipping : shippingCost.value
+)
+const displayTotal = computed(() =>
+  orderPlaced.value && confirmedSummary.value ? confirmedSummary.value.total : orderTotal.value
+)
 
 const clearTimers = () => {
   if (countdownInterval) clearInterval(countdownInterval)
@@ -208,6 +222,12 @@ const startPolling = () => {
       if (res.data.success) {
         clearTimers()
         finalPaidAmount.value = orderTotal.value
+        confirmedSummary.value = {
+          items: cartStore.items.map(i => ({ ...i })),
+          subtotal: cartStore.totalPrice,
+          shipping: shippingCost.value,
+          total: orderTotal.value,
+        }
         cartStore.clearCart()
         orderPlaced.value = true
       }
@@ -619,12 +639,12 @@ const downloadQrCode = async () => {
             
             <h2 class="text-lg sm:text-xl font-black mb-5 sm:mb-8 flex items-center gap-2 relative z-10">
               Order Summary
-              <span class="px-2 py-0.5 bg-white/10 rounded-md text-[10px] sm:text-xs font-bold">{{ cartStore.items.length }}</span>
+              <span class="px-2 py-0.5 bg-white/10 rounded-md text-[10px] sm:text-xs font-bold">{{ displayItems.length }}</span>
             </h2>
             
             <div class="space-y-3 sm:space-y-4 mb-6 sm:mb-8 relative z-10 max-h-[40vh] overflow-y-auto pr-2 custom-scrollbar">
               <transition-group name="list" appear>
-                <div v-for="(item, index) in cartStore.items" :key="item.product" class="flex gap-3 sm:gap-4 p-2.5 sm:p-3 rounded-2xl hover:bg-white/5 transition-colors" :style="`transition-delay: ${index * 50}ms`">
+                <div v-for="(item, index) in displayItems" :key="`${item.product}-${item.color}-${item.size}-${index}`" class="flex gap-3 sm:gap-4 p-2.5 sm:p-3 rounded-2xl hover:bg-white/5 transition-colors" :style="`transition-delay: ${index * 50}ms`">
                   <div class="w-14 h-14 sm:w-16 sm:h-16 bg-white/10 rounded-xl overflow-hidden flex-shrink-0 border border-white/5">
                     <img :src="item.image" :alt="item.name" class="w-full h-full object-cover" />
                   </div>
@@ -657,24 +677,24 @@ const downloadQrCode = async () => {
             <div class="space-y-3 sm:space-y-4 relative z-10">
               <div class="flex justify-between text-xs sm:text-sm text-slate-300 font-medium">
                 <span>Subtotal</span>
-                <span class="text-white">${{ cartStore.totalPrice.toFixed(2) }}</span>
+                <span class="text-white">${{ displaySubtotal.toFixed(2) }}</span>
               </div>
               <div class="flex justify-between text-xs sm:text-sm text-slate-300 font-medium">
                 <span>Shipping <span v-if="form.deliveryCompany" class="text-[9px] sm:text-[10px] bg-white/10 px-1.5 py-0.5 rounded ml-1">{{ form.deliveryCompany.split(' ')[0] }}</span></span>
                 <span class="text-white">
-                  <template v-if="shippingCost === 0 && selectedMethod?.price > 0">
+                  <template v-if="displayShipping === 0 && selectedMethod?.price > 0">
                     <span class="line-through text-slate-500 mr-2">${{ selectedMethod.price.toFixed(2) }}</span>
                     <span class="text-emerald-400 font-bold">FREE</span>
                   </template>
                   <template v-else>
-                    ${{ shippingCost.toFixed(2) }}
+                    ${{ displayShipping.toFixed(2) }}
                   </template>
                 </span>
               </div>
               
               <div class="flex justify-between items-end pt-4 sm:pt-6 border-t border-white/10">
-                <span class="text-sm sm:text-base font-medium text-slate-300">Total Due</span>
-                <span class="text-2xl sm:text-3xl font-black text-white">${{ orderTotal.toFixed(2) }}</span>
+                <span class="text-sm sm:text-base font-medium text-slate-300">{{ orderPlaced ? 'Total Paid' : 'Total Due' }}</span>
+                <span class="text-2xl sm:text-3xl font-black text-white">${{ displayTotal.toFixed(2) }}</span>
               </div>
 
               <button
