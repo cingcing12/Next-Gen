@@ -30,16 +30,21 @@ const currentPage = ref(1)
 const itemsPerPage = ref(10)
 
 // ── Fetch ──────────────────────────────────────────────────────────────────
-const fetchOrders = async () => {
-  loading.value = true
+const fetchOrders = async (silent = false) => {
+  if (!silent) loading.value = true
   error.value = null
   try {
     const { data } = await api.get('/orders')
-    orders.value = Array.isArray(data) ? data : []
+    const latest = Array.isArray(data) ? data : []
+    orders.value = latest
+    if (selectedOrder.value) {
+      const refreshed = latest.find(o => o._id === selectedOrder.value._id)
+      if (refreshed) selectedOrder.value = refreshed
+    }
   } catch (err) {
-    error.value = 'Failed to load orders. Please try again.'
+    if (!silent) error.value = 'Failed to load orders. Please try again.'
   } finally {
-    loading.value = false
+    if (!silent) loading.value = false
   }
 }
 
@@ -70,15 +75,27 @@ const handleOrderUpdated = (e) => {
   }
 }
 
+let adminOrderSyncInterval = null
+
 onMounted(() => {
   fetchOrders()
   window.addEventListener('system:user_updated', fetchOrders)
   window.addEventListener('system:order_updated', handleOrderUpdated)
+
+  adminOrderSyncInterval = setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      fetchOrders(true)
+    }
+  }, 6000)
 })
 
 onUnmounted(() => {
   window.removeEventListener('system:user_updated', fetchOrders)
   window.removeEventListener('system:order_updated', handleOrderUpdated)
+  if (adminOrderSyncInterval) {
+    clearInterval(adminOrderSyncInterval)
+    adminOrderSyncInterval = null
+  }
 })
 
 // ── Date Options & Filters ─────────────────────────────────────────────────

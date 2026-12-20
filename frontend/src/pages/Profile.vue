@@ -104,25 +104,32 @@ const fetchProfile = async () => {
 }
 
 // Fetch user orders
-const fetchOrders = async () => {
+const fetchOrders = async (silent = false) => {
   try {
-    loadingOrders.value = true
+    if (!silent) loadingOrders.value = true
     const res = await api.get('/orders/myorders')
-    orders.value = Array.isArray(res.data) ? res.data : []
+    const latest = Array.isArray(res.data) ? res.data : []
+    orders.value = latest
     if (selectedOrder.value) {
-      const refreshed = orders.value.find(o => o._id === selectedOrder.value._id)
+      const refreshed = latest.find(o => o._id === selectedOrder.value._id)
       if (refreshed) selectedOrder.value = refreshed
     }
+    if (postDeliveryOrder.value) {
+      const refreshed = latest.find(o => o._id === postDeliveryOrder.value._id)
+      if (refreshed) postDeliveryOrder.value = refreshed
+    }
     // If no orders yet, switch default tab to 'profile', otherwise keep 'orders'
-    if (orders.value.length === 0 && !route.query.tab) {
-      activeTab.value = 'profile'
-    } else if (route.query.tab) {
-      activeTab.value = route.query.tab
+    if (!silent) {
+      if (orders.value.length === 0 && !route.query.tab) {
+        activeTab.value = 'profile'
+      } else if (route.query.tab) {
+        activeTab.value = route.query.tab
+      }
     }
   } catch (err) {
-    console.error('Fetch Orders Error:', err)
+    if (!silent) console.error('Fetch Orders Error:', err)
   } finally {
-    loadingOrders.value = false
+    if (!silent) loadingOrders.value = false
   }
 }
 
@@ -288,6 +295,8 @@ const handleUserUpdate = (e) => {
   }
 }
 
+let orderSyncInterval = null
+
 onMounted(() => {
   if (route.query.tab) {
     activeTab.value = route.query.tab
@@ -299,11 +308,22 @@ onMounted(() => {
   // Listen for real-time order updates from Admin
   window.addEventListener('system:order_updated', handleOrderUpdated)
   window.addEventListener('system:user_updated', handleUserUpdate)
+
+  // Silent fallback sync every 4s for serverless deployments (e.g. Vercel) where SSE cannot share memory across lambdas
+  orderSyncInterval = setInterval(() => {
+    if (document.visibilityState === 'visible' && authStore.isAuthenticated) {
+      fetchOrders(true)
+    }
+  }, 4000)
 })
 
 onUnmounted(() => {
   window.removeEventListener('system:order_updated', handleOrderUpdated)
   window.removeEventListener('system:user_updated', handleUserUpdate)
+  if (orderSyncInterval) {
+    clearInterval(orderSyncInterval)
+    orderSyncInterval = null
+  }
 })
 
 // Avatar upload

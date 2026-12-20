@@ -42,7 +42,7 @@ const callLorndavid = async (method, path, data = null) => {
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
       Accept: 'application/json, text/plain, */*',
     },
-    timeout: 8000,
+    timeout: 2500,
   };
 
   if (data && (method === 'POST' || method === 'PUT')) {
@@ -77,6 +77,19 @@ const callLorndavid = async (method, path, data = null) => {
   }
 
   return null;
+};
+
+const safeQrDataUrl = async (qrText) => {
+  try {
+    return await QRCode.toDataURL(qrText, {
+      width: 300,
+      margin: 1,
+      color: { dark: '#000000', light: '#ffffff' },
+    });
+  } catch (err) {
+    console.warn('[Bakong KHQR] QRCode.toDataURL failed:', err.message);
+    return null;
+  }
 };
 
 // @desc    Generate Bakong KHQR via lorndavid.online Gateway v3.0.0 (with local SDK fallback)
@@ -120,13 +133,7 @@ export const generateKHQR = async (req, res) => {
       md5 = data.md5;
       deeplink = data.deeplink || null;
       bakongScheme = data.bakongScheme || null;
-      qrImageBase64 =
-        data.qrImage ||
-        (await QRCode.toDataURL(qrString, {
-          width: 300,
-          margin: 1,
-          color: { dark: '#000000', light: '#ffffff' },
-        }));
+      qrImageBase64 = data.qrImage || (await safeQrDataUrl(qrString));
     }
 
     // 2. Fallback: Local bakong-khqr SDK if gateway is unreachable
@@ -159,11 +166,7 @@ export const generateKHQR = async (req, res) => {
 
       qrString = result.data.qr;
       md5 = result.data.md5;
-      qrImageBase64 = await QRCode.toDataURL(qrString, {
-        width: 300,
-        margin: 1,
-        color: { dark: '#000000', light: '#ffffff' },
-      });
+      qrImageBase64 = await safeQrDataUrl(qrString);
     }
 
     // Save md5 to the order for later payment verification
@@ -212,7 +215,7 @@ export const checkTransaction = async (req, res) => {
             'Content-Type': 'application/json',
           },
           data: { md5: cleanMd5 },
-          timeout: 8000,
+          timeout: 2500,
         };
         if (agent) {
           nbcOptions.httpsAgent = agent;
