@@ -115,7 +115,9 @@ const weeklyChartData = computed(() => {
 
 // ── Filtered recent orders (real only) ──────────────────────────────────────
 const filteredRecentOrders = computed(() => {
-  let list = [...orders.value]
+  let list = [...orders.value].sort(
+    (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+  )
 
   if (activeOrderFilter.value === 'paid')      list = list.filter(o => o.isPaid)
   else if (activeOrderFilter.value === 'pending')   list = list.filter(o => !o.isPaid)

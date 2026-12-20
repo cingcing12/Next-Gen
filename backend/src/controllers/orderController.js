@@ -259,7 +259,9 @@ export const confirmOrderDeliveredByUser = async (req, res) => {
 // @access  Private/Admin
 export const getOrders = async (req, res) => {
   try {
-    const orders = await Order.find({}).populate('user', 'id fullName image');
+    const orders = await Order.find({})
+      .populate('user', 'id fullName image')
+      .sort({ createdAt: -1 });
     res.json(orders);
   } catch (error) {
     res.status(500).json({ message: 'Server Error', error: error.message });
