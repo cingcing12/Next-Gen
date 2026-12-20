@@ -132,12 +132,58 @@ export const getOrderById = async (req, res) => {
 
 // @desc    Update order to delivered
 // @route   PUT /api/orders/:id/deliver
+// @desc    Update order to dispatched (handed over to delivery branch)
+// @route   PUT /api/orders/:id/dispatch
+// @access  Private/Admin
+export const updateOrderToDispatched = async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id);
+
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+
+    order.isDispatched = true;
+    order.dispatchedAt = Date.now();
+
+    const updatedOrder = await order.save();
+    systemEvents.emit('order_updated', updatedOrder);
+
+    await Notification.create({
+      user: order.user,
+      title: 'Order Dispatched',
+      message: `Package handed over to ${updatedOrder.deliveryCompany || 'delivery branch'}.`,
+      type: 'info',
+      link: '/profile',
+    });
+
+    const shortId = updatedOrder._id.toString().slice(-6).toUpperCase();
+    await recordAdminLog({
+      req,
+      action: 'update',
+      resource: 'order',
+      targetId: updatedOrder._id,
+      targetLabel: `#${shortId}`,
+      summary: `Handed order #${shortId} over to delivery branch`,
+      details: { deliveryCompany: updatedOrder.deliveryCompany || '' },
+    });
+
+    res.json(updatedOrder);
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error', error: error.message });
+  }
+};
+
 // @access  Private/Admin
 export const updateOrderToDelivered = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id);
 
     if (order) {
+      if (!order.isDispatched) {
+        order.isDispatched = true;
+        order.dispatchedAt = Date.now();
+      }
       order.isDelivered = true;
       order.deliveredAt = Date.now();
 
@@ -167,6 +213,43 @@ export const updateOrderToDelivered = async (req, res) => {
     } else {
       res.status(404).json({ message: 'Order not found' });
     }
+  } catch (error) {
+    res.status(500).json({ message: 'Server Error', error: error.message });
+  }
+};
+
+// @desc    Customer confirms paid order as delivered
+// @route   PUT /api/orders/:id/confirm-delivery
+// @access  Private
+export const confirmOrderDeliveredByUser = async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id);
+
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+
+    const isOwner = order.user.toString() === req.user._id.toString();
+    const isAdmin = req.user.isAdmin || req.user.role === 'admin';
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ message: 'Not authorized to update this order' });
+    }
+
+    if (!order.isPaid) {
+      return res.status(400).json({ message: 'Only paid orders can be marked as delivered' });
+    }
+
+    if (!order.isDispatched) {
+      return res.status(400).json({ message: 'Order must be handed over to delivery branch before marking as delivered' });
+    }
+
+    order.isDelivered = true;
+    order.deliveredAt = Date.now();
+
+    const updatedOrder = await order.save();
+    systemEvents.emit('order_updated', updatedOrder);
+
+    res.json(updatedOrder);
   } catch (error) {
     res.status(500).json({ message: 'Server Error', error: error.message });
   }

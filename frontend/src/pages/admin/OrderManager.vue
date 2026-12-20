@@ -549,6 +549,22 @@ const printOrdersPdf = () => {
 }
 
 // ── Actions ────────────────────────────────────────────────────────────────
+const markAsDispatched = async (order) => {
+  if (updatingId.value) return
+  updatingId.value = order._id
+  try {
+    const { data } = await api.put(`/orders/${order._id}/dispatch`)
+    const idx = orders.value.findIndex(o => o._id === order._id)
+    if (idx !== -1) orders.value[idx] = { ...orders.value[idx], ...data }
+    if (selectedOrder.value?._id === order._id) selectedOrder.value = { ...selectedOrder.value, ...data }
+    ui.toast('Package handed over to delivery branch!', 'success')
+  } catch {
+    ui.toast('Failed to update dispatch status', 'error')
+  } finally {
+    updatingId.value = null
+  }
+}
+
 const markAsDelivered = async (order) => {
   if (updatingId.value) return
   updatingId.value = order._id
@@ -894,11 +910,14 @@ const TABS = [
                   class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border"
                   :class="order.isDelivered
                     ? 'bg-sky-50 text-sky-700 border-sky-200'
-                    : 'bg-slate-100 text-slate-500 border-slate-200'"
+                    : order.isDispatched
+                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                      : 'bg-slate-100 text-slate-500 border-slate-200'"
                 >
                   <Truck v-if="order.isDelivered" class="w-3 h-3" />
+                  <Package v-else-if="order.isDispatched" class="w-3 h-3" />
                   <Clock v-else class="w-3 h-3" />
-                  {{ order.isDelivered ? 'Delivered' : 'Pending' }}
+                  {{ order.isDelivered ? 'Delivered' : order.isDispatched ? 'Dispatched' : 'Pending' }}
                 </span>
               </td>
 
@@ -915,6 +934,18 @@ const TABS = [
                     <Loader2 v-if="updatingId === order._id" class="w-3 h-3 animate-spin" />
                     <CheckCircle2 v-else class="w-3 h-3" />
                     Mark Paid
+                  </button>
+                  <!-- Handed to Delivery -->
+                  <button
+                    v-if="!order.isDispatched && !order.isDelivered"
+                    @click.stop="markAsDispatched(order)"
+                    :disabled="updatingId === order._id"
+                    title="Package handed over to delivery branch"
+                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold border border-blue-200 transition disabled:opacity-50"
+                  >
+                    <Loader2 v-if="updatingId === order._id" class="w-3 h-3 animate-spin" />
+                    <Package v-else class="w-3 h-3" />
+                    Hand Over
                   </button>
                   <!-- Mark Delivered -->
                   <button
@@ -1027,35 +1058,51 @@ const TABS = [
         <div class="flex-1 overflow-y-auto p-6 space-y-6">
 
           <!-- Action Buttons -->
-          <div class="flex gap-3">
+          <div class="flex flex-wrap gap-2.5">
             <button
               v-if="!selectedOrder.isPaid"
               @click="markAsPaid(selectedOrder)"
               :disabled="updatingId === selectedOrder._id"
-              class="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-lg shadow-emerald-600/20 transition disabled:opacity-50"
+              class="flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap shadow-sm transition disabled:opacity-50"
             >
-              <Loader2 v-if="updatingId === selectedOrder._id" class="w-4 h-4 animate-spin" />
-              <CheckCircle2 v-else class="w-4 h-4" />
-              Mark as Paid
+              <Loader2 v-if="updatingId === selectedOrder._id" class="w-4 h-4 shrink-0 animate-spin" />
+              <CheckCircle2 v-else class="w-4 h-4 shrink-0" />
+              <span>Mark as Paid</span>
             </button>
-            <div v-else class="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-50 text-emerald-700 text-sm font-bold border border-emerald-200">
-              <CheckCircle2 class="w-4 h-4" />
-              Payment Confirmed
+            <div v-else class="flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold whitespace-nowrap border border-emerald-200">
+              <CheckCircle2 class="w-4 h-4 shrink-0" />
+              <span>Payment Confirmed</span>
+            </div>
+
+            <button
+              v-if="!selectedOrder.isDispatched && !selectedOrder.isDelivered"
+              @click="markAsDispatched(selectedOrder)"
+              :disabled="updatingId === selectedOrder._id"
+              title="Package handed over to delivery branch"
+              class="flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold whitespace-nowrap shadow-sm transition disabled:opacity-50"
+            >
+              <Loader2 v-if="updatingId === selectedOrder._id" class="w-4 h-4 shrink-0 animate-spin" />
+              <Package v-else class="w-4 h-4 shrink-0" />
+              <span>Hand Over</span>
+            </button>
+            <div v-else-if="selectedOrder.isDispatched && !selectedOrder.isDelivered" class="flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold whitespace-nowrap border border-blue-200">
+              <Package class="w-4 h-4 shrink-0" />
+              <span>Dispatched ✓</span>
             </div>
 
             <button
               v-if="!selectedOrder.isDelivered"
               @click="markAsDelivered(selectedOrder)"
               :disabled="updatingId === selectedOrder._id"
-              class="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-lg shadow-indigo-600/20 transition disabled:opacity-50"
+              class="flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold whitespace-nowrap shadow-sm transition disabled:opacity-50"
             >
-              <Loader2 v-if="updatingId === selectedOrder._id" class="w-4 h-4 animate-spin" />
-              <Truck v-else class="w-4 h-4" />
-              Mark Delivered
+              <Loader2 v-if="updatingId === selectedOrder._id" class="w-4 h-4 shrink-0 animate-spin" />
+              <Truck v-else class="w-4 h-4 shrink-0" />
+              <span>Mark Delivered</span>
             </button>
-            <div v-else class="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl bg-sky-50 text-sky-700 text-sm font-bold border border-sky-200">
-              <Truck class="w-4 h-4" />
-              Delivered ✓
+            <div v-else class="flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-50 text-sky-700 text-xs font-bold whitespace-nowrap border border-sky-200">
+              <Truck class="w-4 h-4 shrink-0" />
+              <span>Delivered ✓</span>
             </div>
           </div>
 

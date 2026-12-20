@@ -36,7 +36,9 @@ import {
   Filter,
   Eye,
   Key,
-  Edit3
+  Edit3,
+  Star,
+  MessageSquareWarning
 } from 'lucide-vue-next'
 import api from '../api/axios'
 
@@ -105,6 +107,10 @@ const fetchOrders = async () => {
     loadingOrders.value = true
     const res = await api.get('/orders/myorders')
     orders.value = Array.isArray(res.data) ? res.data : []
+    if (selectedOrder.value) {
+      const refreshed = orders.value.find(o => o._id === selectedOrder.value._id)
+      if (refreshed) selectedOrder.value = refreshed
+    }
     // If no orders yet, switch default tab to 'profile', otherwise keep 'orders'
     if (orders.value.length === 0 && !route.query.tab) {
       activeTab.value = 'profile'
@@ -115,6 +121,133 @@ const fetchOrders = async () => {
     console.error('Fetch Orders Error:', err)
   } finally {
     loadingOrders.value = false
+  }
+}
+
+const confirmingDeliveryId = ref(null)
+const isPostDeliveryModalOpen = ref(false)
+const postDeliveryOrder = ref(null)
+const postDeliveryTab = ref('rate') // 'rate' | 'issue'
+const itemRatings = ref({}) // { [productId]: { rating: number, comment: string, submitted: boolean, error: string } }
+const submittingRatings = ref(false)
+const issueForm = ref({
+  productName: '',
+  message: '',
+})
+const sendingIssue = ref(false)
+const issueSent = ref(false)
+
+const openPostDeliveryModal = (order) => {
+  postDeliveryOrder.value = order
+  postDeliveryTab.value = 'rate'
+  const ratingsMap = {}
+  for (const item of (order.orderItems || [])) {
+    const pid = item.product?._id || item.product
+    if (pid && !ratingsMap[pid]) {
+      ratingsMap[pid] = {
+        productId: pid,
+        name: item.name,
+        image: item.image,
+        rating: 5,
+        comment: '',
+        submitted: false,
+        error: '',
+      }
+    }
+  }
+  itemRatings.value = ratingsMap
+  issueForm.value = {
+    productName: order.orderItems?.[0]?.name || '',
+    message: '',
+  }
+  issueSent.value = false
+  isPostDeliveryModalOpen.value = true
+}
+
+const submitProductRatings = async () => {
+  if (submittingRatings.value) return
+  const entries = Object.values(itemRatings.value).filter(r => !r.submitted && r.rating > 0)
+  if (entries.length === 0) {
+    isPostDeliveryModalOpen.value = false
+    return
+  }
+  submittingRatings.value = true
+  let successCount = 0
+  try {
+    for (const entry of entries) {
+      try {
+        await api.post(`/products/${entry.productId}/reviews`, {
+          rating: entry.rating,
+          comment: entry.comment.trim() || `Great ${entry.name}!`,
+        })
+        entry.submitted = true
+        entry.error = ''
+        successCount++
+      } catch (err) {
+        const msg = err.response?.data?.message || 'Failed to submit review'
+        if (msg.toLowerCase().includes('already reviewed')) {
+          entry.submitted = true
+          entry.error = 'Already reviewed'
+        } else {
+          entry.error = msg
+        }
+      }
+    }
+    if (successCount > 0) {
+      ui.toast('Thank you for rating your product!', 'success')
+    } else if (Object.values(itemRatings.value).every(r => r.submitted)) {
+      ui.toast('Your review has already been recorded.', 'info')
+    }
+  } finally {
+    submittingRatings.value = false
+  }
+}
+
+const sendProductIssueToAdmin = async () => {
+  if (sendingIssue.value) return
+  if (!issueForm.value.message.trim()) {
+    ui.toast('Please describe the product problem', 'error')
+    return
+  }
+  sendingIssue.value = true
+  try {
+    const order = postDeliveryOrder.value
+    const shortId = order?._id ? order._id.slice(-8).toUpperCase() : ''
+    const itemPrefix = issueForm.value.productName ? `[${issueForm.value.productName}] ` : ''
+    await api.post('/contact', {
+      topic: `Order #${shortId} • Product Problem`,
+      name: profile.value.fullName || order?.shippingAddress?.fullName || authStore.user?.fullName || 'Customer',
+      phone: profile.value.phone || order?.shippingAddress?.phone || '',
+      email: profile.value.email || authStore.user?.email || 'customer@nextgen.com',
+      message: `${itemPrefix}${issueForm.value.message.trim()}`,
+      source: 'web',
+    })
+    issueSent.value = true
+    issueForm.value.message = ''
+    ui.toast('Report sent to Admin! We will reply shortly.', 'success')
+  } catch (err) {
+    ui.toast(err.response?.data?.message || 'Failed to send report to admin', 'error')
+  } finally {
+    sendingIssue.value = false
+  }
+}
+
+const confirmOrderDelivered = async (order) => {
+  if (!order.isPaid || !order.isDispatched || order.isDelivered || confirmingDeliveryId.value) return
+  confirmingDeliveryId.value = order._id
+  try {
+    const { data } = await api.put(`/orders/${order._id}/confirm-delivery`)
+    const idx = orders.value.findIndex(o => o._id === order._id)
+    if (idx !== -1) orders.value[idx] = { ...orders.value[idx], ...data }
+    if (selectedOrder.value?._id === order._id) {
+      selectedOrder.value = { ...selectedOrder.value, ...data }
+    }
+    ui.toast('Order marked as delivered! Thank you!', 'success')
+    openPostDeliveryModal(orders.value[idx] || { ...order, ...data })
+  } catch (err) {
+    ui.toast(err.response?.data?.message || 'Failed to mark order as delivered', 'error')
+  } finally {
+    confirmingDeliveryId.value = null
   }
 }
 
@@ -872,6 +1005,9 @@ const formatDate = (dateString) => {
                 <span v-if="order.isDelivered" class="flex items-center gap-1 sm:gap-1.5 text-[8px] sm:text-[10px] md:text-[11px] font-bold text-indigo-600 uppercase tracking-wider">
                   <div class="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-indigo-500"></div> Delivered
                 </span>
+                <span v-else-if="order.isDispatched" class="flex items-center gap-1 sm:gap-1.5 text-[8px] sm:text-[10px] md:text-[11px] font-bold text-blue-600 uppercase tracking-wider">
+                  <div class="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-blue-500"></div> Dispatched
+                </span>
                 <span v-else class="flex items-center gap-1 sm:gap-1.5 text-[8px] sm:text-[10px] md:text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   <div class="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-slate-400"></div> Transit
                 </span>
@@ -940,6 +1076,15 @@ const formatDate = (dateString) => {
                 </div>
                 <!-- Action buttons -->
                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <button
+                    v-if="order.isPaid && order.isDispatched && !order.isDelivered"
+                    @click="confirmOrderDelivered(order)"
+                    :disabled="confirmingDeliveryId === order._id"
+                    class="px-2.5 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-lg text-[10px] sm:text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors flex items-center gap-1 sm:gap-1.5 disabled:opacity-50"
+                  >
+                    <CheckCircle2 class="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                    <span>{{ confirmingDeliveryId === order._id ? 'Updating...' : 'Mark as Delivered' }}</span>
+                  </button>
                   <button
                     @click="openTrackingModal(order)"
                     class="px-2.5 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-lg text-[10px] sm:text-xs font-bold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors"
@@ -1536,7 +1681,14 @@ const formatDate = (dateString) => {
           <!-- Step 3: Courier Dispatched -->
           <div class="flex gap-3 sm:gap-4">
             <div class="flex flex-col items-center">
-              <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 border-gray-300 bg-white text-gray-500 flex items-center justify-center text-xs font-bold shrink-0">
+              <div
+                :class="[
+                  'w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 flex items-center justify-center text-xs font-bold shrink-0',
+                  (selectedOrder.isDispatched || selectedOrder.isDelivered)
+                    ? 'bg-indigo-600 border-indigo-600 text-white'
+                    : 'bg-white border-gray-300 text-gray-500'
+                ]"
+              >
                 <Truck class="w-3 h-3 sm:w-4 sm:h-4" />
               </div>
               <div
@@ -1549,6 +1701,7 @@ const formatDate = (dateString) => {
             <div class="pb-2">
               <h4 class="text-xs sm:text-sm font-bold text-black">Dispatched via {{ selectedOrder.deliveryCompany || 'Courier' }}</h4>
               <p class="text-[10px] sm:text-xs text-gray-500 mt-0.5 sm:mt-1">Package handed over to delivery branch.</p>
+              <p v-if="selectedOrder.dispatchedAt" class="text-[9px] sm:text-[11px] text-gray-400 mt-0.5">{{ formatDate(selectedOrder.dispatchedAt) }}</p>
             </div>
           </div>
 
@@ -1583,6 +1736,188 @@ const formatDate = (dateString) => {
           Got It
         </button>
 
+      </div>
+    </div>
+
+    <!-- Post-Delivery Rating & Report Issue Modal -->
+    <div
+      v-if="isPostDeliveryModalOpen && postDeliveryOrder"
+      class="fixed inset-0 z-[110] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+      @click.self="isPostDeliveryModalOpen = false"
+    >
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
+        <!-- Header -->
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Order Delivered!</h3>
+            <p class="text-xs text-slate-500 mt-0.5 font-mono">#{{ postDeliveryOrder._id.slice(-8).toUpperCase() }}</p>
+          </div>
+          <button
+            @click="isPostDeliveryModalOpen = false"
+            class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <!-- Tabs -->
+        <div class="px-6 pt-4">
+          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+            <button
+              @click="postDeliveryTab = 'rate'"
+              :class="[
+                'py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all',
+                postDeliveryTab === 'rate'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700'
+              ]"
+            >
+              <Star class="w-3.5 h-3.5 text-amber-500" />
+              Rate Product
+            </button>
+            <button
+              @click="postDeliveryTab = 'issue'"
+              :class="[
+                'py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all',
+                postDeliveryTab === 'issue'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700'
+              ]"
+            >
+              <MessageSquareWarning class="w-3.5 h-3.5 text-rose-500" />
+              Report Problem
+            </button>
+          </div>
+        </div>
+
+        <!-- Body: Rate Product -->
+        <div v-if="postDeliveryTab === 'rate'" class="p-6 space-y-4 max-h-[65vh] overflow-y-auto">
+          <div
+            v-for="entry in Object.values(itemRatings)"
+            :key="entry.productId"
+            class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-3"
+          >
+            <div class="flex items-center gap-3">
+              <img
+                :src="entry.image || 'https://via.placeholder.com/80'"
+                :alt="entry.name"
+                class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0"
+              />
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-bold text-slate-900 truncate">{{ entry.name }}</p>
+                <div class="flex items-center gap-1 mt-1">
+                  <button
+                    v-for="star in 5"
+                    :key="star"
+                    type="button"
+                    :disabled="entry.submitted"
+                    @click="entry.rating = star"
+                    class="p-0.5 transition-transform hover:scale-110 disabled:cursor-default"
+                  >
+                    <Star
+                      class="w-5 h-5"
+                      :class="star <= entry.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-300'"
+                    />
+                  </button>
+                  <span class="text-xs font-semibold text-slate-500 ml-1.5">{{ entry.rating }}/5</span>
+                </div>
+              </div>
+              <span
+                v-if="entry.submitted"
+                class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0"
+              >
+                {{ entry.error || 'Submitted' }}
+              </span>
+            </div>
+
+            <textarea
+              v-if="!entry.submitted"
+              v-model="entry.comment"
+              rows="2"
+              placeholder="Share your thoughts on quality, fit, or delivery..."
+              class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            ></textarea>
+            <p v-if="entry.error && !entry.submitted" class="text-xs text-rose-600">{{ entry.error }}</p>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-2">
+            <button
+              @click="postDeliveryTab = 'issue'"
+              type="button"
+              class="text-xs font-semibold text-slate-500 hover:text-rose-600 transition-colors"
+            >
+              Have a problem? Contact Admin
+            </button>
+            <div class="flex items-center gap-2">
+              <button
+                @click="isPostDeliveryModalOpen = false"
+                type="button"
+                class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors"
+              >
+                Close
+              </button>
+              <button
+                v-if="Object.values(itemRatings).some(r => !r.submitted)"
+                @click="submitProductRatings"
+                :disabled="submittingRatings"
+                type="button"
+                class="px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50"
+              >
+                {{ submittingRatings ? 'Submitting...' : 'Submit Rating' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Body: Report Product Problem to Admin -->
+        <div v-else class="p-6 space-y-4">
+          <div v-if="issueSent" class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs space-y-1">
+            <p class="font-bold">Message sent to Admin</p>
+            <p>Our support team received your report and will reply to you shortly.</p>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-700">Product</label>
+            <select
+              v-model="issueForm.productName"
+              class="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            >
+              <option v-for="(item, idx) in postDeliveryOrder.orderItems" :key="idx" :value="item.name">
+                {{ item.name }}
+              </option>
+              <option value="Whole Order">Whole Order</option>
+            </select>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-700">Describe the problem</label>
+            <textarea
+              v-model="issueForm.message"
+              rows="4"
+              placeholder="e.g., Wrong size, damaged item, missing accessory..."
+              class="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            ></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button
+              @click="isPostDeliveryModalOpen = false"
+              type="button"
+              class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors"
+            >
+              Close
+            </button>
+            <button
+              @click="sendProductIssueToAdmin"
+              :disabled="sendingIssue"
+              type="button"
+              class="px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <Send class="w-3.5 h-3.5" />
+              {{ sendingIssue ? 'Sending...' : 'Send to Admin' }}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
