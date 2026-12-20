@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/env.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
+import '../services/sse_client.dart';
 
 class StoreProvider extends ChangeNotifier {
   List<Product> products = [];
@@ -25,8 +25,7 @@ class StoreProvider extends ChangeNotifier {
   bool loadingOrders = false;
   bool loadingNotifications = false;
 
-  http.Client? _sseClient;
-  StreamSubscription<String>? _sseSub;
+  SseConnection? _sseConnection;
   bool _sseActive = false;
   void Function(Map<String, dynamic> notification)? onNotificationReceived;
   void Function(String reason)? onForceLogout;
@@ -198,62 +197,33 @@ class StoreProvider extends ChangeNotifier {
   Future<void> _connectSSE(String token) async {
     if (!_sseActive) return;
     try {
-      _sseClient?.close();
-      _sseClient = http.Client();
-      final uri = Uri.parse(
-        '${Env.apiUrl}/notifications/stream?token=${Uri.encodeComponent(token)}',
-      );
-      final req = http.Request('GET', uri);
-      req.headers['Accept'] = 'text/event-stream';
-      req.headers['Cache-Control'] = 'no-cache';
-
-      final streamed = await _sseClient!.send(req);
-      if (streamed.statusCode != 200) {
-        _scheduleReconnect(token);
-        return;
-      }
-
-      String currentEvent = '';
-      final dataLines = <String>[];
-
-      _sseSub = streamed.stream
-          .transform(utf8.decoder)
-          .transform(const LineSplitter())
-          .listen(
-        (line) {
-          if (line.isEmpty) {
-            if (dataLines.isNotEmpty) {
-              try {
-                final decoded = jsonDecode(dataLines.join('\n'));
-                if (decoded is Map<String, dynamic>) {
-                  if (currentEvent == 'notification_created') {
-                    final id = (decoded['_id'] ?? '').toString();
-                    final exists = id.isNotEmpty &&
-                        notifications.any((n) => (n['_id'] ?? '').toString() == id);
-                    if (!exists) {
-                      notifications.insert(0, decoded);
-                      notifyListeners();
-                      onNotificationReceived?.call(decoded);
-                    }
-                  } else if (currentEvent == 'user_blocked') {
-                    onForceLogout?.call('Your account has been blocked by an administrator.');
-                  } else if (currentEvent == 'user_deleted') {
-                    onForceLogout?.call('Your account has been removed.');
-                  }
+      _sseConnection?.close();
+      _sseConnection = null;
+      final url = '${Env.apiUrl}/notifications/stream?token=${Uri.encodeComponent(token)}';
+      _sseConnection = await createSseClient().connect(
+        url,
+        onEvent: (eventName, rawData) {
+          try {
+            final decoded = jsonDecode(rawData);
+            if (decoded is Map<String, dynamic>) {
+              if (eventName == 'notification_created') {
+                final id = (decoded['_id'] ?? '').toString();
+                final exists = id.isNotEmpty &&
+                    notifications.any((n) => (n['_id'] ?? '').toString() == id);
+                if (!exists) {
+                  notifications.insert(0, decoded);
+                  notifyListeners();
+                  onNotificationReceived?.call(decoded);
                 }
-              } catch (_) {}
+              } else if (eventName == 'user_blocked') {
+                onForceLogout?.call('Your account has been blocked by an administrator.');
+              } else if (eventName == 'user_deleted') {
+                onForceLogout?.call('Your account has been removed.');
+              }
             }
-            currentEvent = '';
-            dataLines.clear();
-          } else if (line.startsWith('event:')) {
-            currentEvent = line.substring(6).trim();
-          } else if (line.startsWith('data:')) {
-            dataLines.add(line.substring(5).trim());
-          }
+          } catch (_) {}
         },
-        onError: (_) => _scheduleReconnect(token),
-        onDone: () => _scheduleReconnect(token),
-        cancelOnError: true,
+        onErrorOrDone: () => _scheduleReconnect(token),
       );
     } catch (_) {
       _scheduleReconnect(token);
@@ -261,8 +231,8 @@ class StoreProvider extends ChangeNotifier {
   }
 
   void _scheduleReconnect(String token) {
-    _sseSub?.cancel();
-    _sseSub = null;
+    _sseConnection?.close();
+    _sseConnection = null;
     if (!_sseActive) return;
     Future.delayed(const Duration(seconds: 5), () {
       if (_sseActive) _connectSSE(token);
@@ -271,10 +241,8 @@ class StoreProvider extends ChangeNotifier {
 
   void stopNotificationSSE() {
     _sseActive = false;
-    _sseSub?.cancel();
-    _sseSub = null;
-    _sseClient?.close();
-    _sseClient = null;
+    _sseConnection?.close();
+    _sseConnection = null;
   }
 
   Future<void> markNotificationRead(String id) async {

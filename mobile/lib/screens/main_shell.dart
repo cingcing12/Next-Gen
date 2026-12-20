@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/store_provider.dart';
+import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_toast.dart';
 import 'home_screen.dart';
@@ -54,16 +55,19 @@ class _MainShellState extends State<MainShell> {
       };
 
       store.onForceLogout = (reason) async {
+        if (!auth.isAuthenticated) return;
         await auth.logout();
         store.stopNotificationSSE();
         store.clearUserData();
         if (!mounted) return;
+        Navigator.of(context).popUntil((route) => route.isFirst);
         setState(() {
           _currentIndex = 0;
           _barsVisible.value = true;
         });
         AppToast.error(context, reason);
       };
+      ApiService.onForceLogout = store.onForceLogout;
 
       await auth.init();
       await cart.init();

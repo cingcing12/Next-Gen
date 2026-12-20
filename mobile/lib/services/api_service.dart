@@ -13,6 +13,8 @@ class ApiException implements Exception {
 }
 
 class ApiService {
+  static void Function(String reason)? onForceLogout;
+
   static Future<String?> _getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('auth_token');
@@ -47,6 +49,16 @@ class ApiService {
     final msg = (body is Map && body['message'] != null)
         ? body['message'].toString()
         : 'Request failed (${res.statusCode})';
+
+    if (res.statusCode == 401 &&
+        (msg == 'User is blocked' || msg == 'Not authorized, user not found')) {
+      onForceLogout?.call(
+        msg == 'User is blocked'
+            ? 'Your account has been blocked by an administrator.'
+            : 'Your account is no longer active.',
+      );
+    }
+
     throw ApiException(msg, res.statusCode);
   }
 
