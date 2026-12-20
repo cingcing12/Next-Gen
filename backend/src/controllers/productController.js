@@ -169,6 +169,19 @@ export const getProductById = async (req, res) => {
   }
 };
 
+const resolveBasePrice = (price, colorVariants) => {
+  const numericPrice = Number(price);
+  if (Number.isFinite(numericPrice) && numericPrice > 0) return numericPrice;
+  if (!Array.isArray(colorVariants)) return Number.isFinite(numericPrice) ? numericPrice : 0;
+
+  const variantPrices = colorVariants
+    .flatMap((v) => (Array.isArray(v.sizeVariants) ? v.sizeVariants : []))
+    .map((sv) => Number(sv.price))
+    .filter((p) => Number.isFinite(p) && p > 0);
+
+  return variantPrices.length > 0 ? Math.min(...variantPrices) : 0;
+};
+
 // @desc    Create a product
 // @route   POST /api/products
 // @access  Private/Admin
@@ -196,7 +209,7 @@ export const createProduct = async (req, res) => {
 
     const product = new Product({
       name: name || 'Sample name',
-      price: price || 0,
+      price: resolveBasePrice(price, colorVariants),
       discount: discount || 0,
       description: description || 'Sample description',
       images: resolvedImages.length > 0 ? resolvedImages : ['https://via.placeholder.com/150'],
@@ -253,7 +266,8 @@ export const updateProduct = async (req, res) => {
     
     if (product) {
       product.name = name || product.name;
-      product.price = price !== undefined ? price : product.price;
+      const nextVariants = colorVariants !== undefined ? colorVariants : product.colorVariants;
+      product.price = price !== undefined ? resolveBasePrice(price, nextVariants) : resolveBasePrice(product.price, nextVariants);
       product.discount = discount !== undefined ? discount : product.discount;
       product.description = description !== undefined ? description : product.description;
       product.category = category || product.category;

@@ -139,6 +139,22 @@ const totalProducts = computed(() => productStore.products.length)
 const totalInStock = computed(() => productStore.products.filter(p => p.stock > 0).length)
 const totalLowStock = computed(() => productStore.products.filter(p => p.stock <= 5).length)
 
+const formatProductPrice = (product) => {
+  const variantPrices = (product?.colorVariants || [])
+    .flatMap(v => v.sizeVariants || [])
+    .map(sv => Number(sv.price))
+    .filter(p => Number.isFinite(p) && p > 0)
+
+  const base = Number(product?.price || 0)
+  if (base > 0) return `$${base.toFixed(2)}`
+  if (variantPrices.length > 0) {
+    const min = Math.min(...variantPrices)
+    const max = Math.max(...variantPrices)
+    return min === max ? `$${min.toFixed(2)}` : `$${min.toFixed(2)} – $${max.toFixed(2)}`
+  }
+  return '$0.00'
+}
+
 // Modal open/close
 const openAddModal = () => {
   editingId.value = null
@@ -464,10 +480,18 @@ const saveProduct = async () => {
   // Aggregate all sizes across all color variants (unique)
   const allSizes = form.value.hasVariants ? [...new Set(validVariants.flatMap(v => v.sizeVariants.map(sv => sv.size)))] : []
 
+  const variantPrices = validVariants
+    .flatMap(v => v.sizeVariants || [])
+    .map(sv => Number(sv.price))
+    .filter(p => Number.isFinite(p) && p > 0)
+  const resolvedPrice = Number(form.value.price) > 0
+    ? Number(form.value.price)
+    : (variantPrices.length > 0 ? Math.min(...variantPrices) : 0)
+
   const payload = {
     name: form.value.name,
     description: form.value.description,
-    price: Number(form.value.price),
+    price: resolvedPrice,
     discount: Number(form.value.discount || 0),
     stock: totalStock,
     category: form.value.category,
@@ -713,7 +737,7 @@ const togglePublish = async (product) => {
 
               <!-- Price -->
               <td class="py-4 px-6 font-bold text-slate-900">
-                ${{ product.price?.toFixed(2) }}
+                {{ formatProductPrice(product) }}
               </td>
 
               <!-- Color Variants Preview -->
@@ -841,7 +865,7 @@ const togglePublish = async (product) => {
             <div class="p-5 flex-1 flex flex-col">
               <div class="flex items-start justify-between gap-3 mb-1">
                 <h3 class="font-bold text-slate-900 text-sm line-clamp-1" :title="product.name">{{ product.name }}</h3>
-                <span class="font-black text-indigo-600">${{ product.price?.toFixed(2) }}</span>
+                <span class="font-black text-indigo-600">{{ formatProductPrice(product) }}</span>
               </div>
               <p class="text-xs text-slate-400 mb-3 flex-1">{{ product.category }} {{ product.subCategory ? `› ${product.subCategory}` : '' }}</p>
               

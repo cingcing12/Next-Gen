@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <title>E-Commerce Project Book - Group 11 (PG-A Year 4)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Inter:wght@400;500;600;700;800&family=Moul&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    @page {
+      size: A4;
+      margin: 14mm 16mm 14mm 16mm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans Khmer', 'Battambang', 'Khmer OS Siemreap', 'Inter', 'Segoe UI', sans-serif;
+      color: #111827;
+      font-size: 10.2pt;
+      line-height: 1.6;
+      background: #ffffff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .kh-moul {
+      font-family: 'Moul', 'Khmer OS Muol Light', 'Noto Sans Khmer', serif;
+      font-weight: 400;
+    }
+
+    .page {
+      page-break-after: always;
+      break-after: page;
+      min-height: 266mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 0;
+    }
+
+    .page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2px solid #0f2744;
+      padding-bottom: 5px;
+      margin-bottom: 14px;
+      font-size: 9.5pt;
+      color: #1e293b;
+      font-weight: 600;
+    }
+
+    .page-body {
+      flex: 1;
+    }
+
+    .page-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 2px solid #0f2744;
+      padding-top: 5px;
+      margin-top: 14px;
+      font-size: 9.5pt;
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+
+    .cover-page {
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      padding: 10mm 6mm 6mm 6mm;
+      border: 1.5px solid #cbd5e1;
+    }
+
+    .duc-emblem {
+      width: 78px;
+      height: 78px;
+      margin: 0 auto 8px auto;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #0f172a, #1d4ed8);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+      font-weight: 800;
+      letter-spacing: 1px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    }
+
+    .duc-emblem .duc-top {
+      font-size: 8px;
+      opacity: 0.85;
+      letter-spacing: 1.5px;
+    }
+
+    .duc-emblem .duc-main {
+      font-size: 22px;
+      line-height: 1.1;
+    }
+
+    .cover-kh-uni {
+      font-size: 18pt;
+      color: #0f172a;
+      margin: 4px 0 2px 0;
+    }
+
+    .cover-en-uni {
+      font-family: 'Inter', sans-serif;
+      font-size: 10.5pt;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #1e3a8a;
+      margin: 0 0 6px 0;
+    }
+
+    .cover-faculty {
+      font-size: 13pt;
+      color: #1e293b;
+      margin: 0 0 20px 0;
+    }
+
+    .cover-book-title {
+      font-size: 19pt;
+      color: #0f172a;
+      margin: 10px 0 2px 0;
+    }
+
+    .cover-book-sub {
+      font-family: 'Inter', sans-serif;
+      font-size: 11.5pt;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      color: #2563eb;
+      margin: 0 0 18px 0;
+    }
+
+    .cover-topic-box {
+      width: 100%;
+      max-width: 155mm;
+      border: 1.5px solid #dbeafe;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin: 8px auto 18px auto;
+    }
+
+    .cover-topic-label {
+      font-size: 12pt;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .cover-topic-value {
+      font-family: 'Inter', 'Noto Sans Khmer', sans-serif;
+      font-size: 13.5pt;
+      font-weight: 800;
+      color: #1e40af;
+      line-height: 1.4;
+    }
+
+    .cover-meta {
+      font-size: 11.5pt;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.85;
+      margin: 6px 0 14px 0;
+    }
+
+    .cover-members-box {
+      width: 100%;
+      max-width: 152mm;
+      text-align: left;
+      border-top: 2px solid #0f2744;
+      border-bottom: 2px solid #0f2744;
+      padding: 10px 14px;
+      margin: 6px auto 10px auto;
+      background: #ffffff;
+    }
+
+    .cover-members-title {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .members-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 14px;
+      font-size: 10pt;
+    }
+
+    .member-pill {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      background: #f1f5f9;
+      border-radius: 6px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    .member-id {
+      font-family: 'Inter', sans-serif;
+      font-size: 8.5pt;
+      color: #2563eb;
+      font-weight: 700;
+    }
+
+    .cover-year {
+      font-size: 12pt;
+      font-weight: 700;
+      color: #0f172a;
+      margin-top: 8px;
+    }
+
+    h1.chapter-title {
+      text-align: center;
+      font-size: 14pt;
+      color: #0f172a;
+      margin: 0 0 12px 0;
+      padding-bottom: 6px;
+      border-bottom: 1.5px solid #e2e8f0;
+    }
+
+    h2.sec-title {
+      font-size: 11.2pt;
+      color: #1e3a8a;
+      font-weight: 700;
+      margin: 11px 0 4px 0;
+    }
+
+    p {
+      margin: 0 0 6px 0;
+      text-align: justify;
+    }
+
+    ul, ol {
+      margin: 4px 0 8px 0;
+      padding-left: 20px;
+    }
+
+    li {
+      margin-bottom: 3px;
+    }
+
+    .toc-row {
+      display: flex;
+      align-items: baseline;
+      margin-bottom: 5px;
+      font-size: 10pt;
+    }
+
+    .toc-row.chapter {
+      font-weight: 700;
+      color: #0f172a;
+      margin-top: 7px;
+    }
+
+    .toc-row.sub {
+      padding-left: 18px;
+      color: #334155;
+    }
+
+    .toc-dots {
+      flex: 1;
+      border-bottom: 1px dotted #94a3b8;
+      margin: 0 8px;
+    }
+
+    .toc-page {
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6px 0 10px 0;
+      font-size: 9pt;
+    }
+
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 5px 7px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-weight: 700;
+    }
+
+    .diagram-box {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 8px 0;
+      text-align: center;
+    }
+
+    .diagram-caption {
+      font-size: 9pt;
+      font-weight: 700;
+      color: #334155;
+      margin-top: 4px;
+      text-align: center;
+    }
+
+    .code-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 8.5pt;
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin: 6px 0 10px 0;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 8pt;
+      font-weight: 700;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .card {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #f8fafc;
+    }
+
+    .card-title {
+      font-weight: 700;
+      font-size: 9.8pt;
+      color: #1e3a8a;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== PAGE 1: COVER PAGE ==================== -->
+  <section class="page cover-page">
+    <div style="width: 100%;">
+      <div class="duc-emblem">
+        <div class="duc-top">UNIVERSITY</div>
+        <div class="duc-main">DUC</div>
+      </div>
+      <div class="cover-kh-uni kh-moul">សាកលវិទ្យាល័យឌីជីថលកម្ពុជា</div>
+      <div class="cover-en-uni">DIGITAL UNIVERSITY OF CAMBODIA</div>
+      <div class="cover-faculty kh-moul">មហាវិទ្យាល័យឧស្សាហកម្មឌីជីថល</div>
+    </div>
+
+    <div style="width: 100%;">
+      <div class="cover-book-title kh-moul">សៀវភៅបញ្ចប់គម្រោង</div>
+      <div class="cover-book-sub">E-COMMERCE PROJECT BOOK</div>
+
+      <div class="cover-topic-box">
+        <div class="cover-topic-label kh-moul">ប្រធានបទ</div>
+        <div class="cover-topic-value">
+          Next-Gen Streetwear: Full-Stack E-Commerce Platform<br />
+          <span style="font-size: 10.5pt; font-weight: 600; color: #334155;">
+            (Customer Web Storefront, Admin Dashboard &amp; Flutter Mobile App with Bakong KHQR &amp; Real-Time SSE)
+          </span>
+        </div>
+      </div>
+
+      <div class="cover-meta">
+        ដេប៉ាតឺម៉ង់ ព័ត៌មានវិទ្យា<br />
+        មុខវិជ្ជា ៖ E-COMMERCE<br />
+        កម្រិត បរិញ្ញាបត្រ ឆ្នាំទី៤ (Class PG-A)<br />
+        LECTURER: SAN SEN
+      </div>
+    </div>
+
+    <div style="width: 100%;">
+      <div class="cover-members-box">
+        <div class="cover-members-title">
+          <span>ឈ្មោះសមាជិកក្រុម (Group 11)</span>
+          <span style="color: #1e40af;">Class PG-A · Year 4</span>
+        </div>
+        <div class="members-grid">
+          <div class="member-pill">
+            <span>1. Vong Sokpheak</span>
+            <span class="member-id">DUC-PG-A-2024146</span>
+          </div>
+          <div class="member-pill">
+            <span>2. Eang Panha</span>
+            <span class="member-id">Group 11</span>
+          </div>
+          <div class="member-pill">
+            <span>3. LON Chanrey</span>
+            <span class="member-id">Group 11</span>
+          </div>
+          <div class="member-pill">
+            <span>4. Ham Pitou (ហាំ ពិទូ)</span>
+            <span class="member-id">Group 11</span>
+          </div>
+        </div>
+      </div>
+      <div class="cover-year">ឆ្នាំសិក្សា ២០២៦ - ២០២៧</div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 2: TABLE OF CONTENTS (PART 1) ==================== -->
+  <section class="page">
+    <div class="page-header">
+      <span>សាកលវិទ្យាល័យឌីជីថលកម្ពុជា</span>
+      <span>មុខវិជ្ជា៖ E-Commerce</span>
+    </div>
+    <div class="page-body">
+      <h1 class="chapter-title kh-moul">មាតិកា</h1>
+
+      <div class="toc-row chapter"><span>មាតិកា</span><span class="toc-dots"></span><span class="toc-page">2</span></div>
+      <div class="toc-row chapter"><span>ជំពូកទី១៖ សេចក្តីផ្តើម</span><span class="toc-dots"></span><span class="toc-page">4</span></div>
+      <div class="toc-row sub"><span>១.១ ប្រវត្តិ និងមូលហេតុនៃការបង្កើតគម្រោង</span><span class="toc-dots"></span><span class="toc-page">4</span></div>
+      <div class="toc-row sub"><span>១.២ និយាយពី Problem Statement</span><span class="toc-dots"></span><span class="toc-page">4</span></div>
+      <div class="toc-row sub"><span>១.៣ អំពី Project Objectives</span><span class="toc-dots"></span><span class="toc-page">4</span></div>
+      <div class="toc-row sub"><span>១.៤ វិសាលភាពគម្រោង</span><span class="toc-dots"></span><span class="toc-page">4</span></div>
+
+      <div class="toc-row chapter"><span>ជំពូកទី២៖ និយាយពី Business &amp; E-Commerce</span><span class="toc-dots"></span><span class="toc-page">5</span></div>
+      <div class="toc-row sub"><span>២.១ និយាយពី Business Idea</span><span class="toc-dots"></span><span class="toc-page">5</span></div>
+      <div class="toc-row sub"><span>២.២ កំណត់ E-Commerce Model</span><span class="toc-dots"></span><span class="toc-page">5</span></div>
+      <div class="toc-row sub"><span>២.៣ និយាយពី Products &amp; Services</span><span class="toc-dots"></span><span class="toc-page">5</span></div>
+      <div class="toc-row sub"><span>២.៤ កំណត់លើ Target Customers</span><span class="toc-dots"></span><span class="toc-page">5</span></div>
+      <div class="toc-row sub"><span>២.៥ បង្ហាញពី Main Business Process</span><span class="toc-dots"></span><span class="toc-page">5</span></div>
+
+      <div class="toc-row chapter"><span>ជំពូកទី៣៖ System Requirements</span><span class="toc-dots"></span><span class="toc-page">6</span></div>
+      <div class="toc-row sub"><span>៣.១ បង្ហាញពី User Roles</span><span class="toc-dots"></span><span class="toc-page">6</span></div>
+      <div class="toc-row sub"><span>៣.២ Non-Functional Requirements</span><span class="toc-dots"></span><span class="toc-page">6</span></div>
+      <div class="toc-row sub"><span>៣.៣ បង្ហាញពី Main Features</span><span class="toc-dots"></span><span class="toc-page">6</span></div>
+
+      <div class="toc-row chapter"><span>ជំពូកទី៤៖ System Analysis &amp; Design</span><span class="toc-dots"></span><span class="toc-page">7</span></div>
+      <div class="toc-row sub"><span>៤.១ ស្ថាបត្យកម្មប្រព័ន្ធ (System Architecture)</span><span class="toc-dots"></span><span class="toc-page">7</span></div>
+      <div class="toc-row sub"><span>៤.២ លំហូរប្រើប្រាស់ប្រព័ន្ធ (User Flow)</span><span class="toc-dots"></span><span class="toc-page">7</span></div>
+      <div class="toc-row sub"><span>៤.៣ បង្ហាញពី Website Sitemap</span><span class="toc-dots"></span><span class="toc-page">7</span></div>
+      <div class="toc-row sub"><span>៤.៤ រូបភាព UI Design</span><span class="toc-dots"></span><span class="toc-page">7</span></div>
+
+      <div class="toc-row chapter"><span>ជំពូកទី៥៖ Database Design</span><span class="toc-dots"></span><span class="toc-page">8</span></div>
+    </div>
+    <div class="page-footer">
+      <span>ក្រុមទី ១១ (PG-A)</span>
+      <span>ទំព័រទី 2</span>
+      <span>ឆ្នាំទី៤</span>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 3: TABLE OF CONTENTS (PART 2) ==================== -->
+  <section class="page">
+    <div class="page-header">
+      <span>សាកលវិទ្យាល័យឌីជីថលកម្ពុជា</span>
+      <span>មុខវិជ្ជា៖ E-Commerce</span>
+    </div>
+    <div class="page-body">
+      <div class="toc-row sub"><span>៥.១ ប្រព័ន្ធគ្រប់គ្រងមូលដ្ឋានទិន្នន័យ (DBMS)</span><span class="toc-dots"></span><span class="toc-page">8</span></div>
+      <div class="toc-row sub"><span>៥.២ គំនូសតាងទំនាក់ទំនងទិន្នន័យ (Entity Relationship Diagram – ERD)</span><span class="toc-dots"></span><span class="toc-page">8</span></div>
+      <div class="toc-row sub"><span>៥.៣ រចនាសម្ព័ន្ធតារាង (Database Tables)</span><span class="toc-dots"></span><span class="toc-page">8</span></div>
+      <div class="toc-row sub"><span>៥.៤ Primary Key, Foreign Key និង Relationships</span><span class="toc-dots"></span><span class="toc-page">8</span></div>
+
+      <div class="toc-row chapter"><span>ជំពូកទី៦៖ System Development &amp; Implementation</span><span class="toc-dots"></span><span class="toc-page">9</span></div>
+      <div class="toc-row sub"><span>៦.១ បច្ចេកវិទ្យាដែលបានប្រើ (Technologies Used)</span><span class="toc-dots"></span><span class="toc-page">9</span></div>
+      <div class="toc-row sub"><span>៦.២ ការគ្រប់គ្រង Source Code (Git &amp; GitHub)</span><span class="toc-dots"></span><span class="toc-page">9</span></div>
+      <div class="toc-row sub"><span>៦.៣ ការដំឡើង និងដំណើរការប្រព័ន្ធ</span><span class="toc-dots"></span><span class="toc-page">9</span></div>
+
+      <div class="toc-row chapter"><span>ជំពូកទី៧៖ Testing &amp; Results</span><span class="toc-dots"></span><span class="toc-page">10</span></div>
+      <div class="toc-row sub"><span>៧.១ ការសាកល្បងប្រព័ន្ធ</span><span class="toc-dots"></span><span class="toc-page">10</span></div>
+      <div class="toc-row sub"><span>៧.២ លទ្ធផល Website របស់អតិថិជន (Customer Website)</span><span class="toc-dots"></span><span class="toc-page">10</span></div>
+      <div class="toc-row sub"><span>៧.៣ លទ្ធផល Admin Panel</span><span class="toc-dots"></span><span class="toc-page">10</span></div>
+
+      <div class="toc-row chapter"><span>សេចក្តីសន្និដ្ឋាន និងអនុសាសន៍</span><span class="toc-dots"></span><span class="toc-page">11</span></div>
+      <div class="toc-row sub"><span>សេចក្តីសន្និដ្ឋាន</span><span class="toc-dots"></span><span class="toc-page">11</span></div>
+      <div class="toc-row sub"><span>បញ្ហាប្រឈម</span><span class="toc-dots"></span><span class="toc-page">11</span></div>
+      <div class="toc-row sub"><span>អនុសាសន៍ និងការកែលម្អនាពេលអនាគត</span><span class="toc-dots"></span><span class="toc-page">11</span></div>
+    </div>
+    <div class="page-footer">
+      <span>ក្រុមទី ១១ (PG-A)</span>
+      <span>ទំព័រទី 3</span>
+      <span>ឆ្នាំទី៤</span>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 4: CHAPTER 1 ==================== -->
+  <section class="page">
+    <div class="page-header">
+      <span>សាកលវិទ្យាល័យឌីជីថលកម្ពុជា</span>
+      <span>មុខវិជ្ជា៖ E-Commerce</span>
+    </div>
+    <div class="page-body">
+      <h1 class="chapter-title kh-moul">ជំពូកទី១៖ សេចក្តីផ្តើម</h1>
+
+      <h2 class="sec-title">១.១ ប្រវត្តិ និងមូលហេតុនៃការបង្កើតគម្រោង</h2>
+      <p>
+        នៅក្នុងយុគសម័យឌីជីថលបច្ចុប្បន្ន ទីផ្សារលក់សម្លៀកបំពាក់ Streetwear និង Fashion នៅកម្ពុជាមានការរីកចម្រើនយ៉ាងឆាប់រហ័ស ជាពិសេសក្នុងចំណោមយុវវ័យ។
+        កន្លងមក ហាងលក់សម្លៀកបំពាក់ភាគច្រើនពឹងផ្អែកលើការលក់តាមរយៈបណ្តាញសង្គម (Facebook/Telegram) ដែលទាមទារឱ្យបុគ្គលិកឆ្លើយសារដោយដៃ កត់ត្រាការបញ្ជាទិញក្នុងសៀវភៅ ឬ Excel និងពិនិត្យវិក្កយបត្រផ្ទេរប្រាក់ម្តងមួយៗ។
+        ហេតុដូច្នេះ ក្រុមទី ១១ (Class PG-A, Year 4) បានបង្កើតប្រព័ន្ធ <strong>Next-Gen Streetwear E-Commerce Platform</strong> ដើម្បីផ្តល់ដំណោះស្រាយលក់ទំនិញអនឡាញពេញលេញ ទាំង Web Storefront, Admin Dashboard និង Flutter Mobile App ដោយភ្ជាប់ជាមួយប្រព័ន្ធទូទាត់ Bakong KHQR និងការធ្វើបច្ចុប្បន្នភាព Real-Time (SSE)។
+      </p>
+
+      <h2 class="sec-title">១.២ និយាយពី Problem Statement</h2>
+      <ul>
+        <li><strong>ការគ្រប់គ្រងស្តុកមិនទាន់ពេលវេលា៖</strong> ការលក់តាមសារបណ្តាលឱ្យពិបាកតាមដានចំនួនស្តុកតាមពណ៌ (Color Variants) និងទំហំ (Size Variants) ដែលអាចនាំឱ្យអតិថិជនបញ្ជាទិញទំនិញអស់ពីស្តុក។</li>
+        <li><strong>ការបញ្ជាក់ការទូទាត់យឺតយ៉ាវ៖</strong> អតិថិជនត្រូវផ្ញើរូបភាពវិក្កយបត្រ និងរង់ចាំការបញ្ជាក់ដោយដៃ ខណៈគ្មានប្រព័ន្ធផ្ទៀងផ្ទាត់ KHQR ស្វ័យប្រវត្តិ។</li>
+        <li><strong>កង្វះការតាមដានស្ថានភាពដឹកជញ្ជូន៖</strong> អតិថិជនមិនអាចមើលដំណាក់កាលដឹកជញ្ជូន (Order Placed, Payment Confirmed, Dispatched via Delivery Branch, Delivered) ដោយផ្ទាល់បានទេ។</li>
+      </ul>
+
+      <h2 class="sec-title">១.៣ អំពី Project Objectives</h2>
+      <ul>
+        <li>បង្កើតប្រព័ន្ធ E-Commerce ពេញលេញសម្រាប់ហាង Next-Gen Streetwear ដែលគាំទ្រទាំង Web (Vue 3) និង Mobile App (Flutter) ដោយប្រើប្រាស់ Backend API និង Database រួមគ្នា។</li>
+        <li>ភ្ជាប់ប្រព័ន្ធទូទាត់ <strong>Bakong KHQR</strong> (រួមទាំងការទាញយករូបភាព QR និងការផ្ទៀងផ្ទាត់ MD5 ស្វ័យប្រវត្តិ) ព្រមទាំងកាត់ស្តុកផលិតផលដោយស្វ័យប្រវត្តិពេលទូទាត់ជោគជ័យ។</li>
+        <li>បង្កើត Admin Dashboard ដ៏ទំនើបសម្រាប់គ្រប់គ្រងផលិតផល ប្រភេទទំនិញ ការបញ្ជាទិញ សារទំនាក់ទំនងអតិថិជន (SSE Real-Time Inbox) និង Admin Activity Logs។</li>
+        <li>ពង្រឹងសុវត្ថិភាពគណនីដោយប្រើ JWT Authentication, Google OAuth 2.0 និង Google Authenticator 2FA (6-digit TOTP)។</li>
+      </ul>
+
+      <h2 class="sec-title">១.៤ វិសាលភាពគម្រោង</h2>
+      <p>
+        <strong>អ្វីដែលប្រព័ន្ធអាចធ្វើបាន (In-Scope)៖</strong> ការចុះឈ្មោះ/ចូលប្រើប្រាស់ (Email, Google Sign-In, 2FA), ការស្វែងរក និងចម្រោះផលិតផលតាមប្រភេទ/តម្លៃ/ទំហំ/ពណ៌, Wishlist &amp; Shopping Cart ដែលផ្ទៀងផ្ទាត់ស្តុកពិតប្រាកដ, Checkout ជ្រើសរើសក្រុមហ៊ុនដឹកជញ្ជូន (Vireak Buntham, J&amp;T, ។ល។), បង់ប្រាក់ Bakong KHQR, តាមដានការដឹកជញ្ជូន, វាយតម្លៃផលិតផល (Review &amp; Rating), សារទំនាក់ទំនង Real-Time ជាមួយ Admin និងការបោះពុម្ពរបាយការណ៍ PDF Sales Statement។
+      </p>
+      <p>
+        <strong>ដែនកំណត់ (Out-of-Scope)៖</strong> ប្រព័ន្ធផ្តោតលើការលក់រាយ B2C សម្រាប់ហាងតែមួយ (Single-Vendor) មិនទាន់គាំទ្រ Multi-Vendor Marketplace ឬការទូទាត់ដោយកាតឥណទានអន្តរជាតិ (Visa/Mastercard) នៅឡើយទេ។
+      </p>
+    </div>
+    <div class="page-footer">
+      <span>ក្រុមទី ១១ (PG-A)</span>
+      <span>ទំព័រទី 4</span>
+      <span>ឆ្នាំទី៤</span>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 5: CHAPTER 2 ==================== -->
+  <section class="page">
+    <div class="page-header">
+      <span>សាកលវិទ្យាល័យឌីជីថលកម្ពុជា</span>
+      <span>មុខវិជ្ជា៖ E-Commerce</span>
+    </div>
+    <div class="page-body">
+      <h1 class="chapter-title kh-moul">ជំពូកទី២៖ និយាយពី Business &amp; E-Commerce</h1>
+
+      <h2 class="sec-title">២.១ និយាយពី Business Idea</h2>
+      <p>
+        <strong>Next-Gen Streetwear</strong> គឺជាម៉ាកយីហោលក់សម្លៀកបំពាក់ Streetwear សម័យថ្មីដែលផ្តោតលើការរចនាស្អាត ទាន់សម័យ និងមានតម្លៃសមរម្យ។ គំនិតស្នូលរបស់អាជីវកម្មគឺការផ្តល់បទពិសោធន៍ទិញទំនិញអនឡាញដ៏រលូន (Seamless Omnichannel Shopping) ដែលអតិថិជនអាចមើលស្តុកជាក់ស្តែង បង់ប្រាក់តាម Bakong KHQR ភ្លាមៗ និងតាមដានទំនិញរហូតដល់ដៃ។
+      </p>
+
+      <h2 class="sec-title">២.២ កំណត់ E-Commerce Model</h2>
+      <p>
+        គម្រោងនេះប្រើប្រាស់គំរូ <strong>B2C (Business-to-Consumer)</strong> ដែលម្ចាស់ហាង (Admin) គ្រប់គ្រង និងលក់ផលិតផលដោយផ្ទាល់ទៅកាន់អ្នកប្រើប្រាស់ចុងក្រោយ (Customer) តាមរយៈ Website និង Mobile App។ មូលហេតុនៃការជ្រើសរើស B2C គឺដើម្បីគ្រប់គ្រងគុណភាពទំនិញ តម្លៃ ស្តុក និងសេវាដឹកជញ្ជូនដោយផ្ទាល់ ព្រមទាំងកាត់បន្ថយថ្លៃឈ្នួលកណ្តាល។
+      </p>
+
+      <h2 class="sec-title">២.៣ និយាយពី Products &amp; Services</h2>
+      <p>
+        ផលិតផលសំខាន់ៗរួមមាន សម្លៀកបំពាក់ Streetwear ដូចជា Long Sleeve T-Shirts, Oversized Tees, Hoodies, Jackets, Pants និង Accessories ដែលមានព័ត៌មានលម្អិតដូចជា តម្លៃ ($ USD), ការបញ្ចុះតម្លៃ, រូបភាពច្រើនជ្រុង, ជម្រើសពណ៌ (Color Variants), ទំហំ (S, M, L, XL), ចំនួនស្តុក និងមតិវាយតម្លៃពីអតិថិជន។ សេវាកម្មបន្ថែមរួមមាន ការដឹកជញ្ជូនតាមក្រុមហ៊ុនដៃគូ (Vireak Buntham, J&amp;T Express ។ល។) ការដឹកជញ្ជូនឥតគិតថ្លៃតាមលក្ខខណ្ឌតម្លៃ និងសេវាគាំទ្រអតិថិជន Real-Time។
+      </p>
+
+      <h2 class="sec-title">២.៤ កំណត់លើ Target Customers</h2>
+      <p>
+        អតិថិជនគោលដៅគឺ <strong>យុវវ័យ និស្សិត និងអ្នកធ្វើការវ័យក្មេង (អាយុ ១៦ - ៣៥ ឆ្នាំ)</strong> នៅរាជធានីភ្នំពេញ និងបណ្តាខេត្ត ដែលនិយមការតុបតែងខ្លួនបែប Streetwear ចូលចិត្តទិញទំនិញតាមទូរស័ព្ទដៃ និងប្រើប្រាស់ធនាគារឌីជីថល (Bakong / ABA / ACLEDA)។
+      </p>
+
+      <h2 class="sec-title">២.៥ បង្ហាញពី Main Business Process</h2>
+      <p>
+        ដំណើរការអាជីវកម្មចាប់ផ្តើមពីអតិថិជនចូលទស្សនាផលិតផល ជ្រើសរើសពណ៌ និងទំហំ បន្ថែមចូល Cart ឬ Buy Now បំពេញអាសយដ្ឋាន និងក្រុមហ៊ុនដឹកជញ្ជូន ស្កេនបង់ប្រាក់តាម Bakong KHQR បន្ទាប់មក Admin ពិនិត្យ និងបញ្ជូនទំនិញទៅសាខាដឹកជញ្ជូន (Hand Over) រហូតដល់អតិថិជនទទួលបានទំនិញ (Mark as Delivered) និងវាយតម្លៃផលិតផល។
+      </p>
+
+      <div class="diagram-box">
+        <svg viewBox="0 0 760 115" width="100%" height="96" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+            </marker>
+          </defs>
+          <rect x="8" y="25" width="105" height="58" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="60" y="50" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">1. Browse Shop</text>
+          <text x="60" y="67" text-anchor="middle" font-size="9" fill="#475569">Select Size/Color</text>
+          <line x1="113" y1="54" x2="133" y2="54" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="135" y="25" width="105" height="58" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="187" y="50" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">2. Add to Cart</text>
+          <text x="187" y="67" text-anchor="middle" font-size="9" fill="#475569">Stock Validation</text>
+          <line x1="240" y1="54" x2="260" y2="54" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="262" y="25" width="108" height="58" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="316" y="50" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">3. Checkout</text>
+          <text x="316" y="67" text-anchor="middle" font-size="9" fill="#475569">Shipping &amp; Address</text>
+          <line x1="370" y1="54" x2="390" y2="54" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="392" y="25" width="110" height="58" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="447" y="50" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">4. Bakong KHQR</text>
+          <text x="447" y="67" text-anchor="middle" font-size="9" fill="#047857">Verify &amp; Deduct Stock</text>
+          <line x1="502" y1="54" x2="522" y2="54" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="524" y="25" width="108" height="58" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+          <text x="578" y="50" text-anchor="middle" font-size="11" font-weight="700" fill="#3730a3">5. Hand Over</text>
+          <text x="578" y="67" text-anchor="middle" font-size="9" fill="#4338ca">Admin Dispatches</text>
+          <line x1="632" y1="54" x2="652" y2="54" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="654" y="25" width="98" height="58" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+          <text x="703" y="50" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">6. Delivered</text>
+          <text x="703" y="67" text-anchor="middle" font-size="9" fill="#15803d">Rate / Support</text>
+        </svg>
+        <div class="diagram-caption">រូបភាព ២.១៖ Business Process Flow Diagram (Next-Gen E-Commerce)</div>
+      </div>
+    </div>
+    <div class="page-footer">
+      <span>ក្រុមទី ១១ (PG-A)</span>
+      <span>ទំព័រទី 5</span>
+      <span>ឆ្នាំទី៤</span>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 6: CHAPTER 3 ==================== -->
+  <section class="page">
+    <div class="page-header">
+      <span>សាកលវិទ្យាល័យឌីជីថលកម្ពុជា</span>
+      <span>មុខវិជ្ជា៖ E-Commerce</span>
+    </div>
+    <div class="page-body">
+      <h1 class="chapter-title kh-moul">ជំពូកទី៣៖ System Requirements</h1>
+
+      <h2 class="sec-title">៣.១ បង្ហាញពី User Roles</h2>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 22%;">Role</th>
+            <th style="width: 78%;">តួនាទី និងសិទ្ធិប្រើប្រាស់ក្នុងប្រព័ន្ធ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Guest (ភ្ញៀវ)</strong></td>
+            <td>អាចទស្សនា Home Page, Shop, ស្វែងរកផលិតផល, មើលព័ត៌មានលម្អិត និងរូបភាពផលិតផល, បន្ថែមចូល Cart បណ្តោះអាសន្ន និងផ្ញើសារទំនាក់ទំនងមក Admin។</td>
+          </tr>
+          <tr>
+            <td><strong>Customer (អតិថិជន)</strong></td>
+            <td>អាចចុះឈ្មោះ/ចូលគណនី (Email, Google, 2FA), រក្សាទុក Wishlist, បញ្ជាទិញទំនិញ និងទូទាត់តាម Bakong KHQR, មើលប្រវត្តិការបញ្ជាទិញ និងវិក្កយបត្រ, តាមដានដំណើរការដឹកជញ្ជូន, បញ្ជាក់ការទទួលទំនិញ (Mark as Delivered), វាយតម្លៃផលិតផល និងទទួលការជូនដំណឹង Real-Time។</td>
+          </tr>
+          <tr>
+            <td><strong>Admin (អ្នកគ្រប់គ្រង)</strong></td>
+            <td>គ្រប់គ្រង Dashboard ស្ថិតិលក់ និង Low Stock Alerts, CRUD ផលិតផល/ប្រភេទ/ក្រុមហ៊ុនដឹកជញ្ជូន/Slider, គ្រប់គ្រងការបញ្ជាទិញ (Mark Paid, Hand Over, Mark Delivered, Print PDF Sales Statement), គ្រប់គ្រងអ្នកប្រើប្រាស់ (Block/Unblock/Delete តាម SSE), ឆ្លើយតបសារអតិថិជន និងមើល Admin Activity Logs។</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2 class="sec-title">៣.២ Non-Functional Requirements</h2>
+      <ul>
+        <li><strong>Security៖</strong> អ៊ិនគ្រីបពាក្យសម្ងាត់ដោយ <code>bcryptjs</code>, ផ្ទៀងផ្ទាត់សិទ្ធិដោយ <code>JWT</code> Bearer Token, Google OAuth, Two-Factor Authentication (2FA) តាម Google Authenticator (TOTP) និងការពារ Route Admin។</li>
+        <li><strong>Performance &amp; Real-Time៖</strong> ប្រើ Server-Sent Events (SSE) សម្រាប់បញ្ជូនព័ត៌មានទាន់ហេតុការណ៍ (Orders, Products, Notifications, Contact Messages, Block User) ជាមួយនឹង Background Sync Fallback។</li>
+        <li><strong>Usability &amp; Responsive Design៖</strong> រចនា UX/UI ស្អាត ងាយស្រួលប្រើលើ Desktop, Tablet និង Mobile Browser ព្រមទាំងមាន Flutter Mobile App ដាច់ដោយឡែក។</li>
+        <li><strong>Reliability &amp; Data Validation៖</strong> ត្រួតពិនិត្យទិន្នន័យស្តុក មុនពេលបន្ថែមចូល Cart និងពេល Checkout ដើម្បីការពារការលក់លើសស្តុក (Overselling)។</li>
+      </ul>
+
+      <h2 class="sec-title">៣.៣ បង្ហាញពី Main Features</h2>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Customer Website &amp; Mobile App</div>
+          <ul>
+            <li>Home Hero Slider &amp; Featured Collections</li>
+            <li>Shop Filter (Category, Search, Price, Sort)</li>
+            <li>Product Detail (Variants, Image Zoom, Reviews)</li>
+            <li>Cart &amp; Wishlist (Stock Limit &amp; Clear All)</li>
+            <li>Bakong KHQR Payment + Downloadable QR</li>
+            <li>Order Tracking, Receipt &amp; Mark Delivered</li>
+            <li>Real-Time Notifications &amp; Contact Support</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">Admin Panel (Web Management)</div>
+          <ul>
+            <li>Analytics Dashboard &amp; Low Stock Quick Link</li>
+            <li>Product, Category &amp; Content/Slider Manager</li>
+            <li>Order Manager + Date Filters &amp; PDF Statement</li>
+            <li>Shipping Branch &amp; Delivery Fee Manager</li>
+            <li>User Manager (Role, Edit, Real-Time Block Kick)</li>
+            <li>Real-Time SSE Customer Support Inbox</li>
+            <li>Admin Activity Audit Logs &amp; Profile 2FA</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="page-footer">
+      <span>ក្រុមទី ១១ (PG-A)</span>
+      <span>ទំព័រទី 6</span>
+      <span>ឆ្នាំទី៤</span>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 7: CHAPTER 4 ==================== -->
+  <section class="page">
+    <div class="page-header">
+      <span>សាកលវិទ្យាល័យឌីជីថលកម្ពុជា</span>
+      <span>មុខវិជ្ជា៖ E-Commerce</span>
+    </div>
+    <div class="page-body">
+      <h1 class="chapter-title kh-moul">ជំពូកទី៤៖ System Analysis &amp; Design</h1>
+
+      <h2 class="sec-title">៤.១ ស្ថាបត្យកម្មប្រព័ន្ធ (System Architecture)</h2>
+      <p>
+        ប្រព័ន្ធត្រូវបានរចនាតាមទម្រង់ <strong>Client–Server Architecture (3-Tier)</strong> ដែល Frontend (Vue 3 Web App និង Flutter Mobile App) ទំនាក់ទំនងទៅកាន់ Backend REST API &amp; SSE Streams (Node.js/Express) តាមរយៈ HTTPS JSON ហើយ Backend ភ្ជាប់ទៅ MongoDB Atlas Database, Cloudinary/Upload Storage និង Bakong KHQR Gateway។
+      </p>
+
+      <div class="diagram-box">
+        <svg viewBox="0 0 760 135" width="100%" height="108" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="14" width="170" height="45" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="95" y="34" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">Web Client &amp; Admin</text>
+          <text x="95" y="49" text-anchor="middle" font-size="9" fill="#475569">Vue 3 + Pinia + Tailwind</text>
+
+          <rect x="10" y="74" width="170" height="45" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="95" y="94" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">Mobile App</text>
+          <text x="95" y="109" text-anchor="middle" font-size="9" fill="#475569">Flutter + Provider + SSE</text>
+
+          <line x1="180" y1="36" x2="265" y2="62" stroke="#1d4ed8" stroke-width="1.8"/>
+          <line x1="180" y1="96" x2="265" y2="70" stroke="#1d4ed8" stroke-width="1.8"/>
+          <text x="222" y="42" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e40af">REST + SSE</text>
+
+          <rect x="265" y="25" width="215" height="82" rx="10" fill="#0f172a" stroke="#1e40af" stroke-width="1.8"/>
+          <text x="372" y="50" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Node.js + Express API</text>
+          <text x="372" y="68" text-anchor="middle" font-size="9.5" fill="#93c5fd">JWT Auth · 2FA · RBAC · SSE</text>
+          <text x="372" y="85" text-anchor="middle" font-size="9" fill="#cbd5e1">Vercel Serverless / Local Node</text>
+
+          <line x1="480" y1="45" x2="555" y2="35" stroke="#059669" stroke-width="1.8"/>
+          <line x1="480" y1="85" x2="555" y2="95" stroke="#7c3aed" stroke-width="1.8"/>
+
+          <rect x="555" y="14" width="190" height="45" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="650" y="34" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">MongoDB Atlas</text>
+          <text x="650" y="49" text-anchor="middle" font-size="9" fill="#047857">Mongoose ODM (9 Collections)</text>
+
+          <rect x="555" y="74" width="190" height="45" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+          <text x="650" y="94" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">External Gateways</text>
+          <text x="650" y="109" text-anchor="middle" font-size="9" fill="#6d28d9">Bakong KHQR · Google OAuth</text>
+        </svg>
+        <div class="diagram-caption">រូបភាព ៤.១៖ System Architecture Diagram</div>
+      </div>
+
+      <h2 class="sec-title">៤.២ លំហូរប្រើប្រាស់ប្រព័ន្ធ (User Flow)</h2>
+      <div class="diagram-box">
+        <svg viewBox="0 0 760 58" width="100%" height="48" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="12" width="110" height="34" rx="17" fill="#1e40af"/>
+          <text x="63" y="33" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">Login / Google / 2FA</text>
+          <line x1="118" y1="29" x2="142" y2="29" stroke="#64748b" stroke-width="1.6"/>
+          <rect x="142" y="12" width="110" height="34" rx="6" fill="#fff" stroke="#2563eb" stroke-width="1.4"/>
+          <text x="197" y="33" text-anchor="middle" font-size="10" font-weight="700" fill="#1e293b">Home &amp; Shop</text>
+          <line x1="252" y1="29" x2="276" y2="29" stroke="#64748b" stroke-width="1.6"/>
+          <rect x="276" y="12" width="110" height="34" rx="6" fill="#fff" stroke="#2563eb" stroke-width="1.4"/>
+          <text x="331" y="33" text-anchor="middle" font-size="10" font-weight="700" fill="#1e293b">Product Detail</text>
+          <line x1="386" y1="29" x2="410" y2="29" stroke="#64748b" stroke-width="1.6"/>
+          <rect x="410" y="12" width="105" height="34" rx="6" fill="#fff" stroke="#2563eb" stroke-width="1.4"/>
+          <text x="462" y="33" text-anchor="middle" font-size="10" font-weight="700" fill="#1e293b">Cart &amp; Checkout</text>
+          <line x1="515" y1="29" x2="539" y2="29" stroke="#64748b" stroke-width="1.6"/>
+          <rect x="539" y="12" width="100" height="34" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.4"/>
+          <text x="589" y="33" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">KHQR Pay</text>
+          <line x1="639" y1="29" x2="660" y2="29" stroke="#64748b" stroke-width="1.6"/>
+          <rect x="660" y="12" width="92" height="34" rx="17" fill="#0f172a"/>
+          <text x="706" y="33" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">Track &amp; Rate</text>
+        </svg>
+        <div class="diagram-caption">រូបភាព ៤.២៖ Customer User Flow Diagram</div>
+      </div>
+
+      <h2 class="sec-title">៤.៣ បង្ហាញពី Website Sitemap</h2>
+      <div class="diagram-box" style="text-align: left; font-size: 9pt;">
+        <strong>Next-Gen Sitemap:</strong>
+        <code>/</code> (Home) · <code>/shop</code> (Catalog) · <code>/product/:id</code> (Details &amp; Reviews) · <code>/wishlist</code> · <code>/checkout</code> · <code>/profile</code> (Orders, Tracking, 2FA) · <code>/about</code> · <code>/contact</code> · <code>/login</code> · <code>/register</code> · <code>/admin</code> (Dashboard, Products, Categories, Orders, Shipping, Users, Messages, Content, Logs)
+        <div class="diagram-caption">រូបភាព ៤.៣៖ Website Sitemap Structure</div>
+      </div>
+
+      <h2 class="sec-title">៤.៤ រូបភាព UI Design</h2>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Customer UI (Web &amp; Mobile)</div>
+          <p style="font-size: 8.8pt; margin: 0;">
+            រចនាដោយប្រើ Blue Accent (#2563EB) លើផ្ទៃសស្អាត (Clean Minimalist Streetwear), Product Gallery Zoom, Slide-over Cart, Sticky Checkout Summary និង KHQR Modal ដែលមាន Logo នៅកណ្តាល។
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-title">Admin Dashboard UI</div>
+          <p style="font-size: 8.8pt; margin: 0;">
+            Sidebar Navigation, KPI Cards, Order Status Filters (Today/Monthly/Yearly), Print Sales Statement PDF, Real-Time Message Inbox និង Audit Log Viewer។
+          </p>
+        </div>
+      </div>
+      <div class="diagram-caption">រូបភាព ៤.៤៖ UI Design Overview (Web &amp; Mobile)</div>
+    </div>
+    <div class="page-footer">
+      <span>ក្រុមទី ១១ (PG-A)</span>
+      <span>ទំព័រទី 7</span>
+      <span>ឆ្នាំទី៤</span>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 8: CHAPTER 5 ==================== -->
+  <section class="page">
+    <div class="page-header">
+      <span>សាកលវិទ្យាល័យឌីជីថលកម្ពុជា</span>
+      <span>មុខវិជ្ជា៖ E-Commerce</span>
+    </div>
+    <div class="page-body">
+      <h1 class="chapter-title kh-moul">ជំពូកទី៥៖ Database Design</h1>
+
+      <h2 class="sec-title">៥.១ ប្រព័ន្ធគ្រប់គ្រងមូលដ្ឋានទិន្នន័យ (DBMS)</h2>
+      <p>
+        គម្រោងប្រើប្រាស់ <strong>MongoDB (NoSQL Document Database)</strong> បង្ហោះនៅលើ MongoDB Atlas ជាមួយនឹង <strong>Mongoose ODM</strong>។ មូលហេតុដែលជ្រើសរើស MongoDB គឺដោយសារភាពបត់បែនក្នុងការរក្សាទុកទិន្នន័យស្មុគស្មាញដូចជា <code>colorVariants</code>, <code>sizeVariants</code>, <code>reviews</code> និង <code>orderItems</code> នៅក្នុង Document តែមួយ ព្រមទាំងដំណើរការលឿនជាមួយ Node.js JSON API។
+      </p>
+
+      <h2 class="sec-title">៥.២ គំនូសតាងទំនាក់ទំនងទិន្នន័យ (Entity Relationship Diagram – ERD)</h2>
+      <div class="diagram-box">
+        <svg viewBox="0 0 760 112" width="100%" height="94" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="12" width="135" height="86" rx="6" fill="#ffffff" stroke="#1e40af" stroke-width="1.5"/>
+          <rect x="10" y="12" width="135" height="22" rx="6" fill="#1e40af"/>
+          <text x="77" y="27" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">users</text>
+          <text x="18" y="48" font-size="8.5" fill="#0f172a">PK: _id</text>
+          <text x="18" y="62" font-size="8.5" fill="#475569">fullName, email, role</text>
+          <text x="18" y="76" font-size="8.5" fill="#475569">isBlocked, 2FASecret</text>
+          <text x="18" y="90" font-size="8.5" fill="#2563eb">FK: wishlist[] -> Product</text>
+
+          <line x1="145" y1="55" x2="205" y2="55" stroke="#334155" stroke-width="1.5"/>
+          <text x="175" y="49" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e3a8a">1 : N</text>
+
+          <rect x="205" y="12" width="150" height="86" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
+          <rect x="205" y="12" width="150" height="22" rx="6" fill="#059669"/>
+          <text x="280" y="27" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">orders</text>
+          <text x="213" y="48" font-size="8.5" fill="#0f172a">PK: _id</text>
+          <text x="213" y="62" font-size="8.5" fill="#2563eb">FK: user -> User</text>
+          <text x="213" y="76" font-size="8.5" fill="#475569">orderItems[], totalPrice</text>
+          <text x="213" y="90" font-size="8.5" fill="#475569">isPaid, isDispatched, isDelivered</text>
+
+          <line x1="355" y1="55" x2="415" y2="55" stroke="#334155" stroke-width="1.5"/>
+          <text x="385" y="49" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e3a8a">M : N</text>
+
+          <rect x="415" y="12" width="150" height="86" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+          <rect x="415" y="12" width="150" height="22" rx="6" fill="#4f46e5"/>
+          <text x="490" y="27" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">products</text>
+          <text x="423" y="48" font-size="8.5" fill="#0f172a">PK: _id</text>
+          <text x="423" y="62" font-size="8.5" fill="#475569">name, price, stock, category</text>
+          <text x="423" y="76" font-size="8.5" fill="#475569">colorVariants[], reviews[]</text>
+          <text x="423" y="90" font-size="8.5" fill="#475569">rating, numReviews</text>
+
+          <line x1="565" y1="55" x2="615" y2="55" stroke="#334155" stroke-width="1.5"/>
+          <text x="590" y="49" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e3a8a">N : 1</text>
+
+          <rect x="615" y="18" width="135" height="74" rx="6" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+          <rect x="615" y="18" width="135" height="22" rx="6" fill="#0284c7"/>
+          <text x="682" y="33" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">categories</text>
+          <text x="623" y="54" font-size="8.5" fill="#0f172a">PK: _id</text>
+          <text x="623" y="68" font-size="8.5" fill="#475569">name, slug, image</text>
+          <text x="623" y="82" font-size="8.5" fill="#475569">isActive</text>
+        </svg>
+        <div class="diagram-caption">រូបភាព ៥.១៖ Entity Relationship Diagram (ERD)</div>
+      </div>
+
+      <h2 class="sec-title">៥.៣ រចនាសម្ព័ន្ធតារាង (Database Collections)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 24%;">Collection</th>
+            <th style="width: 76%;">តួនាទី និង Fields សំខាន់ៗក្នុងគម្រោងពិត</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>users</code></td><td>ព័ត៌មានអ្នកប្រើប្រាស់ និង Admin (<code>fullName, email, password, role, googleId, isBlocked, twoFactorEnabled, wishlist</code>)</td></tr>
+          <tr><td><code>categories</code></td><td>ប្រភេទផលិតផល (<code>name, slug, description, image, isActive</code>)</td></tr>
+          <tr><td><code>products</code></td><td>ផលិតផល (<code>name, price, discountPrice, category, stock, colorVariants, reviews, rating, salesCount</code>)</td></tr>
+          <tr><td><code>orders</code></td><td>ការបញ្ជាទិញ (<code>user, orderItems, shippingAddress, md5, totalPrice, isPaid, isDispatched, isDelivered, deliveryCompany</code>)</td></tr>
+          <tr><td><code>shippingmethods</code></td><td>ក្រុមហ៊ុនដឹកជញ្ជូន និងតម្លៃ (<code>name, price, estimatedDays, isActive</code>)</td></tr>
+          <tr><td><code>notifications</code></td><td>ការជូនដំណឹង Real-Time (<code>user, title, message, type, isRead, link</code>)</td></tr>
+          <tr><td><code>contactmessages</code></td><td>សារទំនាក់ទំនង និងការឆ្លើយតបរបស់ Admin (<code>user, topic, name, email, message, replies, status</code>)</td></tr>
+          <tr><td><code>adminlogs</code> &amp; <code>systemconfigs</code></td><td>កំណត់ត្រាសកម្មភាព Admin (Audit Logs) និងការកំណត់ទូទៅរបស់គេហទំព័រ (Slider, Featured Count, About)</td></tr>
+        </tbody>
+      </table>
+
+      <h2 class="sec-title">៥.៤ Primary Key, Foreign Key និង Relationships</h2>
+      <p>
+        រាល់ Collection ទាំងអស់ប្រើប្រាស់ <code>_id</code> (MongoDB ObjectId) ជា <strong>Primary Key (PK)</strong>។ <strong>Foreign Keys (FK)</strong> រួមមាន <code>orders.user</code> (One-to-Many ពី User ទៅ Orders), <code>orders.orderItems[].product</code> (Many-to-Many រវាង Orders និង Products), <code>users.wishlist[]</code> (Many-to-Many), <code>products.reviews[].user</code>, <code>notifications.user</code> និង <code>adminlogs.admin</code>។
+      </p>
+    </div>
+    <div class="page-footer">
+      <span>ក្រុមទី ១១ (PG-A)</span>
+      <span>ទំព័រទី 8</span>
+      <span>ឆ្នាំទី៤</span>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 9: CHAPTER 6 ==================== -->
+  <section class="page">
+    <div class="page-header">
+      <span>សាកលវិទ្យាល័យឌីជីថលកម្ពុជា</span>
+      <span>មុខវិជ្ជា៖ E-Commerce</span>
+    </div>
+    <div class="page-body">
+      <h1 class="chapter-title kh-moul">ជំពូកទី៦៖ System Development &amp; Implementation</h1>
+
+      <h2 class="sec-title">៦.១ បច្ចេកវិទ្យាដែលបានប្រើ (Technologies Used)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 24%;">ផ្នែក (Layer)</th>
+            <th style="width: 76%;">បច្ចេកវិទ្យា និង Libraries</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Web Frontend</strong></td><td>Vue.js 3 (Composition API), Vite, Pinia State Management, Vue Router, Tailwind CSS, Axios, Lucide Icons, EventSource (SSE)</td></tr>
+          <tr><td><strong>Mobile App</strong></td><td>Flutter (Dart 3), Provider, HTTP Client, Google Fonts, Google Sign-In, Image Picker, PDF &amp; Printing, Custom SSE Client</td></tr>
+          <tr><td><strong>Backend &amp; API</strong></td><td>Node.js, Express.js, JWT (jsonwebtoken), bcryptjs, Speakeasy &amp; QRCode (2FA), Bakong-KHQR SDK, Multer</td></tr>
+          <tr><td><strong>Database &amp; Hosting</strong></td><td>MongoDB Atlas (Mongoose ODM), Vercel (Backend &amp; Web), GitHub Pages (Frontend Demo)</td></tr>
+        </tbody>
+      </table>
+
+      <h2 class="sec-title">៦.២ ការគ្រប់គ្រង Source Code (Git &amp; GitHub)</h2>
+      <p>
+        កូដគម្រោងទាំងមូល (<code>frontend/</code>, <code>backend/</code> និង <code>mobile/</code>) ត្រូវបានគ្រប់គ្រង Version Control ដោយប្រើ <strong>Git</strong> និងផ្ទុកនៅលើ GitHub Repository ផ្លូវការ៖
+      </p>
+      <div class="card" style="margin-bottom: 10px;">
+        <strong>GitHub Repository:</strong> https://github.com/cingcing12/Next-Gen.git<br />
+        <strong>Live Web Demo:</strong> https://cingcing12.github.io/Next-Gen/
+      </div>
+
+      <h2 class="sec-title">៦.៣ ការដំឡើង និងដំណើរការប្រព័ន្ធ</h2>
+      <p><strong>តម្រូវការ Software៖</strong> Node.js v18+, npm, MongoDB Atlas URI, Flutter SDK (សម្រាប់ Mobile) និង Git។</p>
+      <div class="code-box"># 1. Clone Repository
+git clone https://github.com/cingcing12/Next-Gen.git
+cd Next-Gen
+
+# 2. Setup &amp; Run Backend (Port 5000)
+cd backend
+npm install
+# Configure .env (PORT, MONGO_URI, JWT_SECRET, BAKONG_ACCOUNT, GOOGLE_CLIENT_ID)
+npm run dev
+
+# 3. Setup &amp; Run Web Frontend (Port 5173)
+cd ../frontend
+npm install
+npm run dev
+
+# 4. Run Mobile App (Optional - Flutter)
+cd ../mobile
+flutter pub get
+flutter run</div>
+    </div>
+    <div class="page-footer">
+      <span>ក្រុមទី ១១ (PG-A)</span>
+      <span>ទំព័រទី 9</span>
+      <span>ឆ្នាំទី៤</span>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 10: CHAPTER 7 ==================== -->
+  <section class="page">
+    <div class="page-header">
+      <span>សាកលវិទ្យាល័យឌីជីថលកម្ពុជា</span>
+      <span>មុខវិជ្ជា៖ E-Commerce</span>
+    </div>
+    <div class="page-body">
+      <h1 class="chapter-title kh-moul">ជំពូកទី៧៖ Testing &amp; Results</h1>
+
+      <h2 class="sec-title">៧.១ ការសាកល្បងប្រព័ន្ធ (System Testing)</h2>
+      <p>
+        ក្រុមការងារបានធ្វើតេស្តមុខងារសំខាន់ៗទាំងអស់ដោយផ្ទាល់ (Functional &amp; Integration Testing) ដើម្បីធានាថាប្រព័ន្ធដំណើរការត្រឹមត្រូវទាំងលើ Web និង Mobile៖
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 30%;">Test Case</th>
+            <th style="width: 52%;">លទ្ធផលរំពឹងទុក (Expected Result)</th>
+            <th style="width: 18%;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Authentication &amp; 2FA</td><td>Login ដោយ Email / Google Sign-In និងផ្ទៀងផ្ទាត់ 6-digit Google Authenticator</td><td><span class="badge">PASS</span></td></tr>
+          <tr><td>Cart Stock Protection</td><td>ទប់ស្កាត់ការបន្ថែមលើសចំនួនស្តុកជាក់ស្តែង និងបង្ហាញ Custom Toast Alert</td><td><span class="badge">PASS</span></td></tr>
+          <tr><td>Bakong KHQR Checkout</td><td>បង្កើត KHQR (មាន Logo កណ្តាល), ទាញយក QR, ផ្ទៀងផ្ទាត់ MD5 និងកាត់ស្តុក</td><td><span class="badge">PASS</span></td></tr>
+          <tr><td>Order Lifecycle &amp; Review</td><td>Admin ចុច Paid / Hand Over ហើយ User ចុច Mark Delivered រួចវាយតម្លៃ ឬរាយការណ៍បញ្ហា</td><td><span class="badge">PASS</span></td></tr>
+          <tr><td>Real-Time Block &amp; Inbox</td><td>Admin Block User ត្រូវ Logout ភ្លាមៗ និងសារទំនាក់ទំនងបង្ហាញ Real-Time</td><td><span class="badge">PASS</span></td></tr>
+        </tbody>
+      </table>
+
+      <h2 class="sec-title">៧.២ លទ្ធផល Website របស់អតិថិជន (Customer Website)</h2>
+      <p>
+        គេហទំព័រអតិថិជន (Customer Storefront) បង្ហាញបានយ៉ាងពេញលេញនូវ Home Page (Hero Slider &amp; New Arrivals), Shop Page (Filter &amp; Search), Product Detail (Image Preview, Color/Size Variants, Reviews), Cart Drawer, Checkout &amp; Bakong KHQR Payment និង Profile Order History (Receipt PDF, Track Order Delivery 4 ដំណាក់កាល, Mark as Delivered &amp; Product Rating Modal)។
+      </p>
+
+      <h2 class="sec-title">៧.៣ លទ្ធផល Admin Panel</h2>
+      <p>
+        ផ្ទាំងគ្រប់គ្រង Admin Panel ដំណើរការបានយ៉ាងរលូនរួមមាន Admin Dashboard (Total Revenue, Orders, Low Stock Quick Access), Product Manager, Category Manager, Order Manager (Date Filter Today/Monthly/Yearly, Hand Over, Mark Paid/Delivered, Print Sales Statement PDF), User Manager, Real-Time Contact Inbox និង Admin Activity Logs។
+      </p>
+      <div class="diagram-caption">រូបភាព ៧.១ &amp; ៧.២៖ Customer Storefront &amp; Admin Panel Verification Results</div>
+    </div>
+    <div class="page-footer">
+      <span>ក្រុមទី ១១ (PG-A)</span>
+      <span>ទំព័រទី 10</span>
+      <span>ឆ្នាំទី៤</span>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 11: CONCLUSION & RECOMMENDATIONS ==================== -->
+  <section class="page">
+    <div class="page-header">
+      <span>សាកលវិទ្យាល័យឌីជីថលកម្ពុជា</span>
+      <span>មុខវិជ្ជា៖ E-Commerce</span>
+    </div>
+    <div class="page-body">
+      <h1 class="chapter-title kh-moul">សេចក្តីសន្និដ្ឋាន និងអនុសាសន៍</h1>
+
+      <h2 class="sec-title">សេចក្តីសន្និដ្ឋាន</h2>
+      <p>
+        គម្រោង <strong>Next-Gen Streetwear E-Commerce Platform</strong> របស់ក្រុមទី ១១ (Class PG-A, Year 4) បានសម្រេចជោគជ័យតាមគោលបំណងដែលបានកំណត់។ ប្រព័ន្ធនេះជួយផ្លាស់ប្តូរការលក់បែបប្រពៃណីទៅជាប្រព័ន្ធឌីជីថលទំនើប ដែលកាត់បន្ថយកំហុសក្នុងការគ្រប់គ្រងស្តុក ជួយឱ្យការទូទាត់តាម Bakong KHQR កាន់តែរហ័ស និងមានសុវត្ថិភាព ព្រមទាំងផ្តល់ទំនុកចិត្តខ្ពស់ដល់អតិថិជនតាមរយៈការតាមដានដឹកជញ្ជូន និងការទំនាក់ទំនង Real-Time។
+      </p>
+
+      <h2 class="sec-title">បញ្ហាប្រឈម</h2>
+      <ul>
+        <li><strong>Serverless SSE Limitation៖</strong> ការប្រើប្រាស់ Server-Sent Events (SSE) នៅលើ Vercel Serverless មិនអាចចែករំលែក Memory EventEmitter រវាង Lambda ផ្សេងគ្នាបានទេ ដែលក្រុមបានដោះស្រាយដោយបន្ថែម Silent Background Sync Fallback ទាំងនៅលើ Order History និង Admin Orders។</li>
+        <li><strong>Bakong Gateway &amp; Timeout៖</strong> ការតភ្ជាប់ API ក្រៅប្រទេសមានពេលខ្លះយឺត ឬជាប់ Cloudflare ដែលក្រុមបានដោះស្រាយដោយប្រើ Proxy Rotation និង Local <code>bakong-khqr</code> SDK Fallback។</li>
+        <li><strong>ការសម្របសម្រួល Cross-Platform៖</strong> ការរក្សាទិន្នន័យ និង UX/UI ឱ្យស៊ីសង្វាក់គ្នារវាង Vue 3 Web និង Flutter Mobile App។</li>
+      </ul>
+
+      <h2 class="sec-title">អនុសាសន៍ និងការកែលម្អនាពេលអនាគត</h2>
+      <ul>
+        <li>បន្ថែមប្រព័ន្ធបញ្ចុះតម្លៃតាម Coupon / Promo Code និង Loyalty Points សម្រាប់អតិថិជនប្រចាំ។</li>
+        <li>បន្ថែម Redis Pub/Sub ឬ WebSocket Managed Service (ដូចជា Pusher/Ably) ដើម្បីគាំទ្រ Real-Time Scale ធំនៅលើ Serverless Cloud។</li>
+        <li>ភ្ជាប់ Push Notifications (Firebase Cloud Messaging) សម្រាប់ទូរស័ព្ទដៃ និងការបង់ប្រាក់តាមកាត Visa/Mastercard។</li>
+      </ul>
+    </div>
+    <div class="page-footer">
+      <span>ក្រុមទី ១១ (PG-A)</span>
+      <span>ទំព័រទី 11</span>
+      <span>ឆ្នាំទី៤</span>
+    </div>
+  </section>
+
+</body>
+</html>
