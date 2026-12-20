@@ -1,16 +1,17 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { 
   Plus, Edit2, Trash2, Search, X, ImagePlus, Loader2, 
   Package, Tag, DollarSign, Layers, Palette, Check, AlertCircle, Sparkles, UploadCloud,
   Image as ImageIcon, Eye, EyeOff, ChevronLeft, ChevronRight, List, LayoutGrid,
-  BarChart3, Heart, ShoppingCart
+  BarChart3, Heart, ShoppingCart, Calendar, TrendingUp, Printer
 } from 'lucide-vue-next'
 import { useProductStore } from '../../stores/product'
 import { useCategoryStore } from '../../stores/category'
 import { useUIStore } from '../../stores/ui'
 import api from '../../api/axios'
+import logoImg from '../../assets/logo_Next-Gen.jpg'
 
 const productStore = useProductStore()
 const categoryStore = useCategoryStore()
@@ -29,15 +30,38 @@ const editingId = ref(null)
 const searchQuery = ref('')
 const selectedCategoryFilter = ref('all')
 const stockFilter = ref(route.query.stock === 'low' ? 'low' : 'all')
+const sortBy = ref('default') // default | most_bought | bought_only
+const dateFilter = ref('all') // all | today | month | year
+const now = new Date()
+const selectedMonth = ref(
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+)
+const selectedYear = ref(String(now.getFullYear()))
+const orders = ref([])
 const isSaving = ref(false)
 
 const viewMode = ref('list')
 const currentPage = ref(1)
 const itemsPerPage = ref(10)
 
+const fetchOrders = async () => {
+  try {
+    const { data } = await api.get('/orders')
+    orders.value = Array.isArray(data) ? data : []
+  } catch (err) {
+    console.error('Failed to fetch orders for product sales filter:', err)
+  }
+}
+
 onMounted(() => {
   productStore.fetchProducts()
   categoryStore.fetchCategories()
+  fetchOrders()
+  window.addEventListener('system:order_updated', fetchOrders)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('system:order_updated', fetchOrders)
 })
 
 // Available size presets
@@ -79,9 +103,71 @@ const availableSubcategories = computed(() => {
   return selectedCat ? selectedCat.subcategories : []
 })
 
+const availableYears = computed(() => {
+  const years = new Set([String(new Date().getFullYear())])
+  for (const o of orders.value) {
+    if (o.createdAt) years.add(String(new Date(o.createdAt).getFullYear()))
+  }
+  return Array.from(years).sort((a, b) => Number(b) - Number(a))
+})
+
+const periodOrders = computed(() => {
+  if (dateFilter.value === 'all') return orders.value
+  const today = new Date()
+  return orders.value.filter(o => {
+    if (!o.createdAt) return false
+    const d = new Date(o.createdAt)
+    if (Number.isNaN(d.getTime())) return false
+    if (dateFilter.value === 'today') {
+      return (
+        d.getFullYear() === today.getFullYear() &&
+        d.getMonth() === today.getMonth() &&
+        d.getDate() === today.getDate()
+      )
+    }
+    if (dateFilter.value === 'month') {
+      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+      return ym === selectedMonth.value
+    }
+    if (dateFilter.value === 'year') {
+      return String(d.getFullYear()) === selectedYear.value
+    }
+    return true
+  })
+})
+
+const salesByProduct = computed(() => {
+  const map = {}
+  for (const order of periodOrders.value) {
+    for (const item of (order.orderItems || [])) {
+      const pid = typeof item.product === 'object' ? item.product?._id : item.product
+      if (!pid) continue
+      const key = String(pid)
+      if (!map[key]) map[key] = { qty: 0, revenue: 0 }
+      const qty = Number(item.qty) || 0
+      const price = Number(item.price) || 0
+      map[key].qty += qty
+      map[key].revenue += qty * price
+    }
+  }
+  return map
+})
+
+const getProductSoldQty = (product) => {
+  const fromOrders = salesByProduct.value[String(product._id)]?.qty
+  if (dateFilter.value === 'all') {
+    return fromOrders !== undefined ? fromOrders : (Number(product.salesCount) || 0)
+  }
+  return fromOrders || 0
+}
+
+const getProductSoldRevenue = (product) => {
+  return salesByProduct.value[String(product._id)]?.revenue || 0
+}
+
 // Filtered products for the table
 const filteredProducts = computed(() => {
-  return productStore.products.filter(p => {
+  const list = productStore.products.filter(p => {
     const matchesSearch = !searchQuery.value || 
       p.name.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
       p.category?.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
@@ -95,11 +181,19 @@ const filteredProducts = computed(() => {
       (stockFilter.value === 'low' && (p.stock ?? 0) <= 5) ||
       (stockFilter.value === 'in_stock' && (p.stock ?? 0) > 0)
 
-    return matchesSearch && matchesCategory && matchesStock
+    const matchesBought =
+      sortBy.value !== 'bought_only' || getProductSoldQty(p) > 0
+
+    return matchesSearch && matchesCategory && matchesStock && matchesBought
   })
+
+  if (sortBy.value === 'most_bought' || sortBy.value === 'bought_only') {
+    return [...list].sort((a, b) => getProductSoldQty(b) - getProductSoldQty(a))
+  }
+  return list
 })
 
-watch([selectedCategoryFilter, stockFilter, searchQuery], () => {
+watch([selectedCategoryFilter, stockFilter, searchQuery, sortBy, dateFilter, selectedMonth, selectedYear], () => {
   currentPage.value = 1
 })
 
@@ -132,6 +226,401 @@ const nextPage = () => {
 
 const prevPage = () => {
   if (currentPage.value > 1) currentPage.value--
+}
+
+const periodLabel = computed(() => {
+  if (dateFilter.value === 'today') {
+    return `Today (${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })})`
+  }
+  if (dateFilter.value === 'month' && selectedMonth.value) {
+    const [y, m] = selectedMonth.value.split('-').map(Number)
+    return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  }
+  if (dateFilter.value === 'year') {
+    return `Year ${selectedYear.value}`
+  }
+  return 'All Time'
+})
+
+const escapeHtml = (str) =>
+  String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+
+const printProductsPdf = () => {
+  const list = filteredProducts.value
+  if (list.length === 0) {
+    ui.toast('No products to export for this filter.', 'error')
+    return
+  }
+
+  const win = window.open('', '_blank', 'width=980,height=760')
+  if (!win) {
+    ui.toast('Please allow pop-ups to print or save PDF.', 'error')
+    return
+  }
+
+  const totalSoldUnits = list.reduce((s, p) => s + getProductSoldQty(p), 0)
+  const totalSalesRev = list.reduce((s, p) => s + getProductSoldRevenue(p), 0)
+  const totalStockUnits = list.reduce((s, p) => s + Number(p.stock || 0), 0)
+  const lowOrOutCount = list.filter((p) => Number(p.stock || 0) <= 5).length
+
+  const logoUrl = new URL(logoImg, window.location.href).href
+  const generatedAt = new Date().toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+
+  const sortText =
+    sortBy.value === 'most_bought'
+      ? 'Most Bought (High → Low)'
+      : sortBy.value === 'bought_only'
+        ? 'Bought Only (> 0 sold)'
+        : 'Default Catalog Order'
+
+  const rowsHtml = list
+    .map((p, idx) => {
+      const soldQty = getProductSoldQty(p)
+      const soldRev = getProductSoldRevenue(p)
+      const stockNum = Number(p.stock || 0)
+      const stockBadge =
+        stockNum > 10
+          ? `<span class="badge badge-paid"><span class="dot dot-paid"></span>${stockNum} in stock</span>`
+          : stockNum > 0
+            ? `<span class="badge badge-unpaid"><span class="dot dot-unpaid"></span>${stockNum} low</span>`
+            : `<span class="badge badge-danger"><span class="dot dot-danger"></span>Out of Stock</span>`
+
+      const soldBadge =
+        soldQty > 0
+          ? `<span class="badge badge-delivered">${soldQty} sold</span>`
+          : `<span class="badge badge-pending">0 sold</span>`
+
+      const catLabel = p.subCategory ? `${p.category} › ${p.subCategory}` : (p.category || '—')
+      const sizesLabel = Array.isArray(p.sizes) && p.sizes.length ? p.sizes.join(', ') : '—'
+
+      return `
+        <tr>
+          <td class="muted">${idx + 1}</td>
+          <td>
+            <div class="cust-name">${escapeHtml(p.name)}</div>
+            <div class="cust-phone">Sizes: ${escapeHtml(sizesLabel)}</div>
+          </td>
+          <td class="method">${escapeHtml(catLabel)}</td>
+          <td class="right amount">${escapeHtml(formatProductPrice(p))}</td>
+          <td class="center">${soldBadge}</td>
+          <td class="right amount">$${soldRev.toFixed(2)}</td>
+          <td>${stockBadge}</td>
+        </tr>
+      `
+    })
+    .join('')
+
+  win.document.write(`
+    <!doctype html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>Next-Gen Inventory Statement - ${escapeHtml(periodLabel.value)}</title>
+        <style>
+          @page { size: A4; margin: 15mm 16mm; }
+          * { box-sizing: border-box; }
+          body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: #0f172a;
+            background: #ffffff;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding-bottom: 18px;
+            border-bottom: 1.5px solid #0f172a;
+            margin-bottom: 20px;
+          }
+          .brand {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+          }
+          .brand img {
+            height: 56px;
+            width: auto;
+            max-width: 230px;
+            object-fit: contain;
+            object-position: left center;
+            margin-left: -8px;
+            display: block;
+          }
+          .brand-addr {
+            font-size: 10px;
+            color: #64748b;
+            letter-spacing: 0.01em;
+          }
+          .doc-meta {
+            text-align: right;
+          }
+          .doc-title {
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #0f172a;
+          }
+          .doc-grid {
+            margin-top: 6px;
+            font-size: 10.5px;
+            color: #475569;
+            line-height: 1.5;
+          }
+          .doc-grid strong {
+            color: #0f172a;
+            font-weight: 600;
+          }
+
+          /* Unified clean metric strip */
+          .metrics {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            margin-bottom: 22px;
+            background: #fafafa;
+          }
+          .metric {
+            padding: 12px 14px;
+            border-right: 1px solid #e2e8f0;
+          }
+          .metric:last-child {
+            border-right: none;
+          }
+          .metric-label {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: #64748b;
+          }
+          .metric-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-top: 4px;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+          }
+          .metric-note {
+            font-size: 9.5px;
+            color: #64748b;
+            margin-top: 2px;
+          }
+
+          /* Minimalist Ledger Table */
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+          }
+          thead { display: table-header-group; }
+          tr { break-inside: avoid; }
+          th {
+            text-align: left;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: #475569;
+            padding: 9px 8px;
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1.5px solid #0f172a;
+            background: #f8fafc;
+          }
+          td {
+            padding: 9px 8px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+          }
+          tbody tr:last-child td {
+            border-bottom: 1.5px solid #cbd5e1;
+          }
+          .muted { color: #94a3b8; width: 24px; font-size: 10px; }
+          .cust-name { font-weight: 600; color: #0f172a; }
+          .cust-phone { font-size: 9.5px; color: #64748b; margin-top: 1px; }
+          .center { text-align: center; color: #334155; }
+          .right { text-align: right; }
+          .method { font-size: 10px; font-weight: 600; color: #475569; }
+          .amount { font-weight: 600; font-variant-numeric: tabular-nums; color: #0f172a; }
+
+          .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 10px;
+            font-weight: 600;
+          }
+          .dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            display: inline-block;
+          }
+          .dot-paid { background: #059669; }
+          .dot-unpaid { background: #d97706; }
+          .dot-danger { background: #e11d48; }
+          .badge-paid { color: #047857; }
+          .badge-unpaid { color: #b45309; }
+          .badge-danger { color: #be123c; }
+          .badge-delivered { color: #0369a1; }
+          .badge-pending { color: #64748b; }
+
+          /* Summary & Sign-off */
+          .bottom-grid {
+            margin-top: 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 24px;
+            break-inside: avoid;
+          }
+          .signoff {
+            display: flex;
+            gap: 32px;
+            font-size: 10px;
+            color: #64748b;
+          }
+          .sig-line {
+            width: 145px;
+            border-top: 1px solid #cbd5e1;
+            padding-top: 5px;
+            margin-top: 26px;
+          }
+          .summary-box {
+            width: 240px;
+            font-size: 11px;
+          }
+          .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            color: #475569;
+            font-variant-numeric: tabular-nums;
+          }
+          .summary-row.total {
+            border-top: 1.5px solid #0f172a;
+            margin-top: 4px;
+            padding-top: 8px;
+            font-weight: 800;
+            font-size: 13.5px;
+            color: #0f172a;
+          }
+          .footer {
+            margin-top: 28px;
+            padding-top: 10px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            font-size: 9.5px;
+            color: #94a3b8;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div class="brand">
+            <img src="${logoUrl}" alt="Next-Gen Logo" />
+            <div class="brand-addr">Next-Gen Streetwear · Phnom Penh, Cambodia</div>
+          </div>
+          <div class="doc-meta">
+            <div class="doc-title">Inventory Statement</div>
+            <div class="doc-grid">
+              Period: <strong>${escapeHtml(periodLabel.value)}</strong> · Sort: <strong>${escapeHtml(sortText)}</strong><br/>
+              Issued: ${escapeHtml(generatedAt)}
+            </div>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label">Products</div>
+            <div class="metric-value">${list.length}</div>
+            <div class="metric-note">${totalStockUnits} total units in stock</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Units Sold</div>
+            <div class="metric-value">${totalSoldUnits}</div>
+            <div class="metric-note">Period: ${escapeHtml(periodLabel.value)}</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Sales Revenue</div>
+            <div class="metric-value">$${totalSalesRev.toFixed(2)}</div>
+            <div class="metric-note">Filtered product sales</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Low / Out Stock</div>
+            <div class="metric-value">${lowOrOutCount}</div>
+            <div class="metric-note">Products ≤ 5 units left</div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Product</th>
+              <th>Category</th>
+              <th class="right">Price</th>
+              <th class="center">Sold</th>
+              <th class="right">Revenue</th>
+              <th>Stock</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+
+        <div class="bottom-grid">
+          <div class="signoff">
+            <div class="sig-line">Prepared by (Admin)</div>
+            <div class="sig-line">Verified by</div>
+          </div>
+          <div class="summary-box">
+            <div class="summary-row">
+              <span>Total Units Sold</span>
+              <span>${totalSoldUnits}</span>
+            </div>
+            <div class="summary-row">
+              <span>Remaining Stock</span>
+              <span>${totalStockUnits}</span>
+            </div>
+            <div class="summary-row total">
+              <span>Total Revenue</span>
+              <span>$${totalSalesRev.toFixed(2)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer">
+          <span>Next-Gen Streetwear · Admin Console</span>
+          <span>Statement Period: ${escapeHtml(periodLabel.value)}</span>
+        </div>
+
+        <script>
+          window.onload = function() {
+            setTimeout(function() { window.print(); }, 250);
+          };
+        <\/script>
+      </body>
+    </html>
+  `)
+  win.document.close()
 }
 
 // Quick stats
@@ -554,13 +1043,23 @@ const togglePublish = async (product) => {
         <p class="text-sm text-slate-500 mt-1">Manage your catalog, stock, sizes, and color-specific images.</p>
       </div>
 
-      <button
-        @click="openAddModal"
-        class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold px-5 py-3 rounded-2xl shadow-lg shadow-indigo-600/25 transition-all"
-      >
-        <Plus class="w-5 h-5" />
-        <span>Add New Product</span>
-      </button>
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          @click="printProductsPdf"
+          class="inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 border border-slate-200 font-semibold px-4 py-3 rounded-2xl shadow-sm transition-all cursor-pointer"
+        >
+          <Printer class="w-4 h-4 text-blue-600" />
+          <span>Export PDF</span>
+        </button>
+
+        <button
+          @click="openAddModal"
+          class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold px-5 py-3 rounded-2xl shadow-lg shadow-indigo-600/25 transition-all"
+        >
+          <Plus class="w-5 h-5" />
+          <span>Add New Product</span>
+        </button>
+      </div>
     </div>
 
     <!-- Quick Stats Cards -->
@@ -634,6 +1133,15 @@ const togglePublish = async (product) => {
             <option value="low">Low Stock (≤ 5)</option>
             <option value="in_stock">In Stock</option>
           </select>
+          <select
+            v-model="sortBy"
+            :class="sortBy !== 'default' ? 'border-indigo-400 bg-indigo-50 text-indigo-800' : 'border-slate-200 bg-white text-slate-700'"
+            class="py-2.5 px-3.5 border rounded-xl text-sm outline-none focus:border-indigo-500 font-medium cursor-pointer"
+          >
+            <option value="default">Sort: Default</option>
+            <option value="most_bought">Most Bought (High → Low)</option>
+            <option value="bought_only">Bought Only (&gt; 0 sold)</option>
+          </select>
           <span class="text-xs text-slate-400 font-medium whitespace-nowrap">
             Showing {{ filteredProducts.length }} items
           </span>
@@ -657,6 +1165,60 @@ const togglePublish = async (product) => {
         </div>
       </div>
 
+      <!-- Sales Period Filter Row -->
+      <div class="px-5 py-3 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-500 flex items-center gap-1.5 mr-1">
+            <Calendar class="w-3.5 h-3.5 text-slate-400" />
+            Sales Period:
+          </span>
+          <div class="inline-flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200/80">
+            <button
+              v-for="df in [
+                { key: 'all', label: 'All Time' },
+                { key: 'today', label: 'Today' },
+                { key: 'month', label: 'Monthly' },
+                { key: 'year', label: 'Yearly' },
+              ]"
+              :key="df.key"
+              @click="dateFilter = df.key"
+              :class="dateFilter === df.key
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'"
+              class="px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer"
+            >
+              {{ df.label }}
+            </button>
+          </div>
+
+          <input
+            v-if="dateFilter === 'month'"
+            v-model="selectedMonth"
+            type="month"
+            class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500"
+          />
+
+          <select
+            v-if="dateFilter === 'year'"
+            v-model="selectedYear"
+            class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500"
+          >
+            <option v-for="y in availableYears" :key="y" :value="y">{{ y }}</option>
+          </select>
+        </div>
+
+        <button
+          @click="sortBy = sortBy === 'most_bought' ? 'default' : 'most_bought'"
+          :class="sortBy === 'most_bought'
+            ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+            : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer"
+        >
+          <TrendingUp class="w-3.5 h-3.5" />
+          {{ sortBy === 'most_bought' ? 'Sorting: Most Bought ✓' : 'Most Bought' }}
+        </button>
+      </div>
+
       <!-- List View -->
       <div v-if="viewMode === 'list'" class="overflow-x-auto">
         <table class="w-full text-left text-sm">
@@ -666,6 +1228,7 @@ const togglePublish = async (product) => {
               <th class="py-4 px-6">Category</th>
               <th class="py-4 px-6">Price</th>
               <th class="py-4 px-6">Colors & Variants</th>
+              <th class="py-4 px-6">Sold</th>
               <th class="py-4 px-6">Stock Status</th>
               <th class="py-4 px-6 text-right">Actions</th>
             </tr>
@@ -775,6 +1338,21 @@ const togglePublish = async (product) => {
                   ></div>
                 </div>
                 <span v-else class="text-xs text-slate-400">None</span>
+              </td>
+
+              <!-- Sold in selected period -->
+              <td class="py-4 px-6">
+                <div class="flex flex-col">
+                  <span
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold w-fit"
+                    :class="getProductSoldQty(product) > 0 ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'"
+                  >
+                    {{ getProductSoldQty(product) }} sold
+                  </span>
+                  <span v-if="getProductSoldRevenue(product) > 0" class="text-[11px] text-slate-400 font-medium mt-0.5 tabular-nums">
+                    ${{ getProductSoldRevenue(product).toFixed(2) }}
+                  </span>
+                </div>
               </td>
 
               <!-- Stock Status -->
