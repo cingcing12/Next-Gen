@@ -254,6 +254,13 @@ class StoreProvider extends ChangeNotifier {
     _sseConnection = null;
   }
 
+  void clearUserData() {
+    wishlist.clear();
+    myOrders.clear();
+    notifications.clear();
+    notifyListeners();
+  }
+
   Future<void> markNotificationRead(String id) async {
     try {
       await ApiService.put('/notifications/$id/read', {});
