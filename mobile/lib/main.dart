@@ -11,6 +11,8 @@ import 'theme/app_theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: '.env.production');
+  final themeProvider = ThemeProvider();
+  await themeProvider.init();
 
   runApp(
     MultiProvider(
@@ -18,7 +20,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => StoreProvider()),
-        ChangeNotifierProvider(create: (_) => ThemeProvider()..init()),
+        ChangeNotifierProvider.value(value: themeProvider),
       ],
       child: const NextGenApp(),
     ),
