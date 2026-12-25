@@ -19,16 +19,24 @@ class AppColors {
 }
 
 class AppTheme {
+  static final TextTheme _baseText = GoogleFonts.spaceGroteskTextTheme().apply(
+    bodyColor: AppColors.textPrimary,
+    displayColor: AppColors.textPrimary,
+  );
+  static final String? _fontFamily = GoogleFonts.spaceGrotesk().fontFamily;
+  static final TextStyle _buttonTextStyle = GoogleFonts.spaceGrotesk(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+  );
+
   static ThemeData get lightTheme => buildTheme(AppColors.primary);
 
   static ThemeData buildTheme(Color accentColor) {
-    final baseText = GoogleFonts.spaceGroteskTextTheme();
-    final spaceGrotesk = GoogleFonts.spaceGrotesk();
     final onPrimary =
         accentColor.computeLuminance() > 0.55 ? AppColors.textPrimary : Colors.white;
     return ThemeData(
       useMaterial3: true,
-      fontFamily: spaceGrotesk.fontFamily,
+      fontFamily: _fontFamily,
       scaffoldBackgroundColor: AppColors.background,
       colorScheme: ColorScheme.light(
         primary: accentColor,
@@ -37,10 +45,7 @@ class AppTheme {
         onPrimary: onPrimary,
         onSurface: AppColors.textPrimary,
       ),
-      textTheme: baseText.apply(
-        bodyColor: AppColors.textPrimary,
-        displayColor: AppColors.textPrimary,
-      ),
+      textTheme: _baseText,
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.textPrimary,
@@ -82,7 +87,7 @@ class AppTheme {
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-          textStyle: GoogleFonts.spaceGrotesk(fontSize: 13, fontWeight: FontWeight.w600),
+          textStyle: _buttonTextStyle,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -91,7 +96,7 @@ class AppTheme {
           side: const BorderSide(color: AppColors.border),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          textStyle: GoogleFonts.spaceGrotesk(fontSize: 13, fontWeight: FontWeight.w600),
+          textStyle: _buttonTextStyle,
         ),
       ),
     );

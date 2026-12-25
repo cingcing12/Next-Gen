@@ -411,7 +411,7 @@ class _AccountScreenState extends State<AccountScreen> {
     String toHex(Color c) =>
         '#${c.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
 
-    await showModalBottomSheet(
+    final selectedColor = await showModalBottomSheet<Color>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
@@ -657,11 +657,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: () async {
-                            await themeProv.reset();
-                            if (ctx.mounted) Navigator.pop(ctx);
-                            if (mounted) _showSnack('Theme color reset to default');
-                          },
+                          onPressed: () => Navigator.pop(ctx, ThemeProvider.defaultColor),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 13),
                           ),
@@ -672,11 +668,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       Expanded(
                         flex: 2,
                         child: ElevatedButton(
-                          onPressed: () async {
-                            await themeProv.setAccentColor(draftColor);
-                            if (ctx.mounted) Navigator.pop(ctx);
-                            if (mounted) _showSnack('Button color updated!');
-                          },
+                          onPressed: () => Navigator.pop(ctx, draftColor),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: draftColor,
                             foregroundColor: previewOnPrimary,
@@ -695,6 +687,16 @@ class _AccountScreenState extends State<AccountScreen> {
       ),
     );
     hexCtrl.dispose();
+    if (selectedColor != null && mounted) {
+      await themeProv.setAccentColor(selectedColor);
+      if (mounted) {
+        _showSnack(
+          selectedColor.toARGB32() == ThemeProvider.defaultColor.toARGB32()
+              ? 'Theme color reset to default'
+              : 'Button color updated!',
+        );
+      }
+    }
   }
 
   Future<void> _confirmLogout() async {
