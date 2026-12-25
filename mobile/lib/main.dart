@@ -37,6 +37,7 @@ class NextGenApp extends StatelessWidget {
       title: 'Next-Gen Streetwear',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.buildTheme(theme.accentColor),
+      themeAnimationDuration: Duration.zero,
       home: const MainShell(),
     );
   }

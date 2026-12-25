@@ -688,6 +688,9 @@ class _AccountScreenState extends State<AccountScreen> {
     );
     hexCtrl.dispose();
     if (selectedColor != null && mounted) {
+      // Wait for the modal bottom sheet exit animation to finish unmounting
+      await Future.delayed(const Duration(milliseconds: 280));
+      if (!mounted) return;
       await themeProv.setAccentColor(selectedColor);
       if (mounted) {
         _showSnack(
