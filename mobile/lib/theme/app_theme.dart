@@ -19,18 +19,22 @@ class AppColors {
 }
 
 class AppTheme {
-  static ThemeData get lightTheme {
+  static ThemeData get lightTheme => buildTheme(AppColors.primary);
+
+  static ThemeData buildTheme(Color accentColor) {
     final baseText = GoogleFonts.spaceGroteskTextTheme();
     final spaceGrotesk = GoogleFonts.spaceGrotesk();
+    final onPrimary =
+        accentColor.computeLuminance() > 0.55 ? AppColors.textPrimary : Colors.white;
     return ThemeData(
       useMaterial3: true,
       fontFamily: spaceGrotesk.fontFamily,
       scaffoldBackgroundColor: AppColors.background,
-      colorScheme: const ColorScheme.light(
-        primary: AppColors.primary,
+      colorScheme: ColorScheme.light(
+        primary: accentColor,
         surface: AppColors.surface,
         error: AppColors.danger,
-        onPrimary: Colors.white,
+        onPrimary: onPrimary,
         onSurface: AppColors.textPrimary,
       ),
       textTheme: baseText.apply(
@@ -67,14 +71,14 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+          borderSide: BorderSide(color: accentColor, width: 1.4),
         ),
         hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          backgroundColor: accentColor,
+          foregroundColor: onPrimary,
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),

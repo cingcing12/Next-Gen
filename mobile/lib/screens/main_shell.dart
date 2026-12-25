@@ -389,7 +389,8 @@ class _NavTabItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = index == currentIndex;
-    final color = active ? AppColors.primary : AppColors.textMuted;
+    final accent = Theme.of(context).colorScheme.primary;
+    final color = active ? accent : AppColors.textMuted;
 
     return Expanded(
       child: GestureDetector(
@@ -405,7 +406,7 @@ class _NavTabItem extends StatelessWidget {
               height: 2.5,
               margin: const EdgeInsets.only(bottom: 6),
               decoration: BoxDecoration(
-                color: AppColors.primary,
+                color: accent,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -425,7 +426,7 @@ class _NavTabItem extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1),
                       constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
                       decoration: BoxDecoration(
-                        color: AppColors.primary,
+                        color: accent,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: Colors.white, width: 1.5),
                       ),

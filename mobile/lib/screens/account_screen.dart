@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../providers/auth_provider.dart';
 import '../providers/store_provider.dart';
+import '../providers/theme_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_toast.dart';
 import 'about_screen.dart';
@@ -401,6 +402,301 @@ class _AccountScreenState extends State<AccountScreen> {
     addressCtrl.dispose();
   }
 
+  Future<void> _openColorCustomizer() async {
+    final themeProv = context.read<ThemeProvider>();
+    Color draftColor = themeProv.accentColor;
+    HSLColor hsl = HSLColor.fromColor(draftColor);
+    final hexCtrl = TextEditingController(text: themeProv.hexCode);
+
+    String toHex(Color c) =>
+        '#${c.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final previewOnPrimary =
+              draftColor.computeLuminance() > 0.55 ? AppColors.textPrimary : Colors.white;
+
+          void applyDraft(Color c) {
+            setSheetState(() {
+              draftColor = c;
+              hsl = HSLColor.fromColor(c);
+              hexCtrl.text = toHex(c);
+            });
+          }
+
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              12,
+              20,
+              MediaQuery.of(ctx).viewInsets.bottom + 20,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.border,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: draftColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(Icons.palette_outlined, size: 19, color: draftColor),
+                      ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Customize Button Color',
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                            ),
+                            Text(
+                              'Change all buttons & accent color across the app',
+                              style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close, size: 20, color: AppColors.textMuted),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  const Divider(height: 1, color: AppColors.border),
+                  const SizedBox(height: 16),
+
+                  // Preset Swatches
+                  const Text(
+                    'PRESET COLORS',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textMuted,
+                      letterSpacing: 0.7,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: ThemeProvider.presets.map((preset) {
+                      final active = preset.color.toARGB32() == draftColor.toARGB32();
+                      return GestureDetector(
+                        onTap: () => applyDraft(preset.color),
+                        child: Tooltip(
+                          message: preset.name,
+                          child: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: preset.color,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: active ? AppColors.textPrimary : Colors.white,
+                                width: active ? 2.5 : 1.5,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: preset.color.withValues(alpha: 0.35),
+                                  blurRadius: active ? 8 : 3,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: active
+                                ? const Icon(Icons.check_rounded, size: 18, color: Colors.white)
+                                : null,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 18),
+
+                  // Custom Sliders
+                  const Text(
+                    'CUSTOM COLOR PICKER',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textMuted,
+                      letterSpacing: 0.7,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const SizedBox(
+                        width: 68,
+                        child: Text('Hue', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      ),
+                      Expanded(
+                        child: Slider(
+                          value: hsl.hue,
+                          min: 0,
+                          max: 360,
+                          activeColor: draftColor,
+                          onChanged: (v) => applyDraft(hsl.withHue(v).toColor()),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      const SizedBox(
+                        width: 68,
+                        child: Text('Vividness', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      ),
+                      Expanded(
+                        child: Slider(
+                          value: hsl.saturation,
+                          min: 0,
+                          max: 1,
+                          activeColor: draftColor,
+                          onChanged: (v) => applyDraft(hsl.withSaturation(v).toColor()),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      const SizedBox(
+                        width: 68,
+                        child: Text('Brightness', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      ),
+                      Expanded(
+                        child: Slider(
+                          value: hsl.lightness.clamp(0.12, 0.8),
+                          min: 0.12,
+                          max: 0.8,
+                          activeColor: draftColor,
+                          onChanged: (v) => applyDraft(hsl.withLightness(v).toColor()),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Hex input + Live preview button
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 130,
+                        child: TextField(
+                          controller: hexCtrl,
+                          maxLength: 7,
+                          decoration: const InputDecoration(
+                            labelText: 'Hex Code',
+                            counterText: '',
+                            isDense: true,
+                          ),
+                          onChanged: (val) {
+                            final clean = val.trim().replaceFirst('#', '');
+                            if (clean.length == 6) {
+                              final parsed = int.tryParse(clean, radix: 16);
+                              if (parsed != null) {
+                                setSheetState(() {
+                                  draftColor = Color(0xFF000000 | parsed);
+                                  hsl = HSLColor.fromColor(draftColor);
+                                });
+                              }
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Container(
+                          height: 44,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: draftColor,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            'Preview Button',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: previewOnPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            await themeProv.reset();
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            if (mounted) _showSnack('Theme color reset to default');
+                          },
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                          ),
+                          child: const Text('Reset'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton(
+                          onPressed: () async {
+                            await themeProv.setAccentColor(draftColor);
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            if (mounted) _showSnack('Button color updated!');
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: draftColor,
+                            foregroundColor: previewOnPrimary,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                          ),
+                          child: const Text('Apply Color'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    hexCtrl.dispose();
+  }
+
   Future<void> _confirmLogout() async {
     final confirmed = await AppAlert.confirm(
       context,
@@ -712,6 +1008,31 @@ class _AccountScreenState extends State<AccountScreen> {
                           subtitle: const Text('Name, phone, Telegram & address', style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
                           trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textMuted),
                           onTap: _editProfile,
+                        ),
+                        const Divider(height: 1, color: AppColors.border),
+                        Consumer<ThemeProvider>(
+                          builder: (_, themeProv, _) => ListTile(
+                            leading: const Icon(Icons.palette_outlined, size: 20, color: AppColors.textPrimary),
+                            title: const Text('Button & Theme Color', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                            subtitle: Text('Current: ${themeProv.hexCode}', style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 18,
+                                  height: 18,
+                                  decoration: BoxDecoration(
+                                    color: themeProv.accentColor,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: AppColors.border),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                const Icon(Icons.chevron_right, size: 18, color: AppColors.textMuted),
+                              ],
+                            ),
+                            onTap: _openColorCustomizer,
+                          ),
                         ),
                         const Divider(height: 1, color: AppColors.border),
                         ListTile(
