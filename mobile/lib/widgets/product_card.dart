@@ -255,7 +255,7 @@ class _ProductCardState extends State<ProductCard> {
                                         color: c,
                                         shape: BoxShape.circle,
                                         border: Border.all(
-                                          color: active ? AppColors.primary : AppColors.border,
+                                          color: active ? Theme.of(context).colorScheme.primary : AppColors.border,
                                           width: active ? 1.8 : 1,
                                         ),
                                       ),
@@ -263,7 +263,7 @@ class _ProductCardState extends State<ProductCard> {
                                           ? Icon(
                                               Icons.check,
                                               size: 10,
-                                              color: isLight ? AppColors.primary : Colors.white,
+                                              color: isLight ? Theme.of(context).colorScheme.primary : Colors.white,
                                             )
                                           : null,
                                     ),
@@ -298,10 +298,10 @@ class _ProductCardState extends State<ProductCard> {
                                       margin: const EdgeInsets.only(right: 4),
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: active ? AppColors.primary : AppColors.surfaceAlt,
+                                        color: active ? Theme.of(context).colorScheme.primary : AppColors.surfaceAlt,
                                         borderRadius: BorderRadius.circular(5),
                                         border: Border.all(
-                                          color: active ? AppColors.primary : AppColors.border,
+                                          color: active ? Theme.of(context).colorScheme.primary : AppColors.border,
                                         ),
                                       ),
                                       child: Text(
@@ -309,7 +309,7 @@ class _ProductCardState extends State<ProductCard> {
                                         style: TextStyle(
                                           fontSize: 9,
                                           fontWeight: FontWeight.w700,
-                                          color: active ? Colors.white : AppColors.textPrimary,
+                                          color: active ? Theme.of(context).colorScheme.onPrimary : AppColors.textPrimary,
                                         ),
                                       ),
                                     ),

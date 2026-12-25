@@ -1171,6 +1171,8 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Widget _tabButton({required int index, required String label, int? count}) {
     final active = _activeTab == index;
+    final accent = Theme.of(context).colorScheme.primary;
+    final onAccent = Theme.of(context).colorScheme.onPrimary;
     return GestureDetector(
       onTap: () => setState(() => _activeTab = index),
       child: Container(
@@ -1178,7 +1180,7 @@ class _AccountScreenState extends State<AccountScreen> {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: active ? AppColors.primary : Colors.transparent,
+              color: active ? accent : Colors.transparent,
               width: 2,
             ),
           ),
@@ -1190,7 +1192,7 @@ class _AccountScreenState extends State<AccountScreen> {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                color: active ? AppColors.primary : AppColors.textSecondary,
+                color: active ? accent : AppColors.textSecondary,
               ),
             ),
             if (count != null) ...[
@@ -1198,7 +1200,7 @@ class _AccountScreenState extends State<AccountScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                 decoration: BoxDecoration(
-                  color: active ? AppColors.primary : AppColors.surfaceAlt,
+                  color: active ? accent : AppColors.surfaceAlt,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -1206,7 +1208,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
-                    color: active ? Colors.white : AppColors.textSecondary,
+                    color: active ? onAccent : AppColors.textSecondary,
                   ),
                 ),
               ),
@@ -1219,19 +1221,21 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Widget _filterChip(String label, String value) {
     final active = _orderFilter == value;
+    final accent = Theme.of(context).colorScheme.primary;
+    final onAccent = Theme.of(context).colorScheme.onPrimary;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ChoiceChip(
         label: Text(label),
         selected: active,
-        selectedColor: AppColors.primary,
-        checkmarkColor: Colors.white,
+        selectedColor: accent,
+        checkmarkColor: onAccent,
         backgroundColor: AppColors.surfaceAlt,
         side: BorderSide.none,
         labelStyle: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: active ? Colors.white : AppColors.textPrimary,
+          color: active ? onAccent : AppColors.textPrimary,
         ),
         onSelected: (_) => setState(() {
           _orderFilter = value;
@@ -1309,7 +1313,7 @@ class _AccountScreenState extends State<AccountScreen> {
                             height: 32,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: active ? const Color(0xFF4F46E5) : Colors.transparent,
+                              color: active ? Theme.of(context).colorScheme.primary : Colors.transparent,
                               borderRadius: BorderRadius.circular(8),
                               border: active ? null : Border.all(color: AppColors.border),
                             ),
@@ -1318,7 +1322,7 @@ class _AccountScreenState extends State<AccountScreen> {
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
-                                color: active ? Colors.white : AppColors.textSecondary,
+                                color: active ? Theme.of(context).colorScheme.onPrimary : AppColors.textSecondary,
                               ),
                             ),
                           ),
@@ -1987,10 +1991,10 @@ class _AccountScreenState extends State<AccountScreen> {
                     width: 36,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: indigo,
+                      color: Theme.of(context).colorScheme.primary,
                       borderRadius: BorderRadius.circular(9),
                     ),
-                    child: const Icon(Icons.open_in_new_rounded, size: 16, color: Colors.white),
+                    child: Icon(Icons.open_in_new_rounded, size: 16, color: Theme.of(context).colorScheme.onPrimary),
                   ),
                 ),
               ],

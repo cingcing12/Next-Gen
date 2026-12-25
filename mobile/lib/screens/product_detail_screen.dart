@@ -287,7 +287,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             height: 6,
                             margin: const EdgeInsets.symmetric(horizontal: 3),
                             decoration: BoxDecoration(
-                              color: _activeImageIndex == i ? AppColors.primary : Colors.white70,
+                              color: _activeImageIndex == i
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Colors.white70,
                               borderRadius: BorderRadius.circular(4),
                             ),
                           ),
@@ -324,7 +326,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: active ? AppColors.primary : AppColors.border,
+                            color: active ? Theme.of(context).colorScheme.primary : AppColors.border,
                             width: active ? 2 : 1,
                           ),
                         ),
@@ -453,7 +455,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: active ? AppColors.primary : AppColors.border,
+                                color: active ? Theme.of(context).colorScheme.primary : AppColors.border,
                                 width: active ? 2 : 1,
                               ),
                             ),
@@ -466,7 +468,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                   ? Icon(
                                       Icons.check,
                                       size: 16,
-                                      color: isLight ? AppColors.primary : Colors.white,
+                                      color: isLight ? Theme.of(context).colorScheme.primary : Colors.white,
                                     )
                                   : null,
                             ),
@@ -509,10 +511,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         return ChoiceChip(
                           label: Text(sz),
                           selected: active,
-                          selectedColor: AppColors.primary,
-                          checkmarkColor: Colors.white,
+                          selectedColor: Theme.of(context).colorScheme.primary,
+                          checkmarkColor: Theme.of(context).colorScheme.onPrimary,
                           labelStyle: TextStyle(
-                            color: active ? Colors.white : AppColors.textPrimary,
+                            color: active ? Theme.of(context).colorScheme.onPrimary : AppColors.textPrimary,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),

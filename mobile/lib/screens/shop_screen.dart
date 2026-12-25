@@ -338,7 +338,7 @@ class _ShopScreenState extends State<ShopScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: active ? AppColors.primary : AppColors.surfaceAlt,
+          color: active ? Theme.of(context).colorScheme.primary : AppColors.surfaceAlt,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
@@ -346,7 +346,7 @@ class _ShopScreenState extends State<ShopScreen> {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: active ? Colors.white : AppColors.textPrimary,
+            color: active ? Theme.of(context).colorScheme.onPrimary : AppColors.textPrimary,
           ),
         ),
       ),
@@ -415,8 +415,12 @@ class _ShopScreenState extends State<ShopScreen> {
                       icon: const Icon(Icons.tune_rounded, size: 16),
                       label: Text(_activeFilterCount > 0 ? 'Filters ($_activeFilterCount)' : 'Filters'),
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: _activeFilterCount > 0 ? AppColors.primary : Colors.white,
-                        foregroundColor: _activeFilterCount > 0 ? Colors.white : AppColors.textPrimary,
+                        backgroundColor: _activeFilterCount > 0
+                            ? Theme.of(context).colorScheme.primary
+                            : Colors.white,
+                        foregroundColor: _activeFilterCount > 0
+                            ? Theme.of(context).colorScheme.onPrimary
+                            : AppColors.textPrimary,
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       ),
                     ),

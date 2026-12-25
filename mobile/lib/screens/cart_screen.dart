@@ -207,7 +207,7 @@ class CartScreen extends StatelessWidget {
                           size: 16,
                           color: unlocked
                               ? AppColors.success
-                              : const Color(0xFF4F46E5),
+                              : Theme.of(context).colorScheme.primary,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -230,16 +230,16 @@ class CartScreen extends StatelessWidget {
                                       const TextSpan(text: "You're "),
                                       TextSpan(
                                         text: '\$${remaining.toStringAsFixed(2)}',
-                                        style: const TextStyle(
-                                          color: Color(0xFF4F46E5),
+                                        style: TextStyle(
+                                          color: Theme.of(context).colorScheme.primary,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                       const TextSpan(text: ' away from '),
-                                      const TextSpan(
+                                      TextSpan(
                                         text: 'Free Shipping!',
                                         style: TextStyle(
-                                          color: Color(0xFF4F46E5),
+                                          color: Theme.of(context).colorScheme.primary,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
@@ -274,7 +274,7 @@ class CartScreen extends StatelessWidget {
                                     decoration: BoxDecoration(
                                       color: unlocked
                                           ? AppColors.success
-                                          : const Color(0xFF4F46E5),
+                                          : Theme.of(context).colorScheme.primary,
                                       borderRadius: BorderRadius.circular(99),
                                     ),
                                   ),

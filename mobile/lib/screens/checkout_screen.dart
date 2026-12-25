@@ -392,7 +392,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           decoration: BoxDecoration(
             color: done
                 ? AppColors.success
-                : (active ? AppColors.primary : AppColors.surfaceAlt),
+                : (active ? Theme.of(context).colorScheme.primary : AppColors.surfaceAlt),
             shape: BoxShape.circle,
           ),
           child: done
@@ -402,7 +402,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: active ? Colors.white : AppColors.textMuted,
+                    color: active ? Theme.of(context).colorScheme.onPrimary : AppColors.textMuted,
                   ),
                 ),
         ),
@@ -634,7 +634,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     color: selected ? AppColors.surfaceAlt : AppColors.surface,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: selected ? AppColors.primary : AppColors.border,
+                      color: selected ? Theme.of(context).colorScheme.primary : AppColors.border,
                       width: selected ? 1.6 : 1,
                     ),
                   ),
@@ -643,7 +643,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       Icon(
                         selected ? Icons.check_circle : Icons.radio_button_off,
                         size: 20,
-                        color: selected ? AppColors.primary : AppColors.textMuted,
+                        color: selected ? Theme.of(context).colorScheme.primary : AppColors.textMuted,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -724,13 +724,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           color: selected ? AppColors.surfaceAlt : AppColors.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.border,
+            color: selected ? Theme.of(context).colorScheme.primary : AppColors.border,
             width: selected ? 1.6 : 1,
           ),
         ),
         child: Row(
           children: [
-            Icon(icon, size: 22, color: AppColors.primary),
+            Icon(icon, size: 22, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -744,7 +744,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             Icon(
               selected ? Icons.check_circle : Icons.radio_button_off,
               size: 20,
-              color: selected ? AppColors.primary : AppColors.textMuted,
+              color: selected ? Theme.of(context).colorScheme.primary : AppColors.textMuted,
             ),
           ],
         ),
