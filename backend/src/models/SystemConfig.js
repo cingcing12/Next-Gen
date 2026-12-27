@@ -79,6 +79,18 @@ const systemConfigSchema = new mongoose.Schema({
       type: [String],
       default: ['Vireak Buntham', 'J&T Express', 'GrabExpress'],
     },
+    faqs: {
+      type: [{
+        q: { type: String, required: true },
+        a: { type: String, required: true },
+      }],
+      default: [
+        { q: 'How fast is delivery across Cambodia?', a: 'Phnom Penh orders arrive within 2–4 hours or same-day. Provincial orders via Vireak Buntham Express or J&T Express arrive within 24–48 hours with tracking.' },
+        { q: 'How does Bakong KHQR payment work?', a: 'At checkout, a dynamic KHQR code is generated for your exact order total. Scan it with any Cambodian banking app (ABA, ACLEDA, Wing, Canadia, etc.) for instant verification.' },
+        { q: 'What is your size exchange and return policy?', a: 'We offer a 30-day exchange policy. Keep original tags attached and contact us with your Order ID to arrange a courier exchange.' },
+        { q: 'Can I inspect items before paying Cash on Delivery?', a: 'Yes. For Cash on Delivery (COD) orders in Phnom Penh, you may check the package with our rider before completing payment.' },
+      ],
+    },
   },
   announcementBanner: { type: String, default: '' }
 }, { timestamps: true });

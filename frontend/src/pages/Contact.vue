@@ -42,6 +42,9 @@ const contactInfo = computed(() => {
     deliveryPartners: Array.isArray(cp.deliveryPartners) && cp.deliveryPartners.length
       ? cp.deliveryPartners
       : ['Vireak Buntham', 'J&T Express', 'GrabExpress'],
+    faqs: Array.isArray(cp.faqs) && cp.faqs.length
+      ? cp.faqs
+      : defaultFaqs,
   }
 })
 
@@ -226,31 +229,29 @@ const subjects = [
   'General Inquiry'
 ]
 
-const faqs = ref([
+const defaultFaqs = [
   {
     q: 'How fast is delivery across Cambodia?',
     a: 'Phnom Penh orders arrive within 2–4 hours or same-day. Provincial orders via Vireak Buntham Express or J&T Express arrive within 24–48 hours with tracking.',
-    open: true
   },
   {
     q: 'How does Bakong KHQR payment work?',
     a: 'At checkout, a dynamic KHQR code is generated for your exact order total. Scan it with any Cambodian banking app (ABA, ACLEDA, Wing, Canadia, etc.) for instant verification.',
-    open: false
   },
   {
     q: 'What is your size exchange and return policy?',
     a: 'We offer a 30-day exchange policy. Keep original tags attached and contact us with your Order ID to arrange a courier exchange.',
-    open: false
   },
   {
     q: 'Can I inspect items before paying Cash on Delivery?',
     a: 'Yes. For Cash on Delivery (COD) orders in Phnom Penh, you may check the package with our rider before completing payment.',
-    open: false
   }
-])
+]
+
+const openFaqIndex = ref(0)
 
 const toggleFaq = (idx) => {
-  faqs.value[idx].open = !faqs.value[idx].open
+  openFaqIndex.value = openFaqIndex.value === idx ? -1 : idx
 }
 
 const handleSubmit = async () => {
@@ -414,7 +415,7 @@ const handleSubmit = async () => {
 
             <div class="divide-y divide-slate-100">
               <div
-                v-for="(faq, idx) in faqs"
+                v-for="(faq, idx) in contactInfo.faqs"
                 :key="idx"
                 class="py-3 first:pt-0 last:pb-0"
               >
@@ -424,10 +425,10 @@ const handleSubmit = async () => {
                   class="w-full text-left flex items-center justify-between gap-3 text-xs sm:text-sm font-medium text-slate-800 hover:text-slate-950 transition-colors cursor-pointer py-1"
                 >
                   <span>{{ faq.q }}</span>
-                  <ChevronUp v-if="faq.open" class="w-4 h-4 text-slate-500 shrink-0" />
+                  <ChevronUp v-if="openFaqIndex === idx" class="w-4 h-4 text-slate-500 shrink-0" />
                   <ChevronDown v-else class="w-4 h-4 text-slate-400 shrink-0" />
                 </button>
-                <p v-if="faq.open" class="text-xs text-slate-500 leading-relaxed mt-1.5 pr-6">
+                <p v-if="openFaqIndex === idx" class="text-xs text-slate-500 leading-relaxed mt-1.5 pr-6">
                   {{ faq.a }}
                 </p>
               </div>
