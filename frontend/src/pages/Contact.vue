@@ -273,7 +273,7 @@ const handleSubmit = async () => {
                 type="button"
                 @click="subject = sub"
                 :class="subject === sub
-                  ? 'bg-slate-900 text-white border-slate-900'
+                  ? 'bg-blue-600 text-white border-blue-600'
                   : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400 hover:text-slate-900'"
                 class="px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer"
               >
@@ -346,7 +346,7 @@ const handleSubmit = async () => {
             <button
               type="submit"
               :disabled="isSubmitting"
-              class="w-full flex items-center justify-center gap-2 py-2.5 px-5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-colors active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              class="w-full flex items-center justify-center gap-2 py-2.5 px-5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition-colors active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <template v-if="isSubmitting">
                 <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
