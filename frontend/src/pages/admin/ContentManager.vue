@@ -44,6 +44,24 @@ onMounted(async () => {
         { icon: 'HeartHandshake', title: 'Quality Support', description: 'Our team is available 24/7 to help you with any questions or issues.' }
       ]
     }
+    if (!localConfig.value.contactPage) {
+      localConfig.value.contactPage = {
+        eyebrow: 'Customer Support',
+        heroTitle: 'Contact Us',
+        heroDescription: 'Questions about sizing, delivery, or Bakong KHQR checkout? Reach our Phnom Penh team directly or send a message below.',
+        telegramHandle: '@nextgen_support',
+        telegramNote: 'Replies under 5 mins',
+        phone: '+855 12 345 678',
+        phoneNote: 'Daily, 8:00 AM – 9:00 PM',
+        email: 'support@nextgen.com',
+        emailNote: 'Orders & wholesale',
+        showroomTitle: 'Showroom & Pickup',
+        showroomAddress: 'Street 302, Boeung Keng Kang 1 (BKK1), Khan Chamkarmon, Phnom Penh 120102',
+        openHours: 'Open daily, 8:00 AM – 9:00 PM',
+        isOpen: true,
+        deliveryPartners: ['Vireak Buntham', 'J&T Express', 'GrabExpress'],
+      }
+    }
   }
 })
 
@@ -540,6 +558,82 @@ const saveConfig = async () => {
               <div v-if="!localConfig.aboutPage.values.length" class="text-center py-6 text-slate-500 text-sm border-2 border-dashed border-slate-200 rounded-2xl">
                 No value cards added.
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Contact Page Section -->
+      <section v-if="localConfig.contactPage" class="bg-white rounded-3xl border border-slate-100 shadow-xs overflow-hidden">
+        <div class="px-6 py-4 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-slate-800 text-base">Contact Us Page (Live SSE)</h2>
+            <p class="text-xs text-slate-500">Edit contact header, support channels, showroom info, and delivery partners in real time.</p>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input v-model="localConfig.contactPage.isOpen" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span>Showroom Open</span>
+          </label>
+        </div>
+
+        <div class="p-6 space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Eyebrow Label</label>
+              <input v-model="localConfig.contactPage.eyebrow" type="text" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:bg-white outline-none transition" />
+            </div>
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Page Title</label>
+              <input v-model="localConfig.contactPage.heroTitle" type="text" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:bg-white outline-none transition" />
+            </div>
+            <div class="space-y-1.5 md:col-span-2">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Page Subtitle</label>
+              <textarea v-model="localConfig.contactPage.heroDescription" rows="2" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:bg-white outline-none transition resize-none"></textarea>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+            <div class="space-y-2 p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Telegram</p>
+              <input v-model="localConfig.contactPage.telegramHandle" type="text" placeholder="@nextgen_support" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:border-indigo-500 outline-none" />
+              <input v-model="localConfig.contactPage.telegramNote" type="text" placeholder="Replies under 5 mins" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs focus:border-indigo-500 outline-none" />
+            </div>
+
+            <div class="space-y-2 p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Phone</p>
+              <input v-model="localConfig.contactPage.phone" type="text" placeholder="+855 12 345 678" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:border-indigo-500 outline-none" />
+              <input v-model="localConfig.contactPage.phoneNote" type="text" placeholder="Daily, 8:00 AM – 9:00 PM" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs focus:border-indigo-500 outline-none" />
+            </div>
+
+            <div class="space-y-2 p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Email</p>
+              <input v-model="localConfig.contactPage.email" type="text" placeholder="support@nextgen.com" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:border-indigo-500 outline-none" />
+              <input v-model="localConfig.contactPage.emailNote" type="text" placeholder="Orders & wholesale" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs focus:border-indigo-500 outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Showroom Title</label>
+              <input v-model="localConfig.contactPage.showroomTitle" type="text" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:bg-white outline-none transition" />
+            </div>
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Open Hours</label>
+              <input v-model="localConfig.contactPage.openHours" type="text" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:bg-white outline-none transition" />
+            </div>
+            <div class="space-y-1.5 md:col-span-2">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Showroom Address</label>
+              <input v-model="localConfig.contactPage.showroomAddress" type="text" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:bg-white outline-none transition" />
+            </div>
+            <div class="space-y-1.5 md:col-span-2">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Delivery Partners (comma separated)</label>
+              <input
+                :value="(localConfig.contactPage.deliveryPartners || []).join(', ')"
+                @input="localConfig.contactPage.deliveryPartners = $event.target.value.split(',').map(s => s.trim()).filter(Boolean)"
+                type="text"
+                placeholder="Vireak Buntham, J&T Express, GrabExpress"
+                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:bg-white outline-none transition"
+              />
             </div>
           </div>
         </div>

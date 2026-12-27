@@ -78,7 +78,7 @@ export const getSystemConfig = async (req, res) => {
 // @access  Private/Admin
 export const updateSystemConfig = async (req, res) => {
   try {
-    const { homeSlider, featuredProducts, featuredProductCount, aboutShop, aboutPage, announcementBanner } = req.body;
+    const { homeSlider, featuredProducts, featuredProductCount, aboutShop, aboutPage, contactPage, announcementBanner } = req.body;
 
     let config = await SystemConfig.findOne();
 
@@ -91,6 +91,7 @@ export const updateSystemConfig = async (req, res) => {
     if (featuredProductCount !== undefined) config.featuredProductCount = featuredProductCount;
     if (aboutShop) config.aboutShop = aboutShop;
     if (aboutPage !== undefined) config.aboutPage = aboutPage;
+    if (contactPage !== undefined) config.contactPage = contactPage;
     if (announcementBanner !== undefined) config.announcementBanner = announcementBanner;
 
     const updatedConfig = await config.save();

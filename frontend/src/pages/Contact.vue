@@ -15,11 +15,35 @@ import {
   LogIn
 } from 'lucide-vue-next'
 import { useAuthStore } from '../stores/auth'
+import { useSystemStore } from '../stores/system'
 import { useUIStore } from '../stores/ui'
 import api from '../api/axios'
 
 const authStore = useAuthStore()
+const systemStore = useSystemStore()
 const ui = useUIStore()
+
+const contactInfo = computed(() => {
+  const cp = systemStore.config?.contactPage || {}
+  return {
+    eyebrow: cp.eyebrow || 'Customer Support',
+    heroTitle: cp.heroTitle || 'Contact Us',
+    heroDescription: cp.heroDescription || 'Questions about sizing, delivery, or Bakong KHQR checkout? Reach our Phnom Penh team directly or send a message below.',
+    telegramHandle: cp.telegramHandle || '@nextgen_support',
+    telegramNote: cp.telegramNote || 'Replies under 5 mins',
+    phone: cp.phone || '+855 12 345 678',
+    phoneNote: cp.phoneNote || 'Daily, 8:00 AM – 9:00 PM',
+    email: cp.email || 'support@nextgen.com',
+    emailNote: cp.emailNote || 'Orders & wholesale',
+    showroomTitle: cp.showroomTitle || 'Showroom & Pickup',
+    showroomAddress: cp.showroomAddress || 'Street 302, Boeung Keng Kang 1 (BKK1), Khan Chamkarmon, Phnom Penh 120102',
+    openHours: cp.openHours || 'Open daily, 8:00 AM – 9:00 PM',
+    isOpen: cp.isOpen !== undefined ? cp.isOpen : true,
+    deliveryPartners: Array.isArray(cp.deliveryPartners) && cp.deliveryPartners.length
+      ? cp.deliveryPartners
+      : ['Vireak Buntham', 'J&T Express', 'GrabExpress'],
+  }
+})
 
 const activeMode = ref('form') // 'form' | 'chat'
 
@@ -174,6 +198,10 @@ const sendLiveChatMessage = async () => {
 }
 
 onMounted(() => {
+  if (!systemStore.config) {
+    systemStore.fetchConfig()
+  }
+  systemStore.initSSE()
   const u = authStore.user
   if (u) {
     if (!fullName.value && u.fullName) fullName.value = u.fullName
@@ -262,13 +290,13 @@ const handleSubmit = async () => {
     <div class="bg-white border-b border-slate-200/80">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
         <p class="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">
-          Customer Support
+          {{ contactInfo.eyebrow }}
         </p>
         <h1 class="text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">
-          Contact Us
+          {{ contactInfo.heroTitle }}
         </h1>
         <p class="text-sm sm:text-base text-slate-500 mt-2 max-w-xl">
-          Questions about sizing, delivery, or Bakong KHQR checkout? Reach our Phnom Penh team directly or send a message below.
+          {{ contactInfo.heroDescription }}
         </p>
       </div>
     </div>
@@ -278,7 +306,7 @@ const handleSubmit = async () => {
       <!-- Direct Contact Channels -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <a
-          href="https://t.me"
+          :href="`https://t.me/${contactInfo.telegramHandle.replace(/^@/, '')}`"
           target="_blank"
           rel="noopener noreferrer"
           class="bg-white p-5 rounded-xl border border-slate-200/90 hover:border-slate-400 transition-colors group flex items-start justify-between"
@@ -289,15 +317,15 @@ const handleSubmit = async () => {
             </div>
             <div>
               <h2 class="text-sm font-semibold text-slate-900">Telegram</h2>
-              <p class="text-sm font-medium text-slate-700 mt-0.5">@nextgen_support</p>
-              <p class="text-xs text-slate-400 mt-1">Replies under 5 mins</p>
+              <p class="text-sm font-medium text-slate-700 mt-0.5">{{ contactInfo.telegramHandle }}</p>
+              <p class="text-xs text-slate-400 mt-1">{{ contactInfo.telegramNote }}</p>
             </div>
           </div>
           <ArrowUpRight class="w-4 h-4 text-slate-300 group-hover:text-slate-700 transition-colors" />
         </a>
 
         <a
-          href="tel:+85512345678"
+          :href="`tel:${contactInfo.phone.replace(/\s+/g, '')}`"
           class="bg-white p-5 rounded-xl border border-slate-200/90 hover:border-slate-400 transition-colors group flex items-start justify-between"
         >
           <div class="flex items-start gap-3.5">
@@ -306,15 +334,15 @@ const handleSubmit = async () => {
             </div>
             <div>
               <h2 class="text-sm font-semibold text-slate-900">Phone</h2>
-              <p class="text-sm font-medium text-slate-700 mt-0.5">+855 12 345 678</p>
-              <p class="text-xs text-slate-400 mt-1">Daily, 8:00 AM – 9:00 PM</p>
+              <p class="text-sm font-medium text-slate-700 mt-0.5">{{ contactInfo.phone }}</p>
+              <p class="text-xs text-slate-400 mt-1">{{ contactInfo.phoneNote }}</p>
             </div>
           </div>
           <ArrowUpRight class="w-4 h-4 text-slate-300 group-hover:text-slate-700 transition-colors" />
         </a>
 
         <a
-          href="mailto:support@nextgen.com"
+          :href="`mailto:${contactInfo.email}`"
           class="bg-white p-5 rounded-xl border border-slate-200/90 hover:border-slate-400 transition-colors group flex items-start justify-between"
         >
           <div class="flex items-start gap-3.5">
@@ -323,8 +351,8 @@ const handleSubmit = async () => {
             </div>
             <div>
               <h2 class="text-sm font-semibold text-slate-900">Email</h2>
-              <p class="text-sm font-medium text-slate-700 mt-0.5">support@nextgen.com</p>
-              <p class="text-xs text-slate-400 mt-1">Orders & wholesale</p>
+              <p class="text-sm font-medium text-slate-700 mt-0.5">{{ contactInfo.email }}</p>
+              <p class="text-xs text-slate-400 mt-1">{{ contactInfo.emailNote }}</p>
             </div>
           </div>
           <ArrowUpRight class="w-4 h-4 text-slate-300 group-hover:text-slate-700 transition-colors" />
@@ -342,9 +370,9 @@ const handleSubmit = async () => {
             <div class="flex items-start gap-3">
               <MapPin class="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
               <div>
-                <h2 class="text-sm font-semibold text-slate-900">Showroom & Pickup</h2>
+                <h2 class="text-sm font-semibold text-slate-900">{{ contactInfo.showroomTitle }}</h2>
                 <p class="text-xs text-slate-600 leading-relaxed mt-1">
-                  Street 302, Boeung Keng Kang 1 (BKK1), Khan Chamkarmon, Phnom Penh 120102
+                  {{ contactInfo.showroomAddress }}
                 </p>
               </div>
             </div>
@@ -352,24 +380,27 @@ const handleSubmit = async () => {
             <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
               <div class="flex items-center gap-2 text-slate-600">
                 <Clock class="w-4 h-4 text-slate-400" />
-                <span>Open daily, 8:00 AM – 9:00 PM</span>
+                <span>{{ contactInfo.openHours }}</span>
               </div>
-              <span class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md font-medium">
-                Open
+              <span
+                :class="contactInfo.isOpen
+                  ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                  : 'text-rose-700 bg-rose-50 border-rose-200'"
+                class="border px-2 py-0.5 rounded-md font-medium"
+              >
+                {{ contactInfo.isOpen ? 'Open' : 'Closed' }}
               </span>
             </div>
 
             <div class="pt-3 border-t border-slate-100">
               <p class="text-xs font-medium text-slate-500 mb-2">Delivery partners</p>
               <div class="flex flex-wrap gap-1.5">
-                <span class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-medium">
-                  Vireak Buntham
-                </span>
-                <span class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-medium">
-                  J&T Express
-                </span>
-                <span class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-medium">
-                  GrabExpress
+                <span
+                  v-for="partner in contactInfo.deliveryPartners"
+                  :key="partner"
+                  class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-medium"
+                >
+                  {{ partner }}
                 </span>
               </div>
             </div>

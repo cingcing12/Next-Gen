@@ -61,6 +61,25 @@ const systemConfigSchema = new mongoose.Schema({
       ]
     }
   },
+  contactPage: {
+    eyebrow: { type: String, default: 'Customer Support' },
+    heroTitle: { type: String, default: 'Contact Us' },
+    heroDescription: { type: String, default: 'Questions about sizing, delivery, or Bakong KHQR checkout? Reach our Phnom Penh team directly or send a message below.' },
+    telegramHandle: { type: String, default: '@nextgen_support' },
+    telegramNote: { type: String, default: 'Replies under 5 mins' },
+    phone: { type: String, default: '+855 12 345 678' },
+    phoneNote: { type: String, default: 'Daily, 8:00 AM – 9:00 PM' },
+    email: { type: String, default: 'support@nextgen.com' },
+    emailNote: { type: String, default: 'Orders & wholesale' },
+    showroomTitle: { type: String, default: 'Showroom & Pickup' },
+    showroomAddress: { type: String, default: 'Street 302, Boeung Keng Kang 1 (BKK1), Khan Chamkarmon, Phnom Penh 120102' },
+    openHours: { type: String, default: 'Open daily, 8:00 AM – 9:00 PM' },
+    isOpen: { type: Boolean, default: true },
+    deliveryPartners: {
+      type: [String],
+      default: ['Vireak Buntham', 'J&T Express', 'GrabExpress'],
+    },
+  },
   announcementBanner: { type: String, default: '' }
 }, { timestamps: true });
 
