@@ -386,6 +386,12 @@ const handleSessionTerminated = (e) => {
   }
 }
 
+const handleSessionsSynced = (e) => {
+  if (Array.isArray(e.detail)) {
+    sessions.value = e.detail
+  }
+}
+
 onMounted(() => {
   if (route.query.tab) {
     activeTab.value = route.query.tab
@@ -400,6 +406,7 @@ onMounted(() => {
   window.addEventListener('system:user_updated', handleUserUpdate)
   window.addEventListener('system:session_created', handleSessionCreated)
   window.addEventListener('system:session_terminated', handleSessionTerminated)
+  window.addEventListener('system:sessions_synced', handleSessionsSynced)
 
   // Silent fallback sync every 4s for serverless deployments (e.g. Vercel) where SSE cannot share memory across lambdas
   orderSyncInterval = setInterval(() => {
@@ -414,6 +421,7 @@ onUnmounted(() => {
   window.removeEventListener('system:user_updated', handleUserUpdate)
   window.removeEventListener('system:session_created', handleSessionCreated)
   window.removeEventListener('system:session_terminated', handleSessionTerminated)
+  window.removeEventListener('system:sessions_synced', handleSessionsSynced)
   if (orderSyncInterval) {
     clearInterval(orderSyncInterval)
     orderSyncInterval = null

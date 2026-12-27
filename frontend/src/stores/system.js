@@ -9,6 +9,8 @@ import { useUIStore } from './ui'
 export const useSystemStore = defineStore('system', {
   state: () => ({
     sseConnection: null,
+    sessionSyncTimer: null,
+    knownSessionIds: null,
     config: null,
     configLoading: false,
     configError: null,
@@ -43,6 +45,7 @@ export const useSystemStore = defineStore('system', {
       }
     },
     initSSE() {
+      this.startSessionSync();
       if (this.sseConnection) return; // already connected
 
       const baseURL = api.defaults.baseURL || import.meta.env.VITE_API_URL || '/api';
@@ -196,10 +199,45 @@ export const useSystemStore = defineStore('system', {
         }, 5000);
       };
     },
+    startSessionSync() {
+      if (this.sessionSyncTimer) return;
+      const sync = async () => {
+        const authStore = useAuthStore();
+        if (!authStore.token) {
+          this.knownSessionIds = null;
+          return;
+        }
+        try {
+          const { data } = await api.get('/users/sessions');
+          if (data.refreshedToken && authStore.user) {
+            authStore.setCredentials({ ...authStore.user, token: data.refreshedToken });
+          }
+          const list = data.sessions || [];
+          const ids = new Set(list.map((s) => s._id));
+          if (this.knownSessionIds) {
+            for (const s of list) {
+              if (!this.knownSessionIds.has(s._id) && !s.isCurrent) {
+                useUIStore().toast(
+                  `New sign-in detected: ${s.deviceName} (${s.ipAddress})`,
+                  'info'
+                );
+              }
+            }
+          }
+          this.knownSessionIds = ids;
+          window.dispatchEvent(new CustomEvent('system:sessions_synced', { detail: list }));
+        } catch (_) {}
+      };
+      this.sessionSyncTimer = setInterval(sync, 4000);
+    },
     closeSSE() {
       if (this.sseConnection) {
         this.sseConnection.close();
         this.sseConnection = null;
+      }
+      if (this.sessionSyncTimer) {
+        clearInterval(this.sessionSyncTimer);
+        this.sessionSyncTimer = null;
       }
     }
   }
