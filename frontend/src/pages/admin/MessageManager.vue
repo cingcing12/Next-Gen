@@ -677,12 +677,24 @@ const statusPillClass = (status) => {
               >
                 <div
                   v-if="reply.senderRole === 'customer'"
-                  class="max-w-[85%] bg-white border border-slate-200/80 text-slate-800 rounded-2xl rounded-bl-md px-4 py-3 shadow-xs"
+                  class="flex items-end gap-2.5 max-w-[85%]"
                 >
-                  <p class="text-[11px] font-bold text-slate-900 mb-1">
-                    {{ reply.senderName || item.name }}
-                  </p>
-                  <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ reply.text }}</p>
+                  <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-extrabold flex-shrink-0 overflow-hidden">
+                    <img
+                      v-if="hasAvatar(selectedConversation)"
+                      :src="selectedConversation.user.image"
+                      :alt="selectedConversation.name"
+                      class="w-full h-full object-cover"
+                      @error="avatarFailed[selectedConversation.key] = true"
+                    />
+                    <span v-else>{{ initials(selectedConversation.name) }}</span>
+                  </div>
+                  <div class="bg-white border border-slate-200/80 text-slate-800 rounded-2xl rounded-bl-md px-4 py-3 shadow-xs">
+                    <p class="text-[11px] font-bold text-slate-900 mb-1">
+                      {{ reply.senderName || item.name }}
+                    </p>
+                    <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ reply.text }}</p>
+                  </div>
                 </div>
                 <div
                   v-else
