@@ -78,16 +78,36 @@ export const createUserSession = async (userId, req, loginMethod = 'email') => {
 // @access  Private
 export const getMySessions = async (req, res) => {
   try {
+    let currentId = req.sessionId ? req.sessionId.toString() : null;
+    let refreshedToken = null;
+
+    // Upgrade legacy tokens (logged in before session tracking) seamlessly
+    if (!currentId) {
+      const info = parseClientInfo(req);
+      const created = await UserSession.create({
+        user: req.user._id,
+        ...info,
+        loginMethod: 'email',
+        lastActiveAt: new Date(),
+      });
+      currentId = created._id.toString();
+      refreshedToken = jwt.sign(
+        { id: req.user._id, sid: currentId },
+        process.env.JWT_SECRET,
+        { expiresIn: '30d' }
+      );
+    }
+
     const sessions = await UserSession.find({ user: req.user._id }).sort({
       lastActiveAt: -1,
     });
-    const currentId = req.sessionId ? req.sessionId.toString() : null;
     const formatted = sessions.map((s) => ({
       ...s.toObject(),
       isCurrent: currentId ? s._id.toString() === currentId : false,
     }));
     res.json({
       currentSessionId: currentId,
+      refreshedToken,
       sessions: formatted,
     });
   } catch (error) {

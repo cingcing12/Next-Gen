@@ -125,19 +125,28 @@ export const useSystemStore = defineStore('system', {
         } catch(e) {}
       });
 
+      const parseJwtPayload = (token) => {
+        try {
+          const base64Url = token.split('.')[1];
+          const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+          const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+          return JSON.parse(atob(padded));
+        } catch (_) {
+          return null;
+        }
+      };
+
       this.sseConnection.addEventListener('session_created', (event) => {
         try {
           const data = JSON.parse(event.data);
           const authStore = useAuthStore();
-          const currentUserId = authStore.user?._id || authStore.user?.id;
-          if (!authStore.token || !currentUserId || String(currentUserId) !== String(data.userId)) {
+          if (!authStore.token) return;
+          const payload = parseJwtPayload(authStore.token);
+          const currentUserId = authStore.user?._id || authStore.user?.id || payload?.id;
+          if (!currentUserId || String(currentUserId) !== String(data.userId)) {
             return;
           }
-          let currentSid = null;
-          try {
-            const payload = JSON.parse(atob(authStore.token.split('.')[1]));
-            currentSid = payload?.sid || null;
-          } catch (_) {}
+          const currentSid = payload?.sid || null;
 
           if (data.session && (!currentSid || String(data.session._id) !== String(currentSid))) {
             useUIStore().toast(
@@ -153,15 +162,13 @@ export const useSystemStore = defineStore('system', {
         try {
           const data = JSON.parse(event.data);
           const authStore = useAuthStore();
-          const currentUserId = authStore.user?._id || authStore.user?.id;
-          if (!authStore.token || !currentUserId || String(currentUserId) !== String(data.userId)) {
+          if (!authStore.token) return;
+          const payload = parseJwtPayload(authStore.token);
+          const currentUserId = authStore.user?._id || authStore.user?.id || payload?.id;
+          if (!currentUserId || String(currentUserId) !== String(data.userId)) {
             return;
           }
-          let currentSid = null;
-          try {
-            const payload = JSON.parse(atob(authStore.token.split('.')[1]));
-            currentSid = payload?.sid || null;
-          } catch (_) {}
+          const currentSid = payload?.sid || null;
 
           const shouldLogout =
             (data.sessionId && currentSid && String(data.sessionId) === String(currentSid)) ||

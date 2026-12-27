@@ -317,6 +317,9 @@ const fetchSessions = async () => {
   loadingSessions.value = true
   try {
     const { data } = await api.get('/users/sessions')
+    if (data.refreshedToken && authStore.user) {
+      authStore.setCredentials({ ...authStore.user, token: data.refreshedToken })
+    }
     sessions.value = data.sessions || []
   } catch (err) {
     console.error('Fetch sessions error:', err)
