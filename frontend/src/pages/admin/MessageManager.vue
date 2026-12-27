@@ -668,14 +668,27 @@ const statusPillClass = (status) => {
                 </div>
               </div>
 
-              <!-- Admin Replies for this Topic -->
+              <!-- Replies for this Topic (Customer on Left, Admin on Right) -->
               <div
                 v-for="reply in item.replies || []"
                 :key="reply._id"
-                class="flex flex-col items-end"
+                :class="reply.senderRole === 'customer' ? 'items-start' : 'items-end'"
+                class="flex flex-col"
               >
-                <div class="max-w-[85%] bg-indigo-600 text-white rounded-2xl rounded-br-md px-4 py-3 shadow-sm shadow-indigo-600/20">
-                  <p class="text-[10px] font-bold text-blue-100 mb-1">
+                <div
+                  v-if="reply.senderRole === 'customer'"
+                  class="max-w-[85%] bg-white border border-slate-200/80 text-slate-800 rounded-2xl rounded-bl-md px-4 py-3 shadow-xs"
+                >
+                  <p class="text-[11px] font-bold text-slate-900 mb-1">
+                    {{ reply.senderName || item.name }}
+                  </p>
+                  <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ reply.text }}</p>
+                </div>
+                <div
+                  v-else
+                  class="max-w-[85%] bg-indigo-600 text-white rounded-2xl rounded-br-md px-4 py-3 shadow-sm shadow-indigo-600/20"
+                >
+                  <p class="text-[10px] font-bold text-indigo-100 mb-1">
                     {{ reply.senderName || 'Support' }}
                   </p>
                   <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ reply.text }}</p>
