@@ -40,7 +40,6 @@ const loadingChats = ref(false)
 const sendingChat = ref(false)
 const chatScrollRef = ref(null)
 let chatEventSource = null
-let chatPollTimer = null
 
 const activeThread = computed(() => {
   if (isNewThread.value || !activeThreadId.value) return null
@@ -79,16 +78,7 @@ const fetchMyChats = async ({ silent = false } = {}) => {
 }
 
 const connectChatStream = () => {
-  if (!authStore.isAuthenticated) return
-  if (!chatPollTimer) {
-    chatPollTimer = setInterval(() => {
-      if (activeMode.value === 'chat' && authStore.isAuthenticated) {
-        fetchMyChats({ silent: true })
-      }
-    }, 3000)
-  }
-
-  if (chatEventSource) return
+  if (chatEventSource || !authStore.isAuthenticated) return
   const token = authStore.token || localStorage.getItem('userToken')
   if (!token) return
   const baseUrl = (api.defaults.baseURL || '/api').replace(/\/$/, '')
@@ -197,10 +187,6 @@ onUnmounted(() => {
   if (chatEventSource) {
     chatEventSource.close()
     chatEventSource = null
-  }
-  if (chatPollTimer) {
-    clearInterval(chatPollTimer)
-    chatPollTimer = null
   }
 })
 
