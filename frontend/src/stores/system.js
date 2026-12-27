@@ -125,6 +125,30 @@ export const useSystemStore = defineStore('system', {
         } catch(e) {}
       });
 
+      this.sseConnection.addEventListener('session_created', (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          const authStore = useAuthStore();
+          const currentUserId = authStore.user?._id || authStore.user?.id;
+          if (!authStore.token || !currentUserId || String(currentUserId) !== String(data.userId)) {
+            return;
+          }
+          let currentSid = null;
+          try {
+            const payload = JSON.parse(atob(authStore.token.split('.')[1]));
+            currentSid = payload?.sid || null;
+          } catch (_) {}
+
+          if (data.session && (!currentSid || String(data.session._id) !== String(currentSid))) {
+            useUIStore().toast(
+              `New sign-in detected: ${data.session.deviceName} (${data.session.ipAddress})`,
+              'info'
+            );
+            window.dispatchEvent(new CustomEvent('system:session_created', { detail: data }));
+          }
+        } catch (e) {}
+      });
+
       this.sseConnection.addEventListener('session_terminated', (event) => {
         try {
           const data = JSON.parse(event.data);

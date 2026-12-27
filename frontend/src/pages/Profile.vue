@@ -360,6 +360,29 @@ const terminateAllOtherSessions = async () => {
   }
 }
 
+const handleSessionCreated = (e) => {
+  const incoming = e.detail?.session
+  if (!incoming) return
+  if (!sessions.value.some(s => s._id === incoming._id)) {
+    sessions.value.unshift({ ...incoming, isCurrent: false })
+  }
+}
+
+const handleSessionTerminated = (e) => {
+  const { sessionId, exceptSessionId } = e.detail || {}
+  if (sessionId) {
+    sessions.value = sessions.value.filter(s => s._id !== sessionId)
+    if (selectedSessionDetail.value?._id === sessionId) {
+      selectedSessionDetail.value = null
+    }
+  } else if (exceptSessionId !== undefined) {
+    sessions.value = sessions.value.filter(s => s.isCurrent)
+    if (selectedSessionDetail.value && !selectedSessionDetail.value.isCurrent) {
+      selectedSessionDetail.value = null
+    }
+  }
+}
+
 onMounted(() => {
   if (route.query.tab) {
     activeTab.value = route.query.tab
@@ -372,7 +395,8 @@ onMounted(() => {
   // Listen for real-time order updates from Admin
   window.addEventListener('system:order_updated', handleOrderUpdated)
   window.addEventListener('system:user_updated', handleUserUpdate)
-  window.addEventListener('system:session_terminated', fetchSessions)
+  window.addEventListener('system:session_created', handleSessionCreated)
+  window.addEventListener('system:session_terminated', handleSessionTerminated)
 
   // Silent fallback sync every 4s for serverless deployments (e.g. Vercel) where SSE cannot share memory across lambdas
   orderSyncInterval = setInterval(() => {
@@ -385,6 +409,8 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('system:order_updated', handleOrderUpdated)
   window.removeEventListener('system:user_updated', handleUserUpdate)
+  window.removeEventListener('system:session_created', handleSessionCreated)
+  window.removeEventListener('system:session_terminated', handleSessionTerminated)
   if (orderSyncInterval) {
     clearInterval(orderSyncInterval)
     orderSyncInterval = null

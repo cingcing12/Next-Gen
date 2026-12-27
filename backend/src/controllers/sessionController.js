@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import UserSession from '../models/UserSession.js';
 import { systemEvents } from '../events/systemEvents.js';
+import { notifyUser } from './notificationController.js';
 
 export const parseClientInfo = (req) => {
   const ua = (req.headers['user-agent'] || '').toString();
@@ -39,6 +40,7 @@ export const parseClientInfo = (req) => {
 
 export const createUserSession = async (userId, req, loginMethod = 'email') => {
   const info = parseClientInfo(req);
+  const existingCount = await UserSession.countDocuments({ user: userId });
   const session = await UserSession.create({
     user: userId,
     ...info,
@@ -50,6 +52,24 @@ export const createUserSession = async (userId, req, loginMethod = 'email') => {
     process.env.JWT_SECRET,
     { expiresIn: '30d' }
   );
+
+  systemEvents.emit('session_created', {
+    userId: userId.toString(),
+    session: session.toObject(),
+  });
+
+  if (existingCount > 0) {
+    try {
+      await notifyUser({
+        userId,
+        title: 'New Sign-In Detected',
+        message: `${info.deviceName} (${info.ipAddress}) signed in via ${loginMethod.toUpperCase()}.`,
+        type: 'security',
+        link: '/profile?tab=security',
+      });
+    } catch (_) {}
+  }
+
   return { session, token };
 };
 
