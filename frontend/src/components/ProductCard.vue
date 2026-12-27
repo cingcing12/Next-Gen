@@ -342,16 +342,11 @@ const getColorStyle = (colorName) => {
       <!-- Title -->
       <h3
         @click="navigateToDetail"
-        class="text-base font-bold text-slate-900 hover:text-indigo-600 transition-colors line-clamp-1 mb-1 cursor-pointer"
+        class="text-base font-bold text-slate-900 hover:text-indigo-600 transition-colors line-clamp-1 mb-2.5 cursor-pointer"
         :title="product.name"
       >
         {{ product.name }}
       </h3>
-
-      <!-- Short Description -->
-      <p class="hidden sm:line-clamp-2 text-xs text-slate-500 mb-3" :title="product.description">
-        {{ product.description || 'Premium quality modern style.' }}
-      </p>
 
       <!-- Colors Swatches Bar (If available) -->
       <div v-if="displayColors && displayColors.length > 0" class="mb-2 sm:mb-3">

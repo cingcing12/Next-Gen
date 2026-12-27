@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import {
   Mail,
   Phone,
@@ -9,7 +9,10 @@ import {
   Clock,
   ChevronDown,
   ChevronUp,
-  ArrowUpRight
+  ArrowUpRight,
+  Lock,
+  Plus,
+  LogIn
 } from 'lucide-vue-next'
 import { useAuthStore } from '../stores/auth'
 import { useUIStore } from '../stores/ui'
@@ -18,12 +21,151 @@ import api from '../api/axios'
 const authStore = useAuthStore()
 const ui = useUIStore()
 
+const activeMode = ref('form') // 'form' | 'chat'
+
 const fullName = ref('')
 const email = ref('')
 const phone = ref('')
 const subject = ref('Order Status')
 const message = ref('')
 const isSubmitting = ref(false)
+
+// Live Chat state (requires authenticated user)
+const chatThreads = ref([])
+const activeThreadId = ref(null)
+const isNewThread = ref(false)
+const chatTopic = ref('General Inquiry')
+const chatInput = ref('')
+const loadingChats = ref(false)
+const sendingChat = ref(false)
+const chatScrollRef = ref(null)
+let chatEventSource = null
+
+const activeThread = computed(() => {
+  if (isNewThread.value || !activeThreadId.value) return null
+  return chatThreads.value.find((t) => t._id === activeThreadId.value) || null
+})
+
+const scrollToBottom = async () => {
+  await nextTick()
+  if (chatScrollRef.value) {
+    chatScrollRef.value.scrollTop = chatScrollRef.value.scrollHeight
+  }
+}
+
+const formatChatTime = (iso) => {
+  if (!iso) return ''
+  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
+const fetchMyChats = async () => {
+  if (!authStore.isAuthenticated) return
+  loadingChats.value = true
+  try {
+    const { data } = await api.get('/contact/my')
+    chatThreads.value = data.messages || []
+    if (!isNewThread.value && chatThreads.value.length > 0 && !activeThreadId.value) {
+      activeThreadId.value = chatThreads.value[0]._id
+    }
+    await scrollToBottom()
+  } catch (err) {
+    ui.toast(err.response?.data?.message || 'Failed to load live chat.', 'error')
+  } finally {
+    loadingChats.value = false
+  }
+}
+
+const connectChatStream = () => {
+  if (chatEventSource || !authStore.isAuthenticated) return
+  const token = authStore.token || localStorage.getItem('token')
+  if (!token) return
+  const baseUrl = (api.defaults.baseURL || '/api').replace(/\/$/, '')
+  chatEventSource = new EventSource(`${baseUrl}/contact/my/stream?token=${encodeURIComponent(token)}`)
+
+  chatEventSource.addEventListener('contact_created', (e) => {
+    try {
+      const doc = JSON.parse(e.data)
+      if (!chatThreads.value.some((t) => t._id === doc._id)) {
+        chatThreads.value.unshift(doc)
+      }
+      if (!activeThreadId.value) {
+        activeThreadId.value = doc._id
+        isNewThread.value = false
+      }
+      scrollToBottom()
+    } catch (_) {}
+  })
+
+  chatEventSource.addEventListener('contact_updated', (e) => {
+    try {
+      const doc = JSON.parse(e.data)
+      const idx = chatThreads.value.findIndex((t) => t._id === doc._id)
+      if (idx !== -1) {
+        chatThreads.value[idx] = doc
+      } else {
+        chatThreads.value.unshift(doc)
+      }
+      scrollToBottom()
+    } catch (_) {}
+  })
+}
+
+const openLiveChat = async () => {
+  activeMode.value = 'chat'
+  if (authStore.isAuthenticated) {
+    await fetchMyChats()
+    connectChatStream()
+  }
+}
+
+const startNewChat = () => {
+  isNewThread.value = true
+  activeThreadId.value = null
+}
+
+const selectThread = (id) => {
+  isNewThread.value = false
+  activeThreadId.value = id
+  scrollToBottom()
+}
+
+const sendLiveChatMessage = async () => {
+  const text = chatInput.value.trim()
+  if (!text || sendingChat.value || !authStore.isAuthenticated) return
+
+  sendingChat.value = true
+  try {
+    if (activeThread.value) {
+      const { data } = await api.post(`/contact/${activeThread.value._id}/customer-reply`, { text })
+      const idx = chatThreads.value.findIndex((t) => t._id === data._id)
+      if (idx !== -1) chatThreads.value[idx] = data
+    } else {
+      const u = authStore.user || {}
+      const { data } = await api.post('/contact', {
+        topic: chatTopic.value,
+        name: u.fullName || 'Customer',
+        phone: u.phone || u.telegramUsername || '',
+        email: u.email || '',
+        message: text,
+        source: 'web'
+      })
+      const created = data.data
+      if (created) {
+        if (!chatThreads.value.some((t) => t._id === created._id)) {
+          chatThreads.value.unshift(created)
+        }
+        isNewThread.value = false
+        activeThreadId.value = created._id
+      }
+    }
+    chatInput.value = ''
+    await scrollToBottom()
+  } catch (err) {
+    ui.toast(err.response?.data?.message || 'Failed to send message.', 'error')
+  } finally {
+    sendingChat.value = false
+  }
+}
 
 onMounted(() => {
   const u = authStore.user
@@ -32,6 +174,13 @@ onMounted(() => {
     if (!email.value && u.email) email.value = u.email
     const contact = u.phone || u.telegramUsername || ''
     if (!phone.value && contact) phone.value = contact
+  }
+})
+
+onUnmounted(() => {
+  if (chatEventSource) {
+    chatEventSource.close()
+    chatEventSource = null
   }
 })
 
@@ -250,17 +399,203 @@ const handleSubmit = async () => {
 
         </div>
 
-        <!-- Right Column: Message Form -->
-        <div class="lg:col-span-7 bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90">
-          <div class="mb-6">
-            <h2 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
-              Send a message
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">
-              Fill out the form below and our team will get back to you shortly.
-            </p>
+        <!-- Right Column: Message Form & Live Chat -->
+        <div class="lg:col-span-7 bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 flex flex-col">
+          <!-- Mode Switcher -->
+          <div class="flex items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-100 flex-wrap">
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+                {{ activeMode === 'chat' ? 'Live Support Chat' : 'Send a message' }}
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                {{
+                  activeMode === 'chat'
+                    ? 'Real-time support chat synced with your account.'
+                    : 'Fill out the form below and our team will get back to you shortly.'
+                }}
+              </p>
+            </div>
+
+            <div class="inline-flex p-1 bg-slate-100 rounded-xl shrink-0">
+              <button
+                type="button"
+                @click="activeMode = 'form'"
+                :class="activeMode === 'form'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'"
+                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+              >
+                Message Form
+              </button>
+              <button
+                type="button"
+                @click="openLiveChat"
+                :class="activeMode === 'chat'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Live Chat</span>
+              </button>
+            </div>
           </div>
 
+          <!-- LIVE CHAT TAB -->
+          <template v-if="activeMode === 'chat'">
+            <!-- Login Required Gate -->
+            <div
+              v-if="!authStore.isAuthenticated"
+              class="flex-1 flex flex-col items-center justify-center text-center py-10 px-4 bg-slate-50/70 rounded-xl border border-slate-200/80"
+            >
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+                <Lock class="w-5 h-5" />
+              </div>
+              <h3 class="text-base font-bold text-slate-900">Sign in required for Live Chat</h3>
+              <p class="text-xs sm:text-sm text-slate-500 max-w-sm mt-1.5 leading-relaxed">
+                Please sign in to your Next-Gen account to chat with our support team in real time and keep your conversation history.
+              </p>
+              <div class="flex flex-col sm:flex-row items-center gap-2.5 mt-6">
+                <router-link
+                  to="/login?redirect=/contact"
+                  class="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs sm:text-sm font-semibold transition-colors"
+                >
+                  <LogIn class="w-4 h-4" />
+                  <span>Sign In to Start Chat</span>
+                </router-link>
+                <button
+                  type="button"
+                  @click="activeMode = 'form'"
+                  class="px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                >
+                  Use Message Form instead
+                </button>
+              </div>
+            </div>
+
+            <!-- Authenticated Live Chat Box -->
+            <div v-else class="flex-1 flex flex-col min-h-[420px]">
+              <!-- Thread Bar -->
+              <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100 flex-wrap">
+                <div class="flex items-center gap-2 overflow-x-auto max-w-full">
+                  <button
+                    v-for="t in chatThreads"
+                    :key="t._id"
+                    type="button"
+                    @click="selectThread(t._id)"
+                    :class="!isNewThread && activeThreadId === t._id
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border whitespace-nowrap transition-colors cursor-pointer"
+                  >
+                    {{ t.topic }}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  @click="startNewChat"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer shrink-0"
+                >
+                  <Plus class="w-3.5 h-3.5" />
+                  <span>New Chat</span>
+                </button>
+              </div>
+
+              <!-- Topic Picker when starting a new chat -->
+              <div v-if="!activeThread" class="mb-3">
+                <p class="text-[11px] font-semibold text-slate-500 mb-1.5">Select a topic to start chatting:</p>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    v-for="sub in subjects"
+                    :key="sub"
+                    type="button"
+                    @click="chatTopic = sub"
+                    :class="chatTopic === sub
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer"
+                  >
+                    {{ sub }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Messages Feed -->
+              <div
+                ref="chatScrollRef"
+                class="flex-1 overflow-y-auto space-y-3 p-4 bg-slate-50/80 rounded-xl border border-slate-200/70 max-h-[300px] min-h-[240px]"
+              >
+                <div v-if="loadingChats" class="h-full flex items-center justify-center text-xs text-slate-400">
+                  Loading conversation...
+                </div>
+
+                <div v-else-if="!activeThread" class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-8">
+                  <MessageSquare class="w-7 h-7 mb-2 text-slate-300" />
+                  <p class="text-xs font-medium text-slate-500">Type a message below to start a live chat with Next-Gen Support.</p>
+                </div>
+
+                <template v-else>
+                  <!-- Initial Customer Message -->
+                  <div class="flex justify-end">
+                    <div class="max-w-[80%] bg-indigo-600 text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 shadow-xs">
+                      <p class="text-xs sm:text-sm leading-relaxed">{{ activeThread.message }}</p>
+                      <p class="text-[10px] text-indigo-200 text-right mt-1">{{ formatChatTime(activeThread.createdAt) }}</p>
+                    </div>
+                  </div>
+
+                  <!-- Replies -->
+                  <div
+                    v-for="rep in activeThread.replies"
+                    :key="rep._id"
+                    :class="rep.senderRole === 'customer' ? 'justify-end' : 'justify-start'"
+                    class="flex"
+                  >
+                    <div
+                      :class="rep.senderRole === 'customer'
+                        ? 'bg-indigo-600 text-white rounded-2xl rounded-br-sm'
+                        : 'bg-white text-slate-800 border border-slate-200 rounded-2xl rounded-bl-sm'"
+                      class="max-w-[80%] px-3.5 py-2.5 shadow-xs"
+                    >
+                      <p
+                        v-if="rep.senderRole !== 'customer'"
+                        class="text-[10px] font-bold text-indigo-600 mb-0.5"
+                      >
+                        {{ rep.senderName || 'Next-Gen Support' }}
+                      </p>
+                      <p class="text-xs sm:text-sm leading-relaxed">{{ rep.text }}</p>
+                      <p
+                        :class="rep.senderRole === 'customer' ? 'text-indigo-200' : 'text-slate-400'"
+                        class="text-[10px] text-right mt-1"
+                      >
+                        {{ formatChatTime(rep.createdAt) }}
+                      </p>
+                    </div>
+                  </div>
+                </template>
+              </div>
+
+              <!-- Chat Input -->
+              <form class="flex items-center gap-2 mt-3" @submit.prevent="sendLiveChatMessage">
+                <input
+                  v-model="chatInput"
+                  type="text"
+                  placeholder="Write your message..."
+                  class="flex-1 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200 rounded-lg outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/10 transition-all"
+                />
+                <button
+                  type="submit"
+                  :disabled="sendingChat || !chatInput.trim()"
+                  class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+                >
+                  <Send class="w-4 h-4" />
+                  <span>{{ sendingChat ? 'Sending...' : 'Send' }}</span>
+                </button>
+              </form>
+            </div>
+          </template>
+
+          <!-- MESSAGE FORM TAB -->
+          <template v-else>
           <!-- Topic Selector -->
           <div class="mb-5">
             <label class="block text-xs font-semibold text-slate-700 mb-2">
@@ -358,6 +693,7 @@ const handleSubmit = async () => {
               </template>
             </button>
           </form>
+          </template>
         </div>
 
       </div>

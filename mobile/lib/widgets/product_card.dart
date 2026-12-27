@@ -217,16 +217,6 @@ class _ProductCardState extends State<ProductCard> {
                       ),
                     ),
 
-                    if (widget.product.description.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        widget.product.description,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted),
-                      ),
-                    ],
-
                     // Colors Swatches
                     if (colors.isNotEmpty) ...[
                       const SizedBox(height: 6),
