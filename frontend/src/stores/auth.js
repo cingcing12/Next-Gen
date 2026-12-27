@@ -42,6 +42,12 @@ export const useAuthStore = defineStore('auth', {
       return response.data
     },
     logout() {
+      const currentToken = this.token;
+      if (currentToken) {
+        api.post('/users/logout', {}, {
+          headers: { Authorization: `Bearer ${currentToken}` },
+        }).catch(() => {});
+      }
       this.user = null;
       this.token = null;
       localStorage.removeItem('userInfo');

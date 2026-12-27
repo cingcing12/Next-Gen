@@ -11,6 +11,7 @@ export const useSystemStore = defineStore('system', {
     sseConnection: null,
     sessionSyncTimer: null,
     knownSessionIds: null,
+    notifiedSessionIds: new Set(),
     config: null,
     configLoading: false,
     configError: null,
@@ -152,10 +153,8 @@ export const useSystemStore = defineStore('system', {
           const currentSid = payload?.sid || null;
 
           if (data.session && (!currentSid || String(data.session._id) !== String(currentSid))) {
-            useUIStore().toast(
-              `New sign-in detected: ${data.session.deviceName} (${data.session.ipAddress})`,
-              'info'
-            );
+            this.notifiedSessionIds.add(data.session._id);
+            if (this.knownSessionIds) this.knownSessionIds.add(data.session._id);
             window.dispatchEvent(new CustomEvent('system:session_created', { detail: data }));
           }
         } catch (e) {}
@@ -215,12 +214,18 @@ export const useSystemStore = defineStore('system', {
           const list = data.sessions || [];
           const ids = new Set(list.map((s) => s._id));
           if (this.knownSessionIds) {
+            let hasNewOtherSession = false;
             for (const s of list) {
-              if (!this.knownSessionIds.has(s._id) && !s.isCurrent) {
-                useUIStore().toast(
-                  `New sign-in detected: ${s.deviceName} (${s.ipAddress})`,
-                  'info'
-                );
+              if (!this.knownSessionIds.has(s._id) && !s.isCurrent && !this.notifiedSessionIds.has(s._id)) {
+                this.notifiedSessionIds.add(s._id);
+                hasNewOtherSession = true;
+              }
+            }
+            if (hasNewOtherSession) {
+              const notifStore = useNotificationStore();
+              if (!notifStore.sseConnection) {
+                notifStore.fetchNotifications();
+                useUIStore().toast('New sign-in detected on your account.', 'info');
               }
             }
           }

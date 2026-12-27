@@ -115,6 +115,24 @@ export const getMySessions = async (req, res) => {
   }
 };
 
+// @desc    Logout current device and terminate its session
+// @route   POST /api/users/logout
+// @access  Private
+export const logoutCurrentSession = async (req, res) => {
+  try {
+    if (req.sessionId) {
+      await UserSession.findByIdAndDelete(req.sessionId);
+      systemEvents.emit('session_terminated', {
+        userId: req.user._id.toString(),
+        sessionId: req.sessionId.toString(),
+      });
+    }
+    res.json({ message: 'Logged out and session terminated' });
+  } catch (error) {
+    res.status(500).json({ message: error.message || 'Server error' });
+  }
+};
+
 // @desc    Terminate a specific session
 // @route   DELETE /api/users/sessions/:sessionId
 // @access  Private

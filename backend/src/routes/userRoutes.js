@@ -20,6 +20,7 @@ import {
 } from '../controllers/userController.js';
 import {
   getMySessions,
+  logoutCurrentSession,
   terminateSession,
   terminateOtherSessions,
 } from '../controllers/sessionController.js';
@@ -29,6 +30,7 @@ const router = express.Router();
 
 router.post('/register', registerUser);
 router.post('/login', loginUser);
+router.post('/logout', protect, logoutCurrentSession);
 router.post('/google', googleAuth);
 router.post('/verify-2fa', verify2FALogin);
 router.post('/2fa/setup', protect, setup2FA);

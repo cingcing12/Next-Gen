@@ -205,6 +205,11 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    if (_token != null && _token!.isNotEmpty) {
+      try {
+        await ApiService.post('/users/logout', {});
+      } catch (_) {}
+    }
     _user = null;
     _token = null;
     final prefs = await SharedPreferences.getInstance();
