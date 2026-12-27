@@ -40,6 +40,7 @@ const loadingChats = ref(false)
 const sendingChat = ref(false)
 const chatScrollRef = ref(null)
 let chatEventSource = null
+let chatPollTimer = null
 
 const activeThread = computed(() => {
   if (isNewThread.value || !activeThreadId.value) return null
@@ -58,9 +59,9 @@ const formatChatTime = (iso) => {
   return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
-const fetchMyChats = async () => {
+const fetchMyChats = async ({ silent = false } = {}) => {
   if (!authStore.isAuthenticated) return
-  loadingChats.value = true
+  if (!silent) loadingChats.value = true
   try {
     const { data } = await api.get('/contact/my')
     chatThreads.value = data.messages || []
@@ -69,18 +70,33 @@ const fetchMyChats = async () => {
     }
     await scrollToBottom()
   } catch (err) {
-    ui.toast(err.response?.data?.message || 'Failed to load live chat.', 'error')
+    if (!silent) {
+      ui.toast(err.response?.data?.message || 'Failed to load live chat.', 'error')
+    }
   } finally {
-    loadingChats.value = false
+    if (!silent) loadingChats.value = false
   }
 }
 
 const connectChatStream = () => {
-  if (chatEventSource || !authStore.isAuthenticated) return
-  const token = authStore.token || localStorage.getItem('token')
+  if (!authStore.isAuthenticated) return
+  if (!chatPollTimer) {
+    chatPollTimer = setInterval(() => {
+      if (activeMode.value === 'chat' && authStore.isAuthenticated) {
+        fetchMyChats({ silent: true })
+      }
+    }, 3000)
+  }
+
+  if (chatEventSource) return
+  const token = authStore.token || localStorage.getItem('userToken')
   if (!token) return
   const baseUrl = (api.defaults.baseURL || '/api').replace(/\/$/, '')
   chatEventSource = new EventSource(`${baseUrl}/contact/my/stream?token=${encodeURIComponent(token)}`)
+
+  chatEventSource.addEventListener('connected', () => {
+    fetchMyChats({ silent: true })
+  })
 
   chatEventSource.addEventListener('contact_created', (e) => {
     try {
@@ -181,6 +197,10 @@ onUnmounted(() => {
   if (chatEventSource) {
     chatEventSource.close()
     chatEventSource = null
+  }
+  if (chatPollTimer) {
+    clearInterval(chatPollTimer)
+    chatPollTimer = null
   }
 })
 
