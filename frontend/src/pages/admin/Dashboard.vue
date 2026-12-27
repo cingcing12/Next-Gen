@@ -293,7 +293,7 @@ const formatDate = (dateStr) => {
           </button>
           <router-link
             to="/admin/products"
-            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition cursor-pointer"
           >
             <Plus class="w-3.5 h-3.5" />
             <span>Add Product</span>

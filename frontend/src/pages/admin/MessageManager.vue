@@ -371,7 +371,7 @@ const statusPillClass = (status) => {
           :class="[
             'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition border',
             statusFilter === tab.key
-              ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-600/20'
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-600/20'
               : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
           ]"
         >
@@ -674,7 +674,7 @@ const statusPillClass = (status) => {
                 :key="reply._id"
                 class="flex flex-col items-end"
               >
-                <div class="max-w-[85%] bg-blue-600 text-white rounded-2xl rounded-br-md px-4 py-3 shadow-sm shadow-blue-600/20">
+                <div class="max-w-[85%] bg-indigo-600 text-white rounded-2xl rounded-br-md px-4 py-3 shadow-sm shadow-indigo-600/20">
                   <p class="text-[10px] font-bold text-blue-100 mb-1">
                     {{ reply.senderName || 'Support' }}
                   </p>
@@ -705,7 +705,7 @@ const statusPillClass = (status) => {
                 :class="[
                   'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition',
                   activeReplyTarget?._id === item._id
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
                     : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                 ]"
               >
@@ -726,7 +726,7 @@ const statusPillClass = (status) => {
               <button
                 @click="sendReply"
                 :disabled="sendingReply || !replyText.trim()"
-                class="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 shadow-sm shadow-blue-600/25 transition disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 shadow-sm shadow-indigo-600/25 transition disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 cursor-pointer"
               >
                 <Loader2 v-if="sendingReply" class="w-4 h-4 animate-spin" />
                 <Send v-else class="w-4 h-4" />

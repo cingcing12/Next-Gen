@@ -441,7 +441,7 @@ const getColorStyle = (colorName) => {
           <button
             type="button"
             @click="handleBuyNow"
-            class="py-2 px-2.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold text-[11px] sm:text-xs rounded-lg flex items-center justify-center transition-all shadow-sm shadow-blue-600/20 cursor-pointer"
+            class="py-2 px-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-[11px] sm:text-xs rounded-lg flex items-center justify-center transition-all shadow-sm shadow-indigo-600/20 cursor-pointer"
           >
             <span>Buy Now</span>
           </button>

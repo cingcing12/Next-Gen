@@ -1210,7 +1210,7 @@ const togglePublish = async (product) => {
         <button
           @click="sortBy = sortBy === 'most_bought' ? 'default' : 'most_bought'"
           :class="sortBy === 'most_bought'
-            ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
             : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'"
           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer"
         >

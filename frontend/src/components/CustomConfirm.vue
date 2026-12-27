@@ -85,7 +85,7 @@ const isDanger = () => ui.confirmDialog.type === 'danger'
                 'px-4 py-2 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer',
                 isDanger()
                   ? 'bg-rose-600 hover:bg-rose-700'
-                  : 'bg-blue-600 hover:bg-blue-700'
+                  : 'bg-indigo-600 hover:bg-indigo-700'
               ]"
             >
               {{ isDanger() ? 'Delete' : 'Confirm' }}

@@ -93,7 +93,7 @@ const moveToCart = (item) => {
         </p>
         <router-link
           to="/shop"
-          class="inline-flex items-center justify-center px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition-colors"
+          class="inline-flex items-center justify-center px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold transition-colors"
         >
           Browse shop
         </router-link>

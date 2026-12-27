@@ -282,7 +282,7 @@ const RESOURCE_OPTIONS = [
           :class="[
             'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition border cursor-pointer',
             actionFilter === tab.key
-              ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
               : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
           ]"
         >

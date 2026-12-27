@@ -695,7 +695,7 @@ const TABS = [
         <button
           @click="printOrdersPdf"
           :disabled="loading || filteredOrders.length === 0"
-          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition disabled:opacity-50 cursor-pointer"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition disabled:opacity-50 cursor-pointer"
         >
           <Printer class="w-4 h-4" />
           Print / PDF
@@ -775,7 +775,7 @@ const TABS = [
               :key="tab.key"
               @click="activeFilter = tab.key"
               :class="activeFilter === tab.key
-                ? 'bg-blue-600 text-white shadow-sm'
+                ? 'bg-indigo-600 text-white shadow-sm'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'"
               class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer"
             >
@@ -1123,7 +1123,7 @@ const TABS = [
               @click="markAsDispatched(selectedOrder)"
               :disabled="updatingId === selectedOrder._id"
               title="Package handed over to delivery branch"
-              class="flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold whitespace-nowrap shadow-sm transition disabled:opacity-50"
+              class="flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold whitespace-nowrap shadow-sm transition disabled:opacity-50"
             >
               <Loader2 v-if="updatingId === selectedOrder._id" class="w-4 h-4 shrink-0 animate-spin" />
               <Package v-else class="w-4 h-4 shrink-0" />

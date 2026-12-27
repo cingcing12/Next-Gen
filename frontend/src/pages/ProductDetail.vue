@@ -706,7 +706,7 @@ const isReviewsExpanded = ref(false)
               v-if="maxAvailableStock > 0"
               type="button"
               @click="buyNow"
-              class="w-full mt-3 py-3 sm:py-3.5 px-6 rounded-lg sm:rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm sm:text-base font-semibold shadow-lg shadow-blue-600/25 transition-all cursor-pointer"
+              class="w-full mt-3 py-3 sm:py-3.5 px-6 rounded-lg sm:rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm sm:text-base font-semibold shadow-lg shadow-indigo-600/25 transition-all cursor-pointer"
             >
               Buy Now
             </button>

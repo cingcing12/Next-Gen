@@ -1374,7 +1374,7 @@ const formatDate = (dateString) => {
               @click="handleToggle2FA"
               :class="[
                 'relative inline-flex items-center shrink-0 self-end sm:self-auto mt-2 sm:mt-0 w-12 sm:w-14 h-6 sm:h-7 rounded-full transition-colors cursor-pointer focus:outline-none',
-                is2FAEnabled ? 'bg-blue-600 shadow-lg shadow-blue-600/25' : 'bg-slate-200'
+                is2FAEnabled ? 'bg-indigo-600 shadow-lg shadow-indigo-600/25' : 'bg-slate-200'
               ]"
             >
               <span
@@ -1422,7 +1422,7 @@ const formatDate = (dateString) => {
             </div>
             <button
               @click="activeTab = 'profile'"
-              class="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:border-blue-300 hover:bg-blue-50/60 text-slate-700 hover:text-blue-700 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition-colors w-max cursor-pointer"
+              class="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:border-blue-300 hover:bg-indigo-50/60 text-slate-700 hover:text-blue-700 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition-colors w-max cursor-pointer"
             >
               <Edit3 class="w-3.5 h-3.5" />
               <span>Edit Address</span>
@@ -1912,7 +1912,7 @@ const formatDate = (dateString) => {
                 @click="submitProductRatings"
                 :disabled="submittingRatings"
                 type="button"
-                class="px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50"
+                class="px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors disabled:opacity-50"
               >
                 {{ submittingRatings ? 'Submitting...' : 'Submit Rating' }}
               </button>
@@ -1962,7 +1962,7 @@ const formatDate = (dateString) => {
               @click="sendProductIssueToAdmin"
               :disabled="sendingIssue"
               type="button"
-              class="px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors flex items-center gap-1.5 disabled:opacity-50"
+              class="px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors flex items-center gap-1.5 disabled:opacity-50"
             >
               <Send class="w-3.5 h-3.5" />
               {{ sendingIssue ? 'Sending...' : 'Send to Admin' }}
@@ -2058,7 +2058,7 @@ const formatDate = (dateString) => {
             <button
               type="submit"
               :disabled="twoFALoading || twoFACode.replace(/\s+/g, '').length !== 6"
-              :class="twoFAMode === 'setup' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-rose-600 hover:bg-rose-700'"
+              :class="twoFAMode === 'setup' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-rose-600 hover:bg-rose-700'"
               class="flex-1 py-2.5 rounded-xl text-xs font-semibold text-white transition disabled:opacity-50 cursor-pointer inline-flex items-center justify-center gap-1.5"
             >
               <Loader2 v-if="twoFALoading" class="w-3.5 h-3.5 animate-spin" />
