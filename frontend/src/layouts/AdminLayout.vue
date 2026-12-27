@@ -149,7 +149,7 @@ const logout = async () => {
       </div>
 
       <!-- Navigation Menu (Scrollable inside 100vh if needed) -->
-      <nav class="flex-grow py-3 px-3 space-y-6 overflow-y-auto">
+      <nav class="flex-grow py-3 px-3 space-y-6 overflow-y-auto sidebar-scroll">
         <div v-for="(group, gIdx) in navItems" :key="gIdx" class="space-y-1">
           <div class="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
             {{ group.section }}
@@ -306,3 +306,33 @@ const logout = async () => {
 
   </div>
 </template>
+
+<style scoped>
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.22) transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 9999px;
+}
+
+.sidebar-scroll:hover::-webkit-scrollbar-thumb {
+  background: rgba(129, 140, 248, 0.45);
+}
+
+.sidebar-scroll::-webkit-scrollbar-button {
+  display: none;
+  height: 0;
+  width: 0;
+}
+</style>
