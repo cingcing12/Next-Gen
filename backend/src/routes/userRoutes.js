@@ -18,6 +18,11 @@ import {
   adminUpdateUser,
   deleteUser
 } from '../controllers/userController.js';
+import {
+  getMySessions,
+  terminateSession,
+  terminateOtherSessions,
+} from '../controllers/sessionController.js';
 import { protect, admin } from '../middlewares/authMiddleware.js';
 
 const router = express.Router();
@@ -31,6 +36,8 @@ router.post('/2fa/verify-setup', protect, verify2FASetup);
 router.post('/2fa/disable', protect, disable2FA);
 
 router.route('/profile').get(protect, getUserProfile).put(protect, updateUserProfile);
+router.route('/sessions').get(protect, getMySessions).delete(protect, terminateOtherSessions);
+router.route('/sessions/:sessionId').delete(protect, terminateSession);
 router
   .route('/wishlist')
   .get(protect, getWishlist)

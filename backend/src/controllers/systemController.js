@@ -25,6 +25,7 @@ export const streamSystem = (req, res) => {
   const handleUserDeleted = (data) => sendEvent('user_deleted', data);
   const handleUserUpdated = (data) => sendEvent('user_updated', data);
   const handleConfigUpdated = (data) => sendEvent('config_updated', data);
+  const handleSessionTerminated = (data) => sendEvent('session_terminated', data);
 
   systemEvents.on('category_updated', handleCategoryUpdated);
   systemEvents.on('product_updated', handleProductUpdated);
@@ -34,6 +35,7 @@ export const streamSystem = (req, res) => {
   systemEvents.on('user_deleted', handleUserDeleted);
   systemEvents.on('user_updated', handleUserUpdated);
   systemEvents.on('config_updated', handleConfigUpdated);
+  systemEvents.on('session_terminated', handleSessionTerminated);
 
   const heartbeat = setInterval(() => {
     res.write(': keep-alive\n\n');
@@ -49,6 +51,7 @@ export const streamSystem = (req, res) => {
     systemEvents.off('user_deleted', handleUserDeleted);
     systemEvents.off('user_updated', handleUserUpdated);
     systemEvents.off('config_updated', handleConfigUpdated);
+    systemEvents.off('session_terminated', handleSessionTerminated);
   });
 };
 

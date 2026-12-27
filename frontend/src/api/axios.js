@@ -32,7 +32,9 @@ api.interceptors.response.use(
     if (
       status === 401 &&
       authStore.token &&
-      (message === 'User is blocked' || message === 'Not authorized, user not found') &&
+      (message === 'User is blocked' ||
+        message === 'Not authorized, user not found' ||
+        message === 'Session has been terminated') &&
       !isForcingLogout
     ) {
       isForcingLogout = true;
@@ -45,15 +47,18 @@ api.interceptors.response.use(
         ]);
         useNotificationStore().closeSSE();
         const isBlocked = message === 'User is blocked';
+        const isTerminated = message === 'Session has been terminated';
         useUIStore().toast(
           isBlocked
             ? 'Your account has been blocked by an administrator.'
-            : 'Your account is no longer active.',
+            : isTerminated
+              ? 'This session was terminated from another device.'
+              : 'Your account is no longer active.',
           'error'
         );
         await router.push({
           path: '/login',
-          query: isBlocked ? { blocked: 'true' } : { deleted: 'true' },
+          query: isBlocked ? { blocked: 'true' } : isTerminated ? {} : { deleted: 'true' },
         });
       } finally {
         setTimeout(() => {

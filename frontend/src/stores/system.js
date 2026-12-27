@@ -125,6 +125,36 @@ export const useSystemStore = defineStore('system', {
         } catch(e) {}
       });
 
+      this.sseConnection.addEventListener('session_terminated', (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          const authStore = useAuthStore();
+          const currentUserId = authStore.user?._id || authStore.user?.id;
+          if (!authStore.token || !currentUserId || String(currentUserId) !== String(data.userId)) {
+            return;
+          }
+          let currentSid = null;
+          try {
+            const payload = JSON.parse(atob(authStore.token.split('.')[1]));
+            currentSid = payload?.sid || null;
+          } catch (_) {}
+
+          const shouldLogout =
+            (data.sessionId && currentSid && String(data.sessionId) === String(currentSid)) ||
+            (data.exceptSessionId !== undefined &&
+              (!currentSid || String(data.exceptSessionId) !== String(currentSid)));
+
+          if (shouldLogout) {
+            authStore.logout();
+            useNotificationStore().closeSSE();
+            useUIStore().toast('Your session was terminated from another device.', 'error');
+            router.push('/login');
+          } else {
+            window.dispatchEvent(new CustomEvent('system:session_terminated', { detail: data }));
+          }
+        } catch (e) {}
+      });
+
       this.sseConnection.onerror = (error) => {
         console.error('System SSE Error:', error);
         this.sseConnection.close();

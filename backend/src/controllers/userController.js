@@ -8,8 +8,11 @@ import { OAuth2Client } from 'google-auth-library';
 import { systemEvents } from '../events/systemEvents.js';
 import { recordAdminLog } from './adminLogController.js';
 
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
+import { createUserSession } from './sessionController.js';
+
+const generateToken = (id, sid = null) => {
+  const payload = sid ? { id, sid } : { id };
+  return jwt.sign(payload, process.env.JWT_SECRET, {
     expiresIn: '30d',
   });
 };
@@ -34,12 +37,13 @@ export const registerUser = async (req, res) => {
     });
 
     if (user) {
+      const { token } = await createUserSession(user._id, req, 'email');
       res.status(201).json({
         _id: user._id,
         fullName: user.fullName,
         email: user.email,
         role: user.role,
-        token: generateToken(user._id),
+        token,
       });
     } else {
       res.status(400).json({ message: 'Invalid user data' });
@@ -67,13 +71,14 @@ export const loginUser = async (req, res) => {
         });
       }
 
+      const { token } = await createUserSession(user._id, req, 'email');
       res.json({
         _id: user._id,
         fullName: user.fullName,
         email: user.email,
         role: user.role,
         image: user.image,
-        token: generateToken(user._id),
+        token,
       });
     } else {
       res.status(401).json({ message: 'Invalid email or password' });
@@ -102,13 +107,14 @@ export const verify2FALogin = async (req, res) => {
     });
 
     if (verified) {
+      const { token: sessionToken } = await createUserSession(user._id, req, '2fa');
       res.json({
         _id: user._id,
         fullName: user.fullName,
         email: user.email,
         role: user.role,
         image: user.image,
-        token: generateToken(user._id),
+        token: sessionToken,
       });
     } else {
       res.status(401).json({ message: 'Invalid 6-digit verification code' });
@@ -254,7 +260,7 @@ export const updateUserProfile = async (req, res) => {
         image: updatedUser.image,
         role: updatedUser.role,
         twoFactorEnabled: updatedUser.twoFactorEnabled,
-        token: generateToken(updatedUser._id),
+        token: generateToken(updatedUser._id, req.sessionId),
       });
     } else {
       res.status(404).json({ message: 'User not found' });
@@ -455,13 +461,14 @@ export const googleAuth = async (req, res) => {
       });
     }
 
+    const { token: sessionToken } = await createUserSession(user._id, req, 'google');
     res.json({
       _id: user._id,
       fullName: user.fullName,
       email: user.email,
       role: user.role,
       image: user.image,
-      token: generateToken(user._id),
+      token: sessionToken,
     });
   } catch (error) {
     console.error('Google Auth Error:', error.message);

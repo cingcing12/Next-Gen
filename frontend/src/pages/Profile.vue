@@ -39,7 +39,13 @@ import {
   Key,
   Edit3,
   Star,
-  MessageSquareWarning
+  MessageSquareWarning,
+  Monitor,
+  Smartphone,
+  Tablet,
+  LogOut,
+  Info,
+  RefreshCw
 } from 'lucide-vue-next'
 import api from '../api/axios'
 
@@ -297,6 +303,63 @@ const handleUserUpdate = (e) => {
 
 let orderSyncInterval = null
 
+// Active Sessions & Devices
+const sessions = ref([])
+const loadingSessions = ref(false)
+const terminatingId = ref(null)
+const terminatingOthers = ref(false)
+const selectedSessionDetail = ref(null)
+
+const currentSession = computed(() => sessions.value.find(s => s.isCurrent) || null)
+const otherSessions = computed(() => sessions.value.filter(s => !s.isCurrent))
+
+const fetchSessions = async () => {
+  loadingSessions.value = true
+  try {
+    const { data } = await api.get('/users/sessions')
+    sessions.value = data.sessions || []
+  } catch (err) {
+    console.error('Fetch sessions error:', err)
+  } finally {
+    loadingSessions.value = false
+  }
+}
+
+const terminateSingleSession = async (sess) => {
+  if (!(await ui.confirm('Terminate Session', `Sign out "${sess.deviceName}" (${sess.ipAddress})?`, 'danger'))) {
+    return
+  }
+  terminatingId.value = sess._id
+  try {
+    await api.delete(`/users/sessions/${sess._id}`)
+    sessions.value = sessions.value.filter(s => s._id !== sess._id)
+    if (selectedSessionDetail.value?._id === sess._id) {
+      selectedSessionDetail.value = null
+    }
+    ui.toast('Session terminated.', 'success')
+  } catch (err) {
+    ui.toast(err.response?.data?.message || 'Failed to terminate session', 'error')
+  } finally {
+    terminatingId.value = null
+  }
+}
+
+const terminateAllOtherSessions = async () => {
+  if (!(await ui.confirm('Terminate All Other Sessions', 'Sign out all other devices except this one?', 'danger'))) {
+    return
+  }
+  terminatingOthers.value = true
+  try {
+    await api.delete('/users/sessions')
+    sessions.value = sessions.value.filter(s => s.isCurrent)
+    ui.toast('All other sessions terminated.', 'success')
+  } catch (err) {
+    ui.toast(err.response?.data?.message || 'Failed to terminate sessions', 'error')
+  } finally {
+    terminatingOthers.value = false
+  }
+}
+
 onMounted(() => {
   if (route.query.tab) {
     activeTab.value = route.query.tab
@@ -304,10 +367,12 @@ onMounted(() => {
   systemStore.initSSE()
   fetchProfile()
   fetchOrders()
+  fetchSessions()
 
   // Listen for real-time order updates from Admin
   window.addEventListener('system:order_updated', handleOrderUpdated)
   window.addEventListener('system:user_updated', handleUserUpdate)
+  window.addEventListener('system:session_terminated', fetchSessions)
 
   // Silent fallback sync every 4s for serverless deployments (e.g. Vercel) where SSE cannot share memory across lambdas
   orderSyncInterval = setInterval(() => {
@@ -1404,6 +1469,135 @@ const formatDate = (dateString) => {
               Active Session
             </span>
           </div>
+
+          <!-- Active Sessions & Devices Management -->
+          <div class="relative z-10 mt-6 p-5 sm:p-8 bg-white rounded-2xl border border-slate-200/90 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+              <div>
+                <h4 class="text-sm sm:text-base font-bold text-slate-900">Active Sessions & Devices</h4>
+                <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+                  Manage your current device and other signed-in sessions. Terminate any unrecognized device immediately.
+                </p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  @click="fetchSessions"
+                  :disabled="loadingSessions"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw :class="{ 'animate-spin': loadingSessions }" class="w-3.5 h-3.5" />
+                  <span>Refresh</span>
+                </button>
+                <button
+                  v-if="otherSessions.length > 0"
+                  type="button"
+                  @click="terminateAllOtherSessions"
+                  :disabled="terminatingOthers"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                >
+                  <LogOut class="w-3.5 h-3.5" />
+                  <span>{{ terminatingOthers ? 'Terminating...' : 'Terminate All Other' }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div v-if="loadingSessions && !sessions.length" class="py-8 text-center text-xs text-slate-400">
+              Loading active sessions...
+            </div>
+
+            <div v-else class="space-y-6">
+              <!-- Current Device -->
+              <div v-if="currentSession">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                  Current Device
+                </p>
+                <div class="p-4 rounded-xl bg-emerald-50/40 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-start sm:items-center gap-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-white border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
+                      <Smartphone v-if="currentSession.deviceType === 'mobile'" class="w-5 h-5" />
+                      <Tablet v-else-if="currentSession.deviceType === 'tablet'" class="w-5 h-5" />
+                      <Monitor v-else class="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-sm font-bold text-slate-900">{{ currentSession.deviceName }}</span>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-700">
+                          This Device
+                        </span>
+                      </div>
+                      <p class="text-xs text-slate-500 mt-0.5">
+                        IP: {{ currentSession.ipAddress || 'Unknown' }} · {{ (currentSession.loginMethod || 'email').toUpperCase() }} · Active {{ formatDate(currentSession.lastActiveAt) }}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    @click="selectedSessionDetail = currentSession"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer self-start sm:self-center"
+                  >
+                    <Info class="w-3.5 h-3.5" />
+                    <span>Details</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Other Devices -->
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                  Other Active Devices ({{ otherSessions.length }})
+                </p>
+
+                <div
+                  v-if="otherSessions.length === 0"
+                  class="p-5 rounded-xl bg-slate-50 border border-slate-200/80 text-center text-xs text-slate-500"
+                >
+                  No other devices are currently signed into your account.
+                </div>
+
+                <div v-else class="space-y-2.5">
+                  <div
+                    v-for="sess in otherSessions"
+                    :key="sess._id"
+                    class="p-4 rounded-xl bg-slate-50/70 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div class="flex items-start sm:items-center gap-3.5">
+                      <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-600 flex items-center justify-center shrink-0">
+                        <Smartphone v-if="sess.deviceType === 'mobile'" class="w-5 h-5" />
+                        <Tablet v-else-if="sess.deviceType === 'tablet'" class="w-5 h-5" />
+                        <Monitor v-else class="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p class="text-sm font-bold text-slate-900">{{ sess.deviceName }}</p>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                          IP: {{ sess.ipAddress || 'Unknown' }} · {{ (sess.loginMethod || 'email').toUpperCase() }} · Last active {{ formatDate(sess.lastActiveAt) }}
+                        </p>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2 self-end sm:self-center">
+                      <button
+                        type="button"
+                        @click="selectedSessionDetail = sess"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer"
+                      >
+                        <Info class="w-3.5 h-3.5" />
+                        <span>Details</span>
+                      </button>
+                      <button
+                        type="button"
+                        @click="terminateSingleSession(sess)"
+                        :disabled="terminatingId === sess._id"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                      >
+                        <LogOut class="w-3.5 h-3.5" />
+                        <span>{{ terminatingId === sess._id ? 'Ending...' : 'Terminate' }}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       </transition>
@@ -2066,6 +2260,87 @@ const formatDate = (dateString) => {
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- SESSION DETAILS MODAL -->
+    <div
+      v-if="selectedSessionDetail"
+      class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+      @click.self="selectedSessionDetail = null"
+    >
+      <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+          <div class="flex items-center gap-2.5">
+            <Monitor v-if="selectedSessionDetail.deviceType === 'desktop'" class="w-4 h-4 text-indigo-600" />
+            <Tablet v-else-if="selectedSessionDetail.deviceType === 'tablet'" class="w-4 h-4 text-indigo-600" />
+            <Smartphone v-else class="w-4 h-4 text-indigo-600" />
+            <h3 class="text-sm font-bold text-slate-900">Session Details</h3>
+          </div>
+          <button
+            type="button"
+            @click="selectedSessionDetail = null"
+            class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition cursor-pointer"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <div class="p-5 space-y-3 text-xs">
+          <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100">
+            <span class="text-slate-500">Device</span>
+            <span class="font-semibold text-slate-900 text-right">{{ selectedSessionDetail.deviceName }}</span>
+          </div>
+          <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100">
+            <span class="text-slate-500">Operating System</span>
+            <span class="font-semibold text-slate-900 text-right">{{ selectedSessionDetail.os }}</span>
+          </div>
+          <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100">
+            <span class="text-slate-500">Browser / App</span>
+            <span class="font-semibold text-slate-900 text-right">{{ selectedSessionDetail.browser }}</span>
+          </div>
+          <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100">
+            <span class="text-slate-500">IP Address</span>
+            <span class="font-mono font-semibold text-slate-900 text-right">{{ selectedSessionDetail.ipAddress }}</span>
+          </div>
+          <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100">
+            <span class="text-slate-500">Login Method</span>
+            <span class="font-semibold uppercase text-slate-900 text-right">{{ selectedSessionDetail.loginMethod || 'email' }}</span>
+          </div>
+          <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100">
+            <span class="text-slate-500">Signed In</span>
+            <span class="font-semibold text-slate-900 text-right">{{ formatDate(selectedSessionDetail.createdAt) }}</span>
+          </div>
+          <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100">
+            <span class="text-slate-500">Last Active</span>
+            <span class="font-semibold text-slate-900 text-right">{{ formatDate(selectedSessionDetail.lastActiveAt) }}</span>
+          </div>
+          <div class="pt-1">
+            <p class="text-slate-500 mb-1">User-Agent</p>
+            <p class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 font-mono text-[10.5px] text-slate-600 break-all">
+              {{ selectedSessionDetail.userAgent || 'N/A' }}
+            </p>
+          </div>
+        </div>
+
+        <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+          <button
+            v-if="!selectedSessionDetail.isCurrent"
+            type="button"
+            @click="terminateSingleSession(selectedSessionDetail)"
+            :disabled="terminatingId === selectedSessionDetail._id"
+            class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+          >
+            {{ terminatingId === selectedSessionDetail._id ? 'Ending...' : 'Terminate Session' }}
+          </button>
+          <button
+            type="button"
+            @click="selectedSessionDetail = null"
+            class="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition cursor-pointer"
+          >
+            Close
+          </button>
+        </div>
       </div>
     </div>
 
